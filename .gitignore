@@ -1,0 +1,9 @@
+node_modules/
+dist/
+web/dist/
+.env
+.env.local
+*.log
+.superpowers/
+coverage/
+.vite/
