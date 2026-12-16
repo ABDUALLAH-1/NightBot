@@ -1,0 +1,99 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { Button, Card, Chip, Input, toast } from '@heroui/react';
+import { Check, X } from 'lucide-react';
+import { AppShell } from '../../components/layout/AppShell.js';
+import { apiFetch } from '../../lib/api.js';
+
+interface ResponseDoc {
+  _id: string;
+  respondentId: string;
+  respondentTag: string;
+  answers: Record<string, string | string[]>;
+  status: string;
+  quizScore?: number | null;
+  maxScore?: number | null;
+  createdAt: string;
+}
+
+export function FormReviewPage() {
+  const { guildId, formId } = useParams();
+  const [responses, setResponses] = useState<ResponseDoc[]>([]);
+  const [commentById, setCommentById] = useState<Record<string, string>>({});
+
+  const load = async () => {
+    if (!guildId || !formId) return;
+    const res = await apiFetch<{ responses: ResponseDoc[] }>(
+      `/api/v1/guilds/${guildId}/forms/${formId}/responses`
+    );
+    setResponses(res.responses);
+  };
+
+  useEffect(() => {
+    void load();
+  }, [guildId, formId]);
+
+  const review = async (resId: string, decision: 'approved' | 'rejected') => {
+    if (!guildId || !formId) return;
+    await apiFetch(`/api/v1/guilds/${guildId}/forms/${formId}/responses/${resId}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, comment: commentById[resId] ?? '' }),
+    });
+    toast.success(`Response ${decision}`);
+    await load();
+  };
+
+  return (
+    <AppShell showSidebar>
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">Form Responses ({responses.length})</h1>
+        {responses.map((r) => (
+          <Card key={r._id} className="nb-glow-card">
+            <Card.Header className="flex flex-wrap items-center justify-between gap-2 pb-2">
+              <div>
+                <Card.Title className="text-base">{r.respondentTag} ({r.respondentId})</Card.Title>
+                <Card.Description className="text-xs">
+                  {new Date(r.createdAt).toLocaleString()}
+                  {r.maxScore ? ` • Quiz Score: ${r.quizScore}/${r.maxScore}` : ''}
+                </Card.Description>
+              </div>
+              <Chip
+                size="sm"
+                color={r.status === 'approved' ? 'success' : r.status === 'rejected' ? 'danger' : 'warning'}
+                variant="soft"
+              >
+                <Chip.Label className="capitalize">{r.status}</Chip.Label>
+              </Chip>
+            </Card.Header>
+            <Card.Content className="space-y-3">
+              <div className="space-y-2 rounded-xl bg-surface-secondary/40 p-3 text-sm">
+                {Object.entries(r.answers ?? {}).map(([qId, ans]) => (
+                  <div key={qId}>
+                    <span className="text-xs font-mono text-muted me-2">{qId}:</span>
+                    <span>{Array.isArray(ans) ? ans.join(', ') : String(ans)}</span>
+                  </div>
+                ))}
+              </div>
+              {r.status === 'pending' && (
+                <div className="flex flex-wrap gap-2">
+                  <Input
+                    className="flex-1"
+                    placeholder="Reviewer comment (optional)..."
+                    value={commentById[r._id] ?? ''}
+                    onChange={(e) => setCommentById({ ...commentById, [r._id]: e.target.value })}
+                  />
+                  <Button size="sm" variant="primary" onPress={() => void review(r._id, 'approved')}>
+                    <Check className="h-4 w-4 me-1" /> Approve
+                  </Button>
+                  <Button size="sm" variant="danger-soft" onPress={() => void review(r._id, 'rejected')}>
+                    <X className="h-4 w-4 me-1" /> Reject
+                  </Button>
+                </div>
+              )}
+            </Card.Content>
+          </Card>
+        ))}
+      </div>
+    </AppShell>
+  );
+}

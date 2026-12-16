@@ -1,0 +1,252 @@
+import type { Client, TextChannel } from 'discord.js';
+import type { MessagePayload } from '@nightbot/shared';
+import { ScheduledTaskModel } from '../db/models/System.js';
+import { RecurringReminderModel } from '../db/models/Automation.js';
+import { ModCaseModel } from '../db/models/Moderation.js';
+import { renderMessagePayload } from '../services/messageRenderer.js';
+import { getGuildConfig } from '../services/guildConfigCache.js';
+
+export type RecurringIntervalUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
+
+export function computeNextRecurringRun(
+  fromDate: Date,
+  intervalValue: number,
+  intervalUnit: RecurringIntervalUnit,
+  allowedDaysOfWeek: number[] = [0, 1, 2, 3, 4, 5, 6]
+): Date {
+  const next = new Date(fromDate.getTime());
+  const val = Math.max(1, intervalValue);
+
+  switch (intervalUnit) {
+    case 'minutes':
+      next.setUTCMinutes(next.getUTCMinutes() + val);
+      break;
+    case 'hours':
+      next.setUTCHours(next.getUTCHours() + val);
+      break;
+    case 'days':
+      next.setUTCDate(next.getUTCDate() + val);
+      break;
+    case 'weeks':
+      next.setUTCDate(next.getUTCDate() + val * 7);
+      break;
+    case 'months':
+      next.setUTCMonth(next.getUTCMonth() + val);
+      break;
+  }
+
+  if (allowedDaysOfWeek.length > 0) {
+    for (let guard = 0; guard < 14; guard++) {
+      if (allowedDaysOfWeek.includes(next.getUTCDay())) break;
+      next.setUTCDate(next.getUTCDate() + 1);
+    }
+  }
+
+  return next;
+}
+
+export function isStickyReminderAtBottom(
+  autoDeleteMode: 'none' | 'sticky_if_not_bottom' | 'always_delete_resend',
+  lastReminderMessageId: string | null | undefined,
+  channelLatestMessageId: string | null | undefined
+): boolean {
+  if (autoDeleteMode !== 'sticky_if_not_bottom') return false;
+  if (!lastReminderMessageId || !channelLatestMessageId) return false;
+  return lastReminderMessageId === channelLatestMessageId;
+}
+
+export class TaskScheduler {
+  private timer: NodeJS.Timeout | null = null;
+  private running = false;
+  private client: Client | null = null;
+
+  start(client: Client, pollMs = 15_000): void {
+    this.client = client;
+    if (this.timer) clearInterval(this.timer);
+    this.timer = setInterval(() => {
+      void this.tick();
+    }, pollMs);
+  }
+
+  stop(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+    this.client = null;
+  }
+
+  async tick(): Promise<void> {
+    if (this.running || !this.client) return;
+    this.running = true;
+    try {
+      await this.processScheduledTasks();
+      await this.processRecurringReminders();
+    } catch (err) {
+      console.error('[NightBot Scheduler] Tick error:', err);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async processScheduledTasks(): Promise<void> {
+    if (!this.client) return;
+    const now = new Date();
+    const dueTasks = await ScheduledTaskModel.find({
+      status: 'pending',
+      executeAt: { $lte: now },
+    })
+      .limit(50)
+      .exec();
+
+    for (const task of dueTasks) {
+      try {
+        if (task.kind === 'temp_ban_expire' && task.guildId) {
+          const guild = await this.client.guilds.fetch(task.guildId).catch(() => null);
+          if (!guild) {
+            task.status = 'failed_perms';
+            task.lastError = 'Guild unavailable';
+            await task.save();
+            continue;
+          }
+          await guild.members.unban(task.targetId, 'NightBot: Temporary ban expired');
+          if (task.caseNumber) {
+            await ModCaseModel.updateOne(
+              { guildId: task.guildId, caseNumber: task.caseNumber },
+              { $set: { active: false } }
+            );
+          }
+          task.status = 'done';
+        } else if (task.kind === 'temp_mute_expire' && task.guildId) {
+          const guild = await this.client.guilds.fetch(task.guildId).catch(() => null);
+          const cfg = await getGuildConfig(task.guildId);
+          const member = guild ? await guild.members.fetch(task.targetId).catch(() => null) : null;
+          if (member) {
+            if (cfg.moderation.mutedRoleId && member.roles.cache.has(cfg.moderation.mutedRoleId)) {
+              await member.roles.remove(cfg.moderation.mutedRoleId, 'NightBot: Temporary mute expired');
+            }
+            const caseDoc = task.caseNumber
+              ? await ModCaseModel.findOne({ guildId: task.guildId, caseNumber: task.caseNumber })
+              : null;
+            if (caseDoc && caseDoc.savedRoles.length > 0) {
+              const restorable = caseDoc.savedRoles.filter((rid: string) => guild?.roles.cache.has(rid));
+              if (restorable.length > 0) {
+                await member.roles.add(restorable, 'NightBot: Restoring roles after mute expiry').catch(() => null);
+              }
+            }
+          }
+          task.status = 'done';
+        } else if (task.kind === 'temp_lock_expire' && task.guildId && task.channelId) {
+          const guild = await this.client.guilds.fetch(task.guildId).catch(() => null);
+          const ch = guild ? await guild.channels.fetch(task.channelId).catch(() => null) : null;
+          if (ch && 'permissionOverwrites' in ch && ch.isTextBased() && !ch.isDMBased() && ch.guildId === task.guildId) {
+            const targetOverwriteId = (task.payload as { roleId?: string })?.roleId || guild?.id;
+            if (targetOverwriteId) {
+              await (ch as TextChannel).permissionOverwrites.edit(targetOverwriteId, {
+                SendMessages: null,
+              });
+            }
+          }
+          task.status = 'done';
+        } else if (task.kind === 'personal_reminder') {
+          const user = await this.client.users.fetch(task.targetId).catch(() => null);
+          const reminderText = String((task.payload as { text?: string })?.text ?? 'Reminder');
+          const messageUrl = (task.payload as { messageUrl?: string })?.messageUrl;
+          if (user) {
+            await user
+              .send(
+                `⏰ **Reminder:** ${reminderText}${messageUrl ? `\nJump to message: ${messageUrl}` : ''}`
+              )
+              .catch(() => null);
+          }
+          task.status = 'done';
+        }
+        task.attempts = (task.attempts ?? 0) + 1;
+        await task.save();
+      } catch (err) {
+        task.attempts = (task.attempts ?? 0) + 1;
+        task.lastError = err instanceof Error ? err.message : String(err);
+        if (task.attempts >= 3) task.status = 'failed_perms';
+        await task.save();
+      }
+    }
+  }
+
+  private async processRecurringReminders(): Promise<void> {
+    if (!this.client) return;
+    const now = new Date();
+    const due = await RecurringReminderModel.find({
+      enabled: true,
+      nextRunAt: { $lte: now },
+      $or: [{ pausedUntil: null }, { pausedUntil: { $lte: now } }],
+    })
+      .limit(25)
+      .exec();
+
+    for (const rem of due) {
+      const nextRunAt = computeNextRecurringRun(
+        now,
+        rem.intervalValue,
+        rem.intervalUnit as RecurringIntervalUnit,
+        rem.daysOfWeek
+      );
+      try {
+        const cfg = await getGuildConfig(rem.guildId);
+        if (!cfg.enabledPlugins?.['recurring-reminders']) {
+          rem.nextRunAt = nextRunAt;
+          await rem.save();
+          continue;
+        }
+        const channel = await this.client.channels.fetch(rem.channelId).catch(() => null);
+        // Only ever post into a channel of the reminder's own server.
+        if (!channel || !channel.isTextBased() || channel.isDMBased() || channel.guildId !== rem.guildId) {
+          rem.nextRunAt = nextRunAt;
+          await rem.save();
+          continue;
+        }
+
+        const textChannel = channel as TextChannel;
+        if (
+          isStickyReminderAtBottom(
+            rem.autoDeleteMode as 'none' | 'sticky_if_not_bottom' | 'always_delete_resend',
+            rem.lastMessageId,
+            textChannel.lastMessageId
+          )
+        ) {
+          rem.nextRunAt = nextRunAt;
+          await rem.save();
+          continue;
+        }
+
+        if (rem.autoDeleteMode !== 'none' && rem.lastMessageId) {
+          await textChannel.messages.delete(rem.lastMessageId).catch(() => null);
+        }
+
+        const rendered = await renderMessagePayload(rem.payload as MessagePayload, {
+          scope: 'reminder',
+          guild: {
+            id: textChannel.guild.id,
+            name: textChannel.guild.name,
+            memberCount: textChannel.guild.memberCount,
+          },
+          channel: {
+            id: textChannel.id,
+            name: textChannel.name,
+            mention: `<#${textChannel.id}>`,
+          },
+        });
+
+        const sent = await textChannel.send(rendered);
+        rem.lastMessageId = sent.id;
+        rem.nextRunAt = nextRunAt;
+        await rem.save();
+      } catch (err) {
+        console.error('[NightBot Reminder] Failed sending reminder:', err);
+        rem.nextRunAt = nextRunAt;
+        await rem.save();
+      }
+    }
+  }
+}
+
+export const taskScheduler = new TaskScheduler();

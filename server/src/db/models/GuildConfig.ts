@@ -1,0 +1,370 @@
+import mongoose, { Schema, type HydratedDocument } from 'mongoose';
+import {
+  NIGHTBOT_BRAND,
+  PLUGINS_REGISTRY,
+  type AutomodConfig,
+  type AutomodFilterKey,
+  type AutoPunishConfig,
+  type AutoSlowmodeManagedChannel,
+  type BanAppealConfig,
+  type CommandOverrideConfig,
+  type DashboardPermissionsConfig,
+  type GuildCoreSettings,
+  type LoggingConfig,
+  type ModerationConfig,
+  type PluginId,
+  type ReportConfig,
+  type RobloxConfig,
+  type StarboardConfig,
+  type SuggestionsConfig,
+  type WelcomeConfig,
+} from '@nightbot/shared';
+
+function buildDefaultFilters(): AutomodConfig['filters'] {
+  const base = {
+    action: 'disabled' as const,
+    ignoredChannels: [] as string[],
+    ignoredCategories: [] as string[],
+    ignoredRoles: [] as string[],
+  };
+  const keys: AutomodFilterKey[] = [
+    'antiSpam',
+    'multiUserSpam',
+    'scamPatterns',
+    'badWords',
+    'imageSpam',
+    'stickers',
+    'inviteLinks',
+    'excessiveCaps',
+    'duplicatedText',
+    'emojiSpam',
+    'antiMention',
+    'links',
+    'files',
+    'newlines',
+    'massMentions',
+    'noHeaders',
+    'maxLength',
+    'ghostMentions',
+  ];
+  const filters = {} as AutomodConfig['filters'];
+  for (const k of keys) {
+    filters[k] = { ...base };
+  }
+  filters.antiSpam.maxCount = 5;
+  filters.antiSpam.windowSec = 5;
+  filters.multiUserSpam.maxUsers = 3;
+  filters.multiUserSpam.maxCount = 4;
+  filters.multiUserSpam.windowSec = 10;
+  filters.badWords.words = [];
+  filters.badWords.antiBypass = true;
+  filters.imageSpam.maxCount = 3;
+  filters.excessiveCaps.minLength = 8;
+  filters.excessiveCaps.percent = 70;
+  filters.duplicatedText.maxCount = 6;
+  filters.emojiSpam.maxCount = 6;
+  filters.antiMention.vipUsers = [];
+  filters.antiMention.vipRoles = [];
+  filters.links.mode = 'all';
+  filters.links.domains = [];
+  filters.files.blockedExtensions = ['exe', 'bat', 'scr', 'msi'];
+  filters.newlines.maxCount = 8;
+  filters.massMentions.maxCount = 5;
+  filters.maxLength.maxChars = 1500;
+  filters.ghostMentions.windowSec = 60;
+  return filters;
+}
+
+export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
+  const out = {} as Record<PluginId, boolean>;
+  for (const plugin of PLUGINS_REGISTRY) {
+    out[plugin.id] = plugin.defaultEnabled;
+  }
+  return out;
+}
+
+export interface GuildConfigDoc {
+  _id: string;
+  caseCounter: number;
+  suggestionCounter: number;
+  core: GuildCoreSettings;
+  dashboardPermissions: DashboardPermissionsConfig;
+  commands: Record<string, CommandOverrideConfig>;
+  enabledPlugins: Record<PluginId, boolean>;
+  automod: AutomodConfig;
+  autoPunish: AutoPunishConfig;
+  autoSlowmode: {
+    channels: AutoSlowmodeManagedChannel[];
+  };
+  banAppeal: BanAppealConfig;
+  logging: LoggingConfig;
+  moderation: ModerationConfig;
+  reactionRolesSettings: {
+    dmOnToggle: boolean;
+  };
+  report: ReportConfig;
+  roblox: RobloxConfig;
+  starboard: StarboardConfig;
+  suggestions: SuggestionsConfig;
+  welcome: WelcomeConfig;
+  updatedAt: Date;
+}
+
+const guildConfigSchema = new Schema<GuildConfigDoc>(
+  {
+    _id: { type: String, required: true },
+    caseCounter: { type: Number, default: 0 },
+    suggestionCounter: { type: Number, default: 0 },
+    core: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        prefix: NIGHTBOT_BRAND.DEFAULT_PREFIX,
+        enablePrefixCommands: true,
+        ignoredChannels: [],
+        ignoredRoles: [],
+        restrictToMods: false,
+        restrictSayToMods: true,
+        useDiscordReply: false,
+        respondWithEmbeds: false,
+        botProfile: { nickname: '', avatarUrl: '', bannerUrl: '', bio: '' },
+      }),
+    },
+    dashboardPermissions: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        lockToOwnerOnly: false,
+        managerRoles: [],
+        entries: [],
+      }),
+    },
+    commands: { type: Schema.Types.Mixed, default: () => ({}) },
+    enabledPlugins: { type: Schema.Types.Mixed, default: () => buildDefaultEnabledPlugins() },
+    automod: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        ignoredChannels: [],
+        ignoredCategories: [],
+        ignoredRoles: [],
+        dmOnWarn: false,
+        repeatOffender: {
+          enabled: false,
+          maxViolations: 3,
+          action: 'temp_mute',
+          durationMs: 300_000,
+        },
+        filters: buildDefaultFilters(),
+      }),
+    },
+    autoPunish: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        mode: 'points',
+        pointValues: { warn: 1, mute: 2, kick: 3, softban: 4, ban: 5 },
+        rules: [],
+      }),
+    },
+    autoSlowmode: {
+      type: Schema.Types.Mixed,
+      default: () => ({ channels: [] }),
+    },
+    banAppeal: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        enabled: false,
+        turnaroundMode: 'manual',
+        turnaroundDays: 3,
+        managerRoles: [],
+        alertRoles: [],
+        bannedReasonSnippets: [],
+        allowTempAppeals: false,
+        minTempBanDays: 0,
+        allowMultipleAppeals: false,
+        appealCooldownDays: 7,
+        appearance: {
+          title: 'Appeal Your Ban — {server.name}',
+          description: 'Estimated turnaround: {appealTurnover} day(s).',
+          submitLabel: 'Submit Appeal',
+          accentColor: '#3B82F6',
+        },
+        questions: [],
+      }),
+    },
+    logging: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        mode: 'embed',
+        separateEvents: false,
+        ignoredChannels: [],
+        ignoredRoles: [],
+        pluralKitGraceMs: 1200,
+        events: {},
+        privateChannelLogs: [],
+      }),
+    },
+    moderation: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        loggingMode: 'embed',
+        moderatorRoles: [],
+        banDeleteDays: 0,
+        defaultBanDurationMs: null,
+        defaultMuteDurationMs: null,
+        useTimeoutsForMute: true,
+        requireMuteDuration: false,
+        removeRolesOnMute: false,
+        requireReasons: false,
+        showReasonOnConfirmation: true,
+        showCaseNumberOnConfirmation: true,
+        dmOnModAction: true,
+        showModeratorInDm: false,
+        deleteModInvocation: false,
+        replyToModerate: true,
+        silentOnSuccess: false,
+        allowPurgePinned: false,
+        showVoidedCases: false,
+        modlogsSortOrder: 'newest',
+        defaultModlogsPage: 'modlogs',
+        presetReasons: [],
+      }),
+    },
+    reactionRolesSettings: {
+      type: Schema.Types.Mixed,
+      default: () => ({ dmOnToggle: false }),
+    },
+    report: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        contextCommandName: 'Report Message',
+        slashCommandName: 'report',
+        notifyRoles: [],
+        blockedRoles: [],
+        exemptRoles: [],
+        askReason: false,
+        allowCustomMessageReason: false,
+        messageReasons: [],
+        allowCustomUserReason: false,
+        userReasons: [],
+        allowAnonymous: false,
+        allowMultipleUsersOnSameMessage: true,
+        requireMultipleReports: false,
+        requiredReportCount: 2,
+        autoDeleteEnabled: false,
+        autoDeleteThreshold: 3,
+        notifyReportersOnReview: false,
+      }),
+    },
+    roblox: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        minAccountAgeDays: 0,
+        dontChangeNicknames: false,
+        keepInSync: false,
+        promptMessage: {
+          mode: 'embed',
+          allowMentions: false,
+          embed: {
+            title: 'Roblox Verification',
+            description: 'Click the button below to verify your Roblox account in {server.name}.',
+            color: '#3B82F6',
+          },
+        },
+        promptButtonLabel: 'Verify with Roblox',
+        logSettings: {
+          logVerified: true,
+          logTooNew: true,
+          logExcluded: true,
+          excludedAction: 'alert',
+          verifiedMessage: { mode: 'embed', allowMentions: false, embed: { title: 'Roblox Verified', description: '{user} verified as **{roblox.username}** (`{roblox.id}`).', color: '#17C964' } },
+          tooNewMessage: { mode: 'embed', allowMentions: false, embed: { title: 'Verification Blocked (Account Too New)', description: '{user} attempted to verify with {roblox.username} ({roblox.daysOld}d old).', color: '#F5A524' } },
+          excludedMessage: { mode: 'embed', allowMentions: false, embed: { title: 'Excluded Roblox User Alert', description: '{user} attempted to verify as excluded user {roblox.username} (`{roblox.id}`).', color: '#F31260' } },
+        },
+        binds: [],
+      }),
+    },
+    starboard: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        emoji: '⭐',
+        requiredReactions: 3,
+        superReactionValue: 1,
+        colorChoice: 'specific',
+        embedColor: '#3B82F6',
+        ignoredChannels: [],
+        ignoredRoles: [],
+        allowSelfStar: false,
+        showAttachments: true,
+        showReplyContext: true,
+        showNickname: true,
+      }),
+    },
+    suggestions: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        managerRoles: [],
+        notifyRoles: [],
+        notifyManagersByDefault: true,
+        submissionStyle: 'slash',
+        slashCommandArgs: [{ name: 'suggestion', description: 'Your suggestion', required: true }],
+        modalTitle: 'Submit a Suggestion',
+        modalFields: [{ id: 'f1', type: 'paragraph', label: 'Suggestion', required: true }],
+        newSuggestionMessage: {
+          mode: 'embed',
+          allowMentions: false,
+          embed: {
+            title: 'New Suggestion',
+            description: '{suggestion}',
+            color: '#3B82F6',
+            footerText: 'Status: {suggestion.status}',
+            timestamp: true,
+          },
+        },
+        allowMemberVoting: true,
+        upvoteButton: { label: 'Upvote', emoji: '👍', style: 'green' },
+        downvoteButton: { label: 'Downvote', emoji: '👎', style: 'red' },
+        actions: [],
+        reviewButtons: [],
+        exclusions: {
+          ignoredChannels: [],
+          ignoredRoles: [],
+          ignoredUsers: [],
+          excludedPhrases: [],
+          showMatchedPhrases: true,
+          filterAutomodBadWords: false,
+        },
+      }),
+    },
+    welcome: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        regularAutoroles: [],
+        ignoreBotsForRegularAutoroles: true,
+        botAutoroles: [],
+        waitForMembershipScreening: false,
+        messages: [],
+      }),
+    },
+  },
+  { timestamps: true, collection: 'guild_configs' }
+);
+
+export type GuildConfigDocument = HydratedDocument<GuildConfigDoc>;
+export const GuildConfigModel =
+  mongoose.models.GuildConfig || mongoose.model<GuildConfigDoc>('GuildConfig', guildConfigSchema);
+
+export async function allocateCaseNumber(guildId: string): Promise<number> {
+  const updated = await GuildConfigModel.findByIdAndUpdate(
+    guildId,
+    { $inc: { caseCounter: 1 }, $setOnInsert: { _id: guildId } },
+    { upsert: true, returnDocument: 'after', select: 'caseCounter' }
+  ).lean<{ caseCounter: number }>();
+  return updated?.caseCounter ?? 1;
+}
+
+export async function allocateSuggestionNumber(guildId: string): Promise<number> {
+  const updated = await GuildConfigModel.findByIdAndUpdate(
+    guildId,
+    { $inc: { suggestionCounter: 1 }, $setOnInsert: { _id: guildId } },
+    { upsert: true, returnDocument: 'after', select: 'suggestionCounter' }
+  ).lean<{ suggestionCounter: number }>();
+  return updated?.suggestionCounter ?? 1;
+}

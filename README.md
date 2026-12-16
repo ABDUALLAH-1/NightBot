@@ -1,0 +1,72 @@
+# NightBot
+
+A Discord moderation and community bot with a web dashboard (moderation, automod, auto-punish,
+custom commands, forms, ban appeals, reaction roles, reminders, suggestions, starboard, Roblox verification).
+
+| Folder | What it is |
+|---|---|
+| `shared/` | Types, zod schemas, command & plugin catalogs used by both sides |
+| `server/` | Discord bot (discord.js) + REST API (Fastify) + MongoDB (mongoose) + task scheduler |
+| `web/` | React dashboard (Vite), served by the server from `web/dist` |
+
+## Requirements
+
+- Node.js 22+
+- A MongoDB database (Atlas works; `MONGODB_DB_NAME` keeps NightBot in its own database)
+- A Discord application with a bot user
+
+## Discord application setup
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application and a bot.
+2. Under **Bot → Privileged Gateway Intents**, enable **Server Members Intent** and **Message Content Intent**.
+3. Under **OAuth2**, add the redirect `https://<your-domain>/api/auth/callback`.
+4. Copy the bot token, client ID and client secret into `.env`.
+
+## Configuration
+
+Copy `.env.example` to `.env` and fill it in. The important values:
+
+| Variable | Notes |
+|---|---|
+| `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | From the Developer Portal |
+| `PUBLIC_URL` | e.g. `https://nightbot.awtadlabs.com`; also the only origin allowed by CORS |
+| `MONGODB_URI`, `MONGODB_DB_NAME` | Database connection |
+| `SESSION_SECRET` | **Required in production**, 32+ random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `LOG_LEVEL` | Optional, default `warn` in production |
+| `CORS_ORIGINS` | Optional extra origins (comma separated) |
+
+## Development
+
+```powershell
+npm install
+npm run dev:server   # bot + API with reload
+npm run dev:web      # dashboard on Vite
+```
+
+## Checks
+
+```powershell
+npm run typecheck
+npm test
+```
+
+## Build & deploy (Awtad)
+
+```powershell
+npm run build
+```
+
+Upload to the server root: `package.json`, `package-lock.json`, `server/dist`, `server/package.json`,
+`shared/dist`, `shared/package.json` and `web/dist`, then run `npm install --omit=dev` there and restart.
+The panel's startup command is `node .`, which runs `server/dist/index.js`.
+
+## Permissions model
+
+- **Bot commands:** each built-in command has a level in `shared/src/constants/commands.ts`
+  (`everyone`, `moderator`, `admin`). Moderators are members with Timeout/Ban permission or a role listed in
+  *Moderation → Moderator roles*. Admins have Administrator or Manage Server. Moderators can't act on members
+  at or above their own highest role.
+- **Dashboard:** owner and Discord admins see everything. Other members only get access through
+  *Settings → Dashboard Permissions*, and only Discord admins can change those permissions.
+- **Role safety:** reaction roles, form actions, autoroles and similar never hand out roles with
+  Administrator/Manage Server, and dashboard users can't configure roles above their own.

@@ -1,0 +1,182 @@
+import React from 'react';
+import { Button, Card, Input, Label, Switch } from '@heroui/react';
+import { Plus, Trash2 } from 'lucide-react';
+import type { WelcomeConfig, WelcomeMessageItem } from '@nightbot/shared';
+import { AppShell } from '../../components/layout/AppShell.js';
+import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
+import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { PluginHeader } from '../../components/common/PluginHeader.js';
+import { MultiRolePicker } from '../../components/common/RolePicker.js';
+import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
+import { useSectionConfig } from './useSectionConfig.js';
+
+export function WelcomePage() {
+  const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<WelcomeConfig>('welcome');
+
+  const addMessage = () => {
+    if (!data) return;
+    const item: WelcomeMessageItem = {
+      id: `wm_${Date.now()}`,
+      type: 'join',
+      sendInDm: false,
+      deleteAfterMinutes: null,
+      skipOnRejoin: false,
+      message: {
+        mode: 'embed',
+        content: 'Welcome {user}!',
+        embed: {
+          title: 'Welcome to {server.name}',
+          description: 'You are our #{server.membersSuffix} member!',
+          color: '#3b82f6',
+        },
+        allowMentions: true,
+      },
+    };
+    setData({ ...data, messages: [...data.messages, item] });
+  };
+
+  return (
+    <AppShell showSidebar>
+      <PluginHeader pluginId="welcome" />
+      {loading || !data ? (
+        <p className="py-10 text-center text-sm text-muted">Loading Welcome settings...</p>
+      ) : (
+        <div className="space-y-6 pb-20">
+          <Card className="nb-glow-card">
+            <Card.Header><Card.Title>Autoroles &amp; Screening</Card.Title></Card.Header>
+            <Card.Content className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label>Regular Member Autoroles</Label>
+                <MultiRolePicker values={data.regularAutoroles} onChange={(regularAutoroles) => setData({ ...data, regularAutoroles })} />
+              </div>
+              <div>
+                <Label>Bot Autoroles</Label>
+                <MultiRolePicker values={data.botAutoroles} onChange={(botAutoroles) => setData({ ...data, botAutoroles })} />
+              </div>
+              <Switch
+                isSelected={data.ignoreBotsForRegularAutoroles}
+                onChange={(ignoreBotsForRegularAutoroles) => setData({ ...data, ignoreBotsForRegularAutoroles })}
+              >
+                <Switch.Control><Switch.Thumb /></Switch.Control>
+                <Switch.Content>Ignore Bots for Regular Autoroles</Switch.Content>
+              </Switch>
+              <Switch
+                isSelected={data.waitForMembershipScreening}
+                onChange={(waitForMembershipScreening) => setData({ ...data, waitForMembershipScreening })}
+              >
+                <Switch.Control><Switch.Thumb /></Switch.Control>
+                <Switch.Content>Wait Until Member Completes Screening</Switch.Content>
+              </Switch>
+            </Card.Content>
+          </Card>
+
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold">Join, Goodbye &amp; Ban Messages ({data.messages.length})</h2>
+            <Button variant="primary" size="sm" onPress={addMessage}>
+              <Plus className="h-3.5 w-3.5 me-1" /> Add Message
+            </Button>
+          </div>
+
+          {data.messages.map((item, idx) => (
+            <Card key={item.id} className="nb-glow-card">
+              <Card.Header className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <select
+                    value={item.type}
+                    onChange={(e) => {
+                      const copy = [...data.messages];
+                      copy[idx] = { ...item, type: e.target.value as WelcomeMessageItem['type'] };
+                      setData({ ...data, messages: copy });
+                    }}
+                    className="rounded-xl border border-field-border bg-field-background px-3 py-1.5 text-sm font-medium"
+                  >
+                    <option value="join">Join Welcome</option>
+                    <option value="goodbye">Goodbye</option>
+                    <option value="ban">Ban Departure</option>
+                  </select>
+
+                  <Switch
+                    isSelected={Boolean(item.sendInDm)}
+                    onChange={(sendInDm) => {
+                      const copy = [...data.messages];
+                      copy[idx] = { ...item, sendInDm };
+                      setData({ ...data, messages: copy });
+                    }}
+                  >
+                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                    <Switch.Content>Send in DM</Switch.Content>
+                  </Switch>
+
+                  {item.type === 'join' && (
+                    <Switch
+                      isSelected={Boolean(item.skipOnRejoin)}
+                      onChange={(skipOnRejoin) => {
+                        const copy = [...data.messages];
+                        copy[idx] = { ...item, skipOnRejoin };
+                        setData({ ...data, messages: copy });
+                      }}
+                    >
+                      <Switch.Control><Switch.Thumb /></Switch.Control>
+                      <Switch.Content>Skip on Rejoin</Switch.Content>
+                    </Switch>
+                  )}
+                </div>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isIconOnly
+                  onPress={() => setData({ ...data, messages: data.messages.filter((_, i) => i !== idx) })}
+                >
+                  <Trash2 className="h-4 w-4 text-red-400" />
+                </Button>
+              </Card.Header>
+
+              <Card.Content className="space-y-4">
+                {!item.sendInDm && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label>Target Channel</Label>
+                      <SingleChannelPicker
+                        value={item.channelId}
+                        onChange={(channelId) => {
+                          const copy = [...data.messages];
+                          copy[idx] = { ...item, channelId };
+                          setData({ ...data, messages: copy });
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label>Auto-Delete After (Minutes, 0 = Never)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={String(item.deleteAfterMinutes ?? 0)}
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0;
+                          const copy = [...data.messages];
+                          copy[idx] = { ...item, deleteAfterMinutes: v > 0 ? v : null };
+                          setData({ ...data, messages: copy });
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <UnifiedMessageEditor
+                  value={item.message}
+                  onChange={(message) => {
+                    const copy = [...data.messages];
+                    copy[idx] = { ...item, message };
+                    setData({ ...data, messages: copy });
+                  }}
+                />
+              </Card.Content>
+            </Card>
+          ))}
+        </div>
+      )}
+      <UnsavedChangesBar dirty={dirty} saving={saving} onSave={save} onDiscard={reset} />
+    </AppShell>
+  );
+}

@@ -1,0 +1,542 @@
+import type { DashboardPageKey, PluginId, RbacAction } from '../constants/plugins.js';
+
+export type ButtonStyleName = 'blurple' | 'grey' | 'green' | 'red' | 'link';
+
+export interface EmbedFieldData {
+  name: string;
+  value: string;
+  inline?: boolean;
+}
+
+export interface EmbedPayload {
+  title?: string;
+  titleUrl?: string;
+  description?: string;
+  color?: string;
+  authorName?: string;
+  authorUrl?: string;
+  authorIconUrl?: string;
+  thumbnailUrl?: string;
+  imageUrl?: string;
+  footerText?: string;
+  footerIconUrl?: string;
+  timestamp?: boolean;
+  fields?: EmbedFieldData[];
+}
+
+export interface ComponentsV2Button {
+  kind: 'link' | 'role' | 'interaction';
+  label?: string;
+  emoji?: string;
+  style?: Exclude<ButtonStyleName, 'link'>;
+  url?: string;
+  roleId?: string;
+  interactionId?: string;
+}
+
+export interface ComponentsV2Section {
+  type: 'section';
+  texts: string[];
+  accessory?:
+    | { kind: 'thumbnail'; url: string; alt?: string; spoiler?: boolean }
+    | { kind: 'button'; button: ComponentsV2Button };
+}
+
+export interface ComponentsV2MediaGallery {
+  type: 'media_gallery';
+  items: Array<{ url: string; alt?: string; spoiler?: boolean }>;
+}
+
+export interface ComponentsV2Separator {
+  type: 'separator';
+  divider: boolean;
+  spacing: 'small' | 'large';
+}
+
+export interface ComponentsV2ButtonRow {
+  type: 'button_row';
+  buttons: ComponentsV2Button[];
+}
+
+export interface ComponentsV2TextDisplay {
+  type: 'text_display';
+  content: string;
+}
+
+export type ComponentsV2InnerBlock =
+  | ComponentsV2TextDisplay
+  | ComponentsV2Section
+  | ComponentsV2MediaGallery
+  | ComponentsV2Separator
+  | ComponentsV2ButtonRow;
+
+export interface ComponentsV2Container {
+  type: 'container';
+  accentColor?: string;
+  spoiler?: boolean;
+  items: ComponentsV2InnerBlock[];
+}
+
+export type ComponentsV2Block = ComponentsV2InnerBlock | ComponentsV2Container;
+
+export interface MessagePayload {
+  mode: 'text' | 'embed' | 'components_v2';
+  content?: string;
+  embed?: EmbedPayload;
+  componentsV2?: ComponentsV2Block[];
+  allowMentions?: boolean;
+  stickerId?: string;
+  interactionButton?: {
+    label: string;
+    emoji?: string;
+    style: Exclude<ButtonStyleName, 'link'>;
+  };
+}
+
+export interface GuildCoreSettings {
+  prefix: string;
+  enablePrefixCommands: boolean;
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  restrictToMods: boolean;
+  restrictSayToMods: boolean;
+  useDiscordReply: boolean;
+  respondWithEmbeds: boolean;
+  botProfile: {
+    nickname: string;
+    avatarUrl: string;
+    bannerUrl: string;
+    bio: string;
+  };
+}
+
+export interface RbacPagePerms {
+  view?: boolean;
+  create?: boolean;
+  edit?: boolean;
+  delete?: boolean;
+}
+
+export interface RbacEntry {
+  id: string;
+  targetType: 'role' | 'user';
+  targetId: string;
+  syncedToEntryId?: string;
+  pages: Partial<Record<DashboardPageKey, RbacPagePerms>>;
+}
+
+export interface DashboardPermissionsConfig {
+  lockToOwnerOnly: boolean;
+  managerRoles: string[];
+  entries: RbacEntry[];
+}
+
+export interface CommandOverrideConfig {
+  enabled: boolean;
+  aliases: string[];
+  requiredRoles: string[];
+  ignoredRoles: string[];
+  requiredChannels: string[];
+  ignoredChannels: string[];
+  noPermissionMessage?: string;
+}
+
+export type AutomodAction = 'disabled' | 'delete' | 'warn' | 'delete_warn';
+
+export interface AutomodFilterConfig {
+  action: AutomodAction;
+  logChannelId?: string;
+  customWarningMessage?: string;
+  ignoredChannels: string[];
+  ignoredCategories: string[];
+  ignoredRoles: string[];
+  // Per-filter tuning fields
+  maxCount?: number;
+  windowSec?: number;
+  percent?: number;
+  minLength?: number;
+  words?: string[];
+  antiBypass?: boolean;
+  mode?: 'all' | 'allowlist' | 'blocklist';
+  domains?: string[];
+  blockedExtensions?: string[];
+  vipUsers?: string[];
+  vipRoles?: string[];
+  maxUsers?: number;
+  maxChars?: number;
+}
+
+export type AutomodFilterKey =
+  | 'antiSpam'
+  | 'multiUserSpam'
+  | 'scamPatterns'
+  | 'badWords'
+  | 'imageSpam'
+  | 'stickers'
+  | 'inviteLinks'
+  | 'excessiveCaps'
+  | 'duplicatedText'
+  | 'emojiSpam'
+  | 'antiMention'
+  | 'links'
+  | 'files'
+  | 'newlines'
+  | 'massMentions'
+  | 'noHeaders'
+  | 'maxLength'
+  | 'ghostMentions';
+
+export interface AutomodConfig {
+  logChannelId?: string;
+  ignoredChannels: string[];
+  ignoredCategories: string[];
+  ignoredRoles: string[];
+  dmOnWarn: boolean;
+  repeatOffender: {
+    enabled: boolean;
+    maxViolations: number;
+    action: 'warn' | 'temp_mute' | 'perm_mute' | 'kick' | 'softban' | 'temp_ban' | 'perm_ban';
+    durationMs?: number;
+  };
+  filters: Record<AutomodFilterKey, AutomodFilterConfig>;
+}
+
+export interface AutoPunishRule {
+  id: string;
+  trackAction?: 'warn' | 'mute' | 'kick' | 'softban' | 'ban' | 'all';
+  threshold: number;
+  timeframeMs: number | null;
+  action: 'warn' | 'temp_mute' | 'perm_mute' | 'kick' | 'softban' | 'temp_ban' | 'perm_ban';
+  durationMs?: number | null;
+  reason?: string;
+}
+
+export interface AutoPunishConfig {
+  mode: 'points' | 'thresholds';
+  pointValues: {
+    warn: number;
+    mute: number;
+    kick: number;
+    softban: number;
+    ban: number;
+  };
+  rules: AutoPunishRule[];
+}
+
+export interface AutoSlowmodeManagedChannel {
+  channelId: string;
+  mode: 'fully_managed' | 'threshold';
+  messageThreshold: number;
+  windowSeconds: number;
+  minSlowmodeSec: number;
+  maxSlowmodeSec: number;
+  stepSeconds: number;
+  enabled: boolean;
+}
+
+export interface ModerationPresetReason {
+  shortcut: string;
+  reason: string;
+}
+
+export interface ModerationConfig {
+  modlogChannelId?: string;
+  loggingMode: 'embed' | 'compact';
+  moderatorRoles: string[];
+  banDeleteDays: number;
+  defaultBanDurationMs?: number | null;
+  defaultMuteDurationMs?: number | null;
+  useTimeoutsForMute: boolean;
+  mutedRoleId?: string;
+  requireMuteDuration: boolean;
+  removeRolesOnMute: boolean;
+  requireReasons: boolean;
+  showReasonOnConfirmation: boolean;
+  showCaseNumberOnConfirmation: boolean;
+  dmOnModAction: boolean;
+  showModeratorInDm: boolean;
+  deleteModInvocation: boolean;
+  replyToModerate: boolean;
+  silentOnSuccess: boolean;
+  allowPurgePinned: boolean;
+  showVoidedCases: boolean;
+  modlogsSortOrder: 'newest' | 'oldest';
+  defaultModlogsPage: 'overview' | 'modlogs' | 'notes';
+  presetReasons: ModerationPresetReason[];
+}
+
+export type LoggingEventKey =
+  | 'bulkMessageDelete'
+  | 'messageDelete'
+  | 'messageEdit'
+  | 'messagePublish'
+  | 'commandLogs'
+  | 'memberBan'
+  | 'memberUnban'
+  | 'memberJoin'
+  | 'memberLeave'
+  | 'memberKick'
+  | 'memberPrune'
+  | 'memberUpdate'
+  | 'serverUpdate'
+  | 'serverEventCreate'
+  | 'serverEventDelete'
+  | 'serverEventUpdate'
+  | 'roleCreate'
+  | 'roleDelete'
+  | 'roleUpdate'
+  | 'channelCreate'
+  | 'channelDelete'
+  | 'channelUpdate'
+  | 'voiceJoin'
+  | 'voiceLeave'
+  | 'voiceSwitch'
+  | 'emojiCreate'
+  | 'emojiDelete'
+  | 'emojiUpdate'
+  | 'stickerCreate'
+  | 'stickerDelete'
+  | 'stickerUpdate'
+  | 'discordAutomodRuleCreate'
+  | 'discordAutomodRuleDelete'
+  | 'discordAutomodRuleUpdate'
+  | 'discordAutomodActionExecution'
+  | 'inviteCreate'
+  | 'inviteDelete';
+
+export interface LoggingEventConfig {
+  enabled: boolean;
+  channelId?: string;
+  colorMode?: 'default' | 'specific' | 'random';
+  embedColor?: string;
+  compactEmoji?: string;
+  ignoredChannels?: string[];
+  ignoredRoles?: string[];
+  disabledSubEvents?: string[];
+}
+
+export interface PrivateChannelLogRule {
+  id: string;
+  logChannelId: string;
+  privateChannels: string[];
+}
+
+export interface LoggingConfig {
+  defaultChannelId?: string;
+  mode: 'embed' | 'compact';
+  separateEvents: boolean;
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  pluralKitGraceMs: number;
+  events: Partial<Record<LoggingEventKey, LoggingEventConfig>>;
+  privateChannelLogs: PrivateChannelLogRule[];
+}
+
+export interface StarboardConfig {
+  channelId?: string;
+  emoji: string;
+  requiredReactions: number;
+  superReactionValue: number;
+  colorChoice: 'specific' | 'user_role' | 'bot_role' | 'random';
+  embedColor: string;
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  allowSelfStar: boolean;
+  showAttachments: boolean;
+  showReplyContext: boolean;
+  showNickname: boolean;
+}
+
+export interface WelcomeMessageItem {
+  id: string;
+  type: 'join' | 'goodbye' | 'ban';
+  channelId?: string;
+  sendInDm?: boolean;
+  deleteAfterMinutes?: number | null;
+  skipOnRejoin?: boolean;
+  message: MessagePayload;
+}
+
+export interface WelcomeConfig {
+  regularAutoroles: string[];
+  ignoreBotsForRegularAutoroles: boolean;
+  botAutoroles: string[];
+  waitForMembershipScreening: boolean;
+  messages: WelcomeMessageItem[];
+}
+
+export interface SuggestionsConfig {
+  channelId?: string;
+  managerRoles: string[];
+  notifyRoles: string[];
+  notifyManagersByDefault: boolean;
+  submissionStyle: 'slash' | 'modal';
+  slashCommandArgs: Array<{ name: string; description: string; required: boolean }>;
+  modalTitle: string;
+  modalFields: Array<{
+    id: string;
+    type: 'short' | 'paragraph' | 'dropdown' | 'checkbox' | 'radio' | 'file_upload';
+    label: string;
+    placeholder?: string;
+    required: boolean;
+    allowMultiple?: boolean;
+    options?: string[];
+    forumTagMap?: Record<string, string[]>;
+  }>;
+  newSuggestionMessage: MessagePayload;
+  allowMemberVoting: boolean;
+  upvoteButton: { label: string; emoji?: string; style: Exclude<ButtonStyleName, 'link'> };
+  downvoteButton: { label: string; emoji?: string; style: Exclude<ButtonStyleName, 'link'> };
+  actions: Array<{
+    id: string;
+    name: string;
+    newStatus?: string;
+    askReason: boolean;
+    messageMode: 'none' | 'edit_original' | 'send_original' | 'send_channel';
+    targetChannelId?: string;
+    message?: MessagePayload;
+    removeButtonsAfter: boolean;
+  }>;
+  reviewButtons: Array<{
+    id: string;
+    label: string;
+    emoji?: string;
+    style: ButtonStyleName;
+    actionId?: string;
+    linkUrl?: string;
+    allowedRoles: string[];
+  }>;
+  exclusions: {
+    ignoredChannels: string[];
+    ignoredRoles: string[];
+    ignoredUsers: string[];
+    excludedPhrases: string[];
+    showMatchedPhrases: boolean;
+    filterAutomodBadWords: boolean;
+  };
+  defaultBoardColumnId?: string;
+}
+
+export interface ReportConfig {
+  queueChannelId?: string;
+  contextCommandName: string;
+  slashCommandName: string;
+  notifyRoles: string[];
+  blockedRoles: string[];
+  exemptRoles: string[];
+  askReason: boolean;
+  allowCustomMessageReason: boolean;
+  messageReasons: string[];
+  allowCustomUserReason: boolean;
+  userReasons: string[];
+  allowAnonymous: boolean;
+  allowMultipleUsersOnSameMessage: boolean;
+  requireMultipleReports: boolean;
+  requiredReportCount: number;
+  autoDeleteEnabled: boolean;
+  autoDeleteThreshold: number;
+  notifyReportersOnReview: boolean;
+}
+
+export interface RobloxBind {
+  id: string;
+  type: 'in_group' | 'group_ranks' | 'gamepass' | 'asset';
+  targetId: string;
+  ranks?: number[];
+  roleId: string;
+}
+
+export interface RobloxConfig {
+  verifiedRoleId?: string;
+  unverifiedRoleId?: string;
+  verificationChannelId?: string;
+  verificationLogChannelId?: string;
+  minAccountAgeDays: number;
+  dontChangeNicknames: boolean;
+  keepInSync: boolean;
+  promptMessage: MessagePayload;
+  promptButtonLabel: string;
+  logSettings: {
+    logVerified: boolean;
+    logTooNew: boolean;
+    logExcluded: boolean;
+    excludedAction: 'alert' | 'ban';
+    verifiedMessage: MessagePayload;
+    tooNewMessage: MessagePayload;
+    excludedMessage: MessagePayload;
+  };
+  binds: RobloxBind[];
+}
+
+export interface BanAppealQuestion {
+  id: string;
+  type:
+    | 'short_answer'
+    | 'long_answer'
+    | 'dropdown'
+    | 'multiple_choice'
+    | 'checkboxes'
+    | 'linear_scale'
+    | 'info_box'
+    | 'warning_box'
+    | 'danger_box';
+  title: string;
+  description?: string;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  options?: string[];
+  allowMultiple?: boolean;
+  scaleMin?: number;
+  scaleMax?: number;
+  scaleMinLabel?: string;
+  scaleMaxLabel?: string;
+}
+
+export interface BanAppealConfig {
+  enabled: boolean;
+  vanitySlug?: string;
+  logChannelId?: string;
+  turnaroundMode: 'manual' | 'automatic';
+  turnaroundDays: number;
+  managerRoles: string[];
+  alertRoles: string[];
+  bannedReasonSnippets: string[];
+  allowTempAppeals: boolean;
+  minTempBanDays: number;
+  allowMultipleAppeals: boolean;
+  appealCooldownDays: number;
+  appearance: {
+    bannerUrl?: string;
+    title?: string;
+    description?: string;
+    submitLabel?: string;
+    accentColor?: string;
+  };
+  questions: BanAppealQuestion[];
+}
+
+export type FormValidationRule =
+  | 'none'
+  | 'discord_id'
+  | 'whole_number'
+  | 'decimal_number'
+  | 'positive_number'
+  | 'numbers_only'
+  | 'letters_only'
+  | 'letters_spaces_only'
+  | 'letters_numbers_only'
+  | 'no_letters'
+  | 'no_numbers'
+  | 'url'
+  | 'contains_text'
+  | 'not_contains_text'
+  | 'starts_with'
+  | 'ends_with'
+  | 'exact_text';
+
+export type RbacCheckResult = {
+  allowed: boolean;
+  pageKey: DashboardPageKey;
+  action: RbacAction;
+};

@@ -1,0 +1,28 @@
+{
+  "name": "nightbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server/dist/index.js",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev:server": "npm run --workspace=@nightbot/server dev",
+    "dev:web": "npm run --workspace=@nightbot/web dev",
+    "build": "npm run --workspace=@nightbot/shared build && npm run --workspace=@nightbot/server build && npm run --workspace=@nightbot/web build",
+    "build:prod": "npm run --workspace=@nightbot/shared build && npm run --workspace=@nightbot/server build",
+    "start": "node server/dist/index.js",
+    "typecheck": "npm run --workspace=@nightbot/shared typecheck && npm run --workspace=@nightbot/server typecheck && npm run --workspace=@nightbot/web typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^5.1.2"
+  }
+}

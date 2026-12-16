@@ -1,0 +1,219 @@
+import React, { useEffect, useState } from 'react';
+import { Button, Card, Input, Label, Switch, toast } from '@heroui/react';
+import { Plus, Trash2 } from 'lucide-react';
+import type { RobloxBind, RobloxConfig } from '@nightbot/shared';
+import { AppShell } from '../../components/layout/AppShell.js';
+import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
+import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { PluginHeader } from '../../components/common/PluginHeader.js';
+import { SingleRolePicker } from '../../components/common/RolePicker.js';
+import { apiFetch } from '../../lib/api.js';
+import { useSectionConfig } from './useSectionConfig.js';
+
+interface ExclusionDoc {
+  _id: string;
+  robloxUserId: number;
+  robloxUsername: string;
+  reason: string;
+}
+
+export function RobloxPage() {
+  const { guildId, data, setData, loading, saving, dirty, save, reset } = useSectionConfig<RobloxConfig>('roblox');
+  const [exclusions, setExclusions] = useState<ExclusionDoc[]>([]);
+  const [newRbxUser, setNewRbxUser] = useState('');
+  const [newRbxId, setNewRbxId] = useState('');
+
+  const loadExclusions = async () => {
+    if (!guildId) return;
+    const res = await apiFetch<{ exclusions: ExclusionDoc[] }>(`/api/v1/guilds/${guildId}/roblox/exclusions`);
+    setExclusions(res.exclusions);
+  };
+
+  useEffect(() => {
+    void loadExclusions();
+  }, [guildId]);
+
+  const addBind = () => {
+    if (!data) return;
+    const bind: RobloxBind = {
+      id: `rb_${Date.now()}`,
+      type: 'in_group',
+      targetId: '',
+      ranks: [],
+      roleId: '',
+    };
+    setData({ ...data, binds: [...data.binds, bind] });
+  };
+
+  const addExclusion = async () => {
+    if (!guildId || !newRbxUser || !newRbxId) return;
+    await apiFetch(`/api/v1/guilds/${guildId}/roblox/exclusions`, {
+      method: 'POST',
+      body: JSON.stringify({
+        robloxUserId: Number(newRbxId),
+        robloxUsername: newRbxUser.trim(),
+        reason: 'Excluded via NightBot Dashboard',
+      }),
+    });
+    toast.success('Added Roblox exclusion');
+    setNewRbxUser('');
+    setNewRbxId('');
+    await loadExclusions();
+  };
+
+  return (
+    <AppShell showSidebar>
+      <PluginHeader pluginId="roblox" />
+      {loading || !data ? (
+        <p className="py-10 text-center text-sm text-muted">Loading Roblox configuration...</p>
+      ) : (
+        <div className="space-y-6 pb-20">
+          <Card className="nb-glow-card">
+            <Card.Content className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label>Verified Role</Label>
+                <SingleRolePicker value={data.verifiedRoleId} onChange={(verifiedRoleId) => setData({ ...data, verifiedRoleId })} />
+              </div>
+              <div>
+                <Label>Unverified Role</Label>
+                <SingleRolePicker value={data.unverifiedRoleId} onChange={(unverifiedRoleId) => setData({ ...data, unverifiedRoleId })} />
+              </div>
+              <div>
+                <Label>Verification Prompt Channel</Label>
+                <SingleChannelPicker value={data.verificationChannelId} onChange={(verificationChannelId) => setData({ ...data, verificationChannelId })} />
+              </div>
+              <div>
+                <Label>Verification Log Channel</Label>
+                <SingleChannelPicker value={data.verificationLogChannelId} onChange={(verificationLogChannelId) => setData({ ...data, verificationLogChannelId })} />
+              </div>
+              <div>
+                <Label>Minimum Roblox Account Age (Days)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={String(data.minAccountAgeDays)}
+                  onChange={(e) => setData({ ...data, minAccountAgeDays: Number(e.target.value) || 0 })}
+                />
+              </div>
+              <div className="space-y-2 pt-3">
+                <Switch isSelected={data.dontChangeNicknames} onChange={(dontChangeNicknames) => setData({ ...data, dontChangeNicknames })}>
+                  <Switch.Control><Switch.Thumb /></Switch.Control>
+                  <Switch.Content>Do Not Override Member Nicknames</Switch.Content>
+                </Switch>
+                <Switch isSelected={data.keepInSync} onChange={(keepInSync) => setData({ ...data, keepInSync })}>
+                  <Switch.Control><Switch.Thumb /></Switch.Control>
+                  <Switch.Content>Auto-Sync Roles on Re-verify / Update</Switch.Content>
+                </Switch>
+              </div>
+            </Card.Content>
+          </Card>
+
+          <Card className="nb-glow-card">
+            <Card.Header className="flex items-center justify-between">
+              <Card.Title>Role Binds ({data.binds.length})</Card.Title>
+              <Button size="sm" variant="primary" onPress={addBind}>
+                <Plus className="h-3.5 w-3.5 me-1" /> Add Role Bind
+              </Button>
+            </Card.Header>
+            <Card.Content className="space-y-3">
+              {data.binds.map((b, idx) => (
+                <div key={b.id} className="grid gap-3 sm:grid-cols-4 rounded-xl border border-border bg-surface-secondary/40 p-3 items-end">
+                  <div>
+                    <Label>Bind Type</Label>
+                    <select
+                      value={b.type}
+                      onChange={(e) => {
+                        const copy = [...data.binds];
+                        copy[idx] = { ...b, type: e.target.value as RobloxBind['type'] };
+                        setData({ ...data, binds: copy });
+                      }}
+                      className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
+                    >
+                      <option value="in_group">In Roblox Group</option>
+                      <option value="group_ranks">Specific Group Ranks</option>
+                      <option value="gamepass">Owns Gamepass</option>
+                      <option value="asset">Owns Catalog Asset</option>
+                    </select>
+                  </div>
+                  <div>
+                    <Label>Group / Asset ID</Label>
+                    <Input
+                      value={b.targetId}
+                      onChange={(e) => {
+                        const copy = [...data.binds];
+                        copy[idx] = { ...b, targetId: e.target.value };
+                        setData({ ...data, binds: copy });
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <Label>Discord Role</Label>
+                    <SingleRolePicker
+                      value={b.roleId}
+                      onChange={(roleId) => {
+                        const copy = [...data.binds];
+                        copy[idx] = { ...b, roleId: roleId ?? '' };
+                        setData({ ...data, binds: copy });
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    {b.type === 'group_ranks' && (
+                      <Input
+                        placeholder="200,255"
+                        value={(b.ranks ?? []).join(',')}
+                        onChange={(e) => {
+                          const ranks = e.target.value.split(',').map((s) => Number(s.trim())).filter(Boolean);
+                          const copy = [...data.binds];
+                          copy[idx] = { ...b, ranks };
+                          setData({ ...data, binds: copy });
+                        }}
+                      />
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      isIconOnly
+                      onPress={() => setData({ ...data, binds: data.binds.filter((_, i) => i !== idx) })}
+                    >
+                      <Trash2 className="h-4 w-4 text-red-400" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </Card.Content>
+          </Card>
+
+          <Card className="nb-glow-card">
+            <Card.Header><Card.Title>Excluded Roblox Accounts ({exclusions.length})</Card.Title></Card.Header>
+            <Card.Content className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <Input className="flex-1" placeholder="Roblox Username" value={newRbxUser} onChange={(e) => setNewRbxUser(e.target.value)} />
+                <Input className="w-40" placeholder="Roblox User ID" value={newRbxId} onChange={(e) => setNewRbxId(e.target.value)} />
+                <Button size="sm" variant="secondary" onPress={() => void addExclusion()}>Exclude User</Button>
+              </div>
+              {exclusions.map((ex) => (
+                <div key={ex._id} className="flex items-center justify-between rounded-xl border border-border bg-surface-secondary/40 px-3 py-2 text-sm">
+                  <span><strong>{ex.robloxUsername}</strong> (<code>{ex.robloxUserId}</code>)</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    isIconOnly
+                    onPress={async () => {
+                      if (!guildId) return;
+                      await apiFetch(`/api/v1/guilds/${guildId}/roblox/exclusions/${ex._id}`, { method: 'DELETE' });
+                      await loadExclusions();
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4 text-red-400" />
+                  </Button>
+                </div>
+              ))}
+            </Card.Content>
+          </Card>
+        </div>
+      )}
+      <UnsavedChangesBar dirty={dirty} saving={saving} onSave={save} onDiscard={reset} />
+    </AppShell>
+  );
+}

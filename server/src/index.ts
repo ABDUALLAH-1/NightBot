@@ -1,0 +1,74 @@
+import { Events } from 'discord.js';
+import { createApiServer } from './api/server.js';
+import { createDiscordClient, syncApplicationCommands } from './bot/client.js';
+import { wireBotEvents } from './bot/wireEvents.js';
+import { describeEnvProblems, loadEnv } from './config/env.js';
+import { connectNightbotDb, disconnectNightbotDb } from './db/connection.js';
+import { taskScheduler } from './scheduler/taskScheduler.js';
+
+// A single failed promise (Discord 50013, a DB blip) must never take the whole bot down.
+process.on('unhandledRejection', (reason) => {
+  console.error('[NightBot] Unhandled promise rejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[NightBot] Uncaught exception:', err);
+});
+
+async function bootstrap() {
+  const env = loadEnv();
+  console.log(`[NightBot] Booting in ${env.nodeEnv} mode (port=${env.port}, db=${env.mongodbDbName})`);
+  for (const problem of describeEnvProblems(env)) {
+    console.warn(`[NightBot] Config: ${problem}`);
+  }
+
+  if (env.mongodbUri) {
+    await connectNightbotDb(env.mongodbUri, env.mongodbDbName, env.mongodbDnsServers);
+    console.log(`[NightBot] Connected cleanly to MongoDB database "${env.mongodbDbName}"`);
+  } else {
+    console.warn('[NightBot] MONGODB_URI not configured; running without persistent database');
+  }
+
+  const client = createDiscordClient();
+  client.on(Events.Error, (err) => console.error('[NightBot] Discord client error:', err));
+  client.on(Events.ShardError, (err, shardId) => console.error(`[NightBot] Shard ${shardId} error:`, err));
+  client.on(Events.Warn, (msg) => console.warn('[NightBot] Discord warning:', msg));
+  wireBotEvents(client);
+
+  const api = await createApiServer(client);
+  await api.listen({ port: env.port, host: env.host });
+  console.log(`[NightBot] Web & API server listening on http://${env.host}:${env.port}`);
+
+  if (env.discordToken) {
+    client.once(Events.ClientReady, async () => {
+      console.log(`[NightBot] Discord bot online as ${client.user?.tag} (${client.guilds.cache.size} guilds)`);
+      if (env.discordClientId) {
+        try {
+          const count = await syncApplicationCommands(env.discordToken, env.discordClientId);
+          console.log(`[NightBot] Registered ${count} slash & context commands globally`);
+        } catch (err) {
+          console.error('[NightBot] Command registration failed:', err);
+        }
+      }
+      taskScheduler.start(client);
+    });
+    await client.login(env.discordToken);
+  } else {
+    console.warn('[NightBot] DISCORD_TOKEN not set; web dashboard started in standby mode');
+  }
+
+  const shutdown = async () => {
+    taskScheduler.stop();
+    await api.close().catch(() => null);
+    await client.destroy();
+    await disconnectNightbotDb().catch(() => null);
+    process.exit(0);
+  };
+
+  process.once('SIGINT', () => void shutdown());
+  process.once('SIGTERM', () => void shutdown());
+}
+
+bootstrap().catch((err) => {
+  console.error('[NightBot] Fatal startup error:', err);
+  process.exit(1);
+});

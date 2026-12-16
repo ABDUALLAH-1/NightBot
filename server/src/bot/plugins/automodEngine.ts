@@ -1,0 +1,418 @@
+import type { AutomodAction, AutomodFilterKey } from '@nightbot/shared';
+
+export interface AutomodFilterSettings {
+  action: AutomodAction;
+  logChannelId?: string;
+  customWarningMessage?: string;
+  ignoredChannels?: string[];
+  ignoredCategories?: string[];
+  ignoredRoles?: string[];
+  maxCount?: number;
+  maxMessages?: number;
+  maxImages?: number;
+  maxRepeatedChars?: number;
+  maxEmojis?: number;
+  maxNewlines?: number;
+  maxMentions?: number;
+  maxUsers?: number;
+  maxChars?: number;
+  windowSec?: number;
+  minLength?: number;
+  percent?: number;
+  words?: string[];
+  antiBypass?: boolean;
+  mode?: 'all' | 'allowlist' | 'blocklist';
+  domains?: string[];
+  blockedExtensions?: string[];
+  vipUsers?: string[];
+  vipRoles?: string[];
+  timeoutMs?: number;
+}
+
+export interface AutomodSettingsInput {
+  enabled?: boolean;
+  logChannelId?: string;
+  ignoredChannels: string[];
+  ignoredCategories: string[];
+  ignoredRoles: string[];
+  dmOnWarn: boolean;
+  repeatOffender: {
+    enabled: boolean;
+    maxViolations: number;
+    action: string;
+    durationMs?: number;
+  };
+  filters: Record<AutomodFilterKey, AutomodFilterSettings>;
+}
+
+export interface AutomodMessageInput {
+  guildId: string;
+  channelId: string;
+  parentId: string | null;
+  authorId: string;
+  memberRoleIds: string[];
+  isBot: boolean;
+  isModeratorOrAdmin: boolean;
+  content: string;
+  attachmentCount: number;
+  imageAttachmentCount: number;
+  attachmentFilenames: string[];
+  stickerCount: number;
+  mentionCount: number;
+  mentionedUserIds: string[];
+  mentionedRoleIds: string[];
+  pollTexts: string[];
+  timestampMs: number;
+}
+
+export interface AutomodRuntimeState {
+  userMessageTimestamps: Map<string, number[]>;
+  recentChannelMessages: Map<string, Array<{ authorId: string; normalized: string; ts: number }>>;
+}
+
+export interface AutomodHit {
+  filterKey: AutomodFilterKey;
+  action: Exclude<AutomodAction, 'disabled'>;
+  reason: string;
+  matchedValue?: string;
+}
+
+const LEET_MAP: Record<string, string> = {
+  '0': 'o',
+  '1': 'i',
+  '3': 'e',
+  '4': 'a',
+  '5': 's',
+  '7': 't',
+  '@': 'a',
+  '$': 's',
+};
+
+const SCAM_PHRASES = [
+  'free nitro',
+  'nitro airdrop',
+  'airdrop nitro',
+  'steam gift',
+  'claim your nitro',
+  'who is first will get nitro',
+];
+
+const SCAM_DOMAIN_PATTERNS = [
+  /discorcl\./i,
+  /dlscord\./i,
+  /disc0rd\./i,
+  /steamcommunlty\./i,
+  /steampowered\.ru/i,
+  /discord-gift\./i,
+  /nitro-drop\./i,
+];
+
+export function normalizeForBadWords(text: string): string {
+  // Strip invisible zero-width chars and combining marks, convert leetspeak, then drop separators
+  const noZeroWidth = text.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g, '');
+  const noAccents = noZeroWidth.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let mapped = '';
+  for (const ch of noAccents) {
+    mapped += LEET_MAP[ch] ?? ch;
+  }
+  const stripped = mapped.replace(/[^a-z0-9]/g, '');
+  return stripped.replace(/([a-z])\1{2,}/g, '$1');
+}
+
+function isExempt(
+  input: AutomodMessageInput,
+  ignoredChannels?: string[],
+  ignoredCategories?: string[],
+  ignoredRoles?: string[]
+): boolean {
+  if (ignoredChannels?.includes(input.channelId)) return true;
+  if (input.parentId && ignoredCategories?.includes(input.parentId)) return true;
+  if (ignoredRoles && input.memberRoleIds.some((r) => ignoredRoles.includes(r))) return true;
+  return false;
+}
+
+function extractUrls(text: string): string[] {
+  const normalized = text.replace(/\\/g, '/');
+  const matches = normalized.match(/https?:\/\/[^\s<>()]+/gi);
+  return matches ?? [];
+}
+
+function domainMatches(hostname: string, list: string[]): boolean {
+  const lower = hostname.toLowerCase();
+  return list.some((d) => {
+    const clean = d.trim().toLowerCase().replace(/^\*\./, '');
+    return clean.length > 0 && (lower === clean || lower.endsWith(`.${clean}`));
+  });
+}
+
+function countEmojis(text: string): number {
+  const custom = text.match(/<a?:[a-zA-Z0-9_]+:\d+>/g) ?? [];
+  const withoutCustom = text.replace(/<a?:[a-zA-Z0-9_]+:\d+>/g, '');
+  const unicode = withoutCustom.match(/\p{Extended_Pictographic}/gu) ?? [];
+  return custom.length + unicode.length;
+}
+
+function hit(
+  filterKey: AutomodFilterKey,
+  f: AutomodFilterSettings,
+  reason: string,
+  matchedValue?: string
+): AutomodHit | null {
+  if (f.action === 'disabled') return null;
+  return { filterKey, action: f.action, reason, matchedValue };
+}
+
+export function evaluateAutomodMessage(
+  input: AutomodMessageInput,
+  settings: AutomodSettingsInput,
+  state: AutomodRuntimeState
+): AutomodHit | null {
+  if (settings.enabled === false) return null;
+  if (input.isBot || input.isModeratorOrAdmin) return null;
+  if (
+    isExempt(
+      input,
+      settings.ignoredChannels,
+      settings.ignoredCategories,
+      settings.ignoredRoles
+    )
+  ) {
+    return null;
+  }
+
+  const checkFilterExempt = (f: AutomodFilterSettings) =>
+    f.action === 'disabled' || isExempt(input, f.ignoredChannels, f.ignoredCategories, f.ignoredRoles);
+
+  const textsToInspect = [input.content, ...input.pollTexts].filter(Boolean);
+  const combinedText = textsToInspect.join(' ');
+  const now = input.timestampMs;
+
+  // 1. Anti-Spam (per-user velocity)
+  const antiSpam = settings.filters.antiSpam;
+  if (!checkFilterExempt(antiSpam)) {
+    const key = `${input.guildId}:${input.authorId}`;
+    const windowMs = (antiSpam.windowSec ?? 5) * 1000;
+    const limit = antiSpam.maxMessages ?? antiSpam.maxCount ?? 5;
+    const prev = (state.userMessageTimestamps.get(key) ?? []).filter((t) => now - t <= windowMs);
+    prev.push(now);
+    state.userMessageTimestamps.set(key, prev);
+    if (prev.length > limit) {
+      return hit('antiSpam', antiSpam, `Sent ${prev.length} messages within ${antiSpam.windowSec ?? 5}s`);
+    }
+  }
+
+  // 2. Multi-User Spam (raid/coordinated identical content)
+  const multiSpam = settings.filters.multiUserSpam;
+  if (!checkFilterExempt(multiSpam) && input.content.trim().length > 0) {
+    const chKey = `${input.guildId}:${input.channelId}`;
+    const windowMs = (multiSpam.windowSec ?? 10) * 1000;
+    const norm = normalizeForBadWords(input.content);
+    const prev = (state.recentChannelMessages.get(chKey) ?? []).filter((m) => now - m.ts <= windowMs);
+    prev.push({ authorId: input.authorId, normalized: norm, ts: now });
+    state.recentChannelMessages.set(chKey, prev);
+
+    const sameText = prev.filter((m) => m.normalized === norm && norm.length >= 4);
+    const uniqueAuthors = new Set(sameText.map((m) => m.authorId));
+    if (
+      uniqueAuthors.size >= (multiSpam.maxUsers ?? 3) &&
+      sameText.length >= (multiSpam.maxMessages ?? multiSpam.maxCount ?? 4)
+    ) {
+      return hit('multiUserSpam', multiSpam, 'Coordinated multi-user spam detected');
+    }
+  }
+
+  // 3. Scam Patterns
+  const scam = settings.filters.scamPatterns;
+  if (!checkFilterExempt(scam)) {
+    const lower = combinedText.toLowerCase();
+    const matchedPhrase = SCAM_PHRASES.find((p) => lower.includes(p));
+    if (matchedPhrase) return hit('scamPatterns', scam, 'Scam phrase detected', matchedPhrase);
+    if (SCAM_DOMAIN_PATTERNS.some((rx) => rx.test(combinedText))) {
+      return hit('scamPatterns', scam, 'Phishing domain lookalike detected');
+    }
+  }
+
+  // 4. Invite Links (handles backslash / obfuscation bypasses)
+  const invites = settings.filters.inviteLinks;
+  if (!checkFilterExempt(invites)) {
+    const normalizedForInv = combinedText.replace(/\\/g, '/').replace(/\s+/g, '');
+    const invMatch = /(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite|discordapp\.com\/invite|dsc\.gg)\/([a-zA-Z0-9-]+)/i.exec(
+      normalizedForInv
+    );
+    if (invMatch) {
+      return hit('inviteLinks', invites, 'Unauthorized Discord invite link', invMatch[0]);
+    }
+  }
+
+  // 5. Bad Words (text + poll choices)
+  const badWords = settings.filters.badWords;
+  if (!checkFilterExempt(badWords) && (badWords.words?.length ?? 0) > 0) {
+    for (const piece of textsToInspect) {
+      const normalizedPiece = badWords.antiBypass !== false ? normalizeForBadWords(piece) : piece.toLowerCase();
+      for (const word of badWords.words ?? []) {
+        const cleanWord = badWords.antiBypass !== false ? normalizeForBadWords(word) : word.toLowerCase().trim();
+        if (cleanWord && normalizedPiece.includes(cleanWord)) {
+          return hit('badWords', badWords, 'Blocked word detected', word);
+        }
+      }
+    }
+  }
+
+  // 6. Anti Mention (VIP users/roles)
+  const antiMention = settings.filters.antiMention;
+  if (!checkFilterExempt(antiMention)) {
+    const hitVipUser = input.mentionedUserIds.some((id) => antiMention.vipUsers?.includes(id));
+    const hitVipRole = input.mentionedRoleIds.some((id) => antiMention.vipRoles?.includes(id));
+    if (hitVipUser || hitVipRole) {
+      return hit('antiMention', antiMention, 'Protected member/role mention');
+    }
+  }
+
+  // 7. Mass Mentions
+  const massMentions = settings.filters.massMentions;
+  if (!checkFilterExempt(massMentions)) {
+    const limit = massMentions.maxMentions ?? massMentions.maxCount ?? 5;
+    if (input.mentionCount > limit) {
+      return hit('massMentions', massMentions, `Exceeded max mentions (${input.mentionCount}/${limit})`);
+    }
+  }
+
+  // 8. Stickers
+  const stickers = settings.filters.stickers;
+  if (!checkFilterExempt(stickers) && input.stickerCount > 0) {
+    return hit('stickers', stickers, 'Stickers are disabled in this channel');
+  }
+
+  // 9. Image Spam
+  const imageSpam = settings.filters.imageSpam;
+  if (!checkFilterExempt(imageSpam)) {
+    const limit = imageSpam.maxImages ?? imageSpam.maxCount ?? 3;
+    if (input.imageAttachmentCount > limit) {
+      return hit('imageSpam', imageSpam, `Too many images (${input.imageAttachmentCount}/${limit})`);
+    }
+  }
+
+  // 10. Files (blocked extensions)
+  const files = settings.filters.files;
+  if (!checkFilterExempt(files) && input.attachmentFilenames.length > 0) {
+    const blocked = (files.blockedExtensions ?? []).map((e) => e.replace(/^\./, '').toLowerCase());
+    for (const filename of input.attachmentFilenames) {
+      const ext = filename.split('.').pop()?.toLowerCase() ?? '';
+      if (ext && blocked.includes(ext)) {
+        return hit('files', files, `Blocked file extension .${ext}`, filename);
+      }
+    }
+  }
+
+  // 11. Links (all / allowlist / blocklist with subdomain support)
+  const links = settings.filters.links;
+  if (!checkFilterExempt(links)) {
+    const urls = extractUrls(input.content);
+    if (urls.length > 0) {
+      const mode = links.mode ?? 'all';
+      const domains = links.domains ?? [];
+      if (mode === 'all') {
+        return hit('links', links, 'External links are not allowed', urls[0]);
+      }
+      for (const rawUrl of urls) {
+        let host = '';
+        try {
+          host = new URL(rawUrl).hostname;
+        } catch {
+          continue;
+        }
+        const matched = domainMatches(host, domains);
+        if (mode === 'allowlist' && !matched) {
+          return hit('links', links, `Domain not in allowlist: ${host}`, rawUrl);
+        }
+        if (mode === 'blocklist' && matched) {
+          return hit('links', links, `Blocked domain: ${host}`, rawUrl);
+        }
+      }
+    }
+  }
+
+  // 12. Excessive Caps
+  const caps = settings.filters.excessiveCaps;
+  if (!checkFilterExempt(caps)) {
+    const letters = input.content.replace(/[^a-zA-Z]/g, '');
+    const minLen = caps.minLength ?? 8;
+    const thresholdPct = caps.percent ?? 70;
+    if (letters.length >= minLen) {
+      const upperCount = (letters.match(/[A-Z]/g) ?? []).length;
+      const pct = (upperCount / letters.length) * 100;
+      if (pct >= thresholdPct) {
+        return hit('excessiveCaps', caps, `Excessive capital letters (${Math.round(pct)}%)`);
+      }
+    }
+  }
+
+  // 13. Duplicated Text / Repeated characters
+  const dup = settings.filters.duplicatedText;
+  if (!checkFilterExempt(dup)) {
+    const maxRep = dup.maxRepeatedChars ?? dup.maxCount ?? 6;
+    const rx = new RegExp(`(.)\\1{${maxRep - 1},}`, 'u');
+    if (rx.test(input.content)) {
+      return hit('duplicatedText', dup, 'Excessive repeated characters');
+    }
+  }
+
+  // 14. Emoji Spam
+  const emojiSpam = settings.filters.emojiSpam;
+  if (!checkFilterExempt(emojiSpam)) {
+    const limit = emojiSpam.maxEmojis ?? emojiSpam.maxCount ?? 6;
+    const count = countEmojis(input.content);
+    if (count > limit) {
+      return hit('emojiSpam', emojiSpam, `Too many emojis (${count}/${limit})`);
+    }
+  }
+
+  // 15. Newlines
+  const newlines = settings.filters.newlines;
+  if (!checkFilterExempt(newlines)) {
+    const limit = newlines.maxNewlines ?? newlines.maxCount ?? 8;
+    const count = (input.content.match(/\n/g) ?? []).length;
+    if (count > limit) {
+      return hit('newlines', newlines, `Too many newlines (${count}/${limit})`);
+    }
+  }
+
+  // 16. No Headers (Markdown #, ##, ###)
+  const noHeaders = settings.filters.noHeaders;
+  if (!checkFilterExempt(noHeaders)) {
+    if (/^\s{0,3}#{1,6}\s+\S/m.test(input.content)) {
+      return hit('noHeaders', noHeaders, 'Markdown headers are disabled');
+    }
+  }
+
+  // 17. Max Length
+  const maxLen = settings.filters.maxLength;
+  if (!checkFilterExempt(maxLen)) {
+    const limit = maxLen.maxChars ?? maxLen.maxCount ?? 1500;
+    if (input.content.length > limit) {
+      return hit('maxLength', maxLen, `Message exceeded ${limit} characters`);
+    }
+  }
+
+  return null;
+}
+
+export interface TimeoutableMember {
+  communicationDisabledUntilTimestamp: number | null;
+  timeout: (ms: number, reason?: string) => Promise<unknown>;
+}
+
+/** Never overwrites a longer existing timeout when ghost mentions or automod apply a short mute. */
+export async function safeApplyTimeout(
+  member: TimeoutableMember,
+  durationMs: number,
+  reason = 'NightBot Automod'
+): Promise<'applied' | 'kept_longer'> {
+  const existingUntil = member.communicationDisabledUntilTimestamp;
+  const targetUntil = Date.now() + durationMs;
+  if (existingUntil && existingUntil > targetUntil) {
+    return 'kept_longer';
+  }
+  await member.timeout(durationMs, reason);
+  return 'applied';
+}

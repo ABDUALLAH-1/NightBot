@@ -1,0 +1,214 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { Button, Card, Input, Label, Modal, toast } from '@heroui/react';
+import { Edit, Plus, Send, Trash2 } from 'lucide-react';
+import type { MessagePayload } from '@nightbot/shared';
+import { AppShell } from '../../components/layout/AppShell.js';
+import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { EmojiPicker } from '../../components/common/EmojiPicker.js';
+import { PluginHeader } from '../../components/common/PluginHeader.js';
+import { SingleRolePicker } from '../../components/common/RolePicker.js';
+import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
+import { apiFetch } from '../../lib/api.js';
+
+interface PanelDoc {
+  _id?: string;
+  name: string;
+  creationType: 'buttons' | 'reactions' | 'custom_message';
+  channelId: string;
+  messageId?: string | null;
+  message: MessagePayload;
+  roles: Array<{ roleId: string; label?: string; emoji?: string; mode: string }>;
+}
+
+const EMPTY_PANEL: PanelDoc = {
+  name: 'Self Roles Panel',
+  creationType: 'buttons',
+  channelId: '',
+  message: {
+    mode: 'components_v2',
+    componentsV2: [
+      {
+        type: 'container',
+        accentColor: '#006fee',
+        items: [{ type: 'text_display', content: '## Choose Your Server Roles\nClick a button below to toggle your roles.' }],
+      },
+    ],
+  },
+  roles: [],
+};
+
+export function ReactionRolesPage() {
+  const { guildId } = useParams();
+  const [panels, setPanels] = useState<PanelDoc[]>([]);
+  const [editing, setEditing] = useState<PanelDoc | null>(null);
+
+  const load = async () => {
+    if (!guildId) return;
+    const res = await apiFetch<{ items: PanelDoc[] }>(`/api/v1/guilds/${guildId}/reaction-roles`);
+    setPanels(res.items);
+  };
+
+  useEffect(() => {
+    void load();
+  }, [guildId]);
+
+  const savePanel = async () => {
+    if (!guildId || !editing) return;
+    if (editing._id) {
+      await apiFetch(`/api/v1/guilds/${guildId}/reaction-roles/${editing._id}`, {
+        method: 'PUT',
+        body: JSON.stringify(editing),
+      });
+    } else {
+      await apiFetch(`/api/v1/guilds/${guildId}/reaction-roles`, {
+        method: 'POST',
+        body: JSON.stringify(editing),
+      });
+    }
+    toast.success('Saved Reaction Roles panel');
+    setEditing(null);
+    await load();
+  };
+
+  const publish = async (id: string) => {
+    if (!guildId) return;
+    await apiFetch(`/api/v1/guilds/${guildId}/reaction-roles/${id}/publish`, { method: 'POST' });
+    toast.success('Published Reaction Roles panel to Discord!');
+    await load();
+  };
+
+  return (
+    <AppShell showSidebar>
+      <PluginHeader
+        pluginId="reaction-roles"
+        extraActions={
+          <Button size="sm" variant="primary" onPress={() => setEditing(JSON.parse(JSON.stringify(EMPTY_PANEL)))}>
+            <Plus className="h-3.5 w-3.5 me-1" /> New Panel
+          </Button>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {panels.map((p) => (
+          <Card key={p._id} className="nb-glow-card flex flex-col justify-between">
+            <Card.Header className="pb-2">
+              <Card.Title className="text-base">{p.name}</Card.Title>
+              <Card.Description className="text-xs capitalize">
+                Type: {p.creationType} • {p.roles.length} roles
+              </Card.Description>
+            </Card.Header>
+            <Card.Footer className="flex flex-wrap justify-end gap-1.5">
+              <Button size="sm" variant="primary" onPress={() => p._id && void publish(p._id)}>
+                <Send className="h-3.5 w-3.5 me-1" /> Publish
+              </Button>
+              <Button size="sm" variant="outline" onPress={() => setEditing(JSON.parse(JSON.stringify(p)))}>
+                <Edit className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                isIconOnly
+                onPress={async () => {
+                  if (!guildId || !p._id) return;
+                  await apiFetch(`/api/v1/guilds/${guildId}/reaction-roles/${p._id}`, { method: 'DELETE' });
+                  await load();
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-red-400" />
+              </Button>
+            </Card.Footer>
+          </Card>
+        ))}
+      </div>
+
+      <Modal.Backdrop isOpen={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} isDismissable>
+        <Modal.Container size="lg" className="max-w-5xl">
+          <Modal.Dialog>
+            <Modal.Header><Modal.Heading>Reaction Roles Panel</Modal.Heading></Modal.Header>
+            {editing && (
+              <Modal.Body className="space-y-4 max-h-[75vh] overflow-y-auto">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <Label>Panel Name</Label>
+                    <Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label>Mode</Label>
+                    <select
+                      value={editing.creationType}
+                      onChange={(e) => setEditing({ ...editing, creationType: e.target.value as PanelDoc['creationType'] })}
+                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                    >
+                      <option value="buttons">Buttons</option>
+                      <option value="reactions">Message Reactions</option>
+                      <option value="custom_message">Components V2 Message</option>
+                    </select>
+                  </div>
+                  <div>
+                    <Label>Target Channel</Label>
+                    <SingleChannelPicker value={editing.channelId} onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })} />
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-xl border border-border bg-surface-secondary/40 p-3">
+                  <div className="flex justify-between items-center">
+                    <Label>Assigned Roles ({editing.roles.length})</Label>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => setEditing({ ...editing, roles: [...editing.roles, { roleId: '', emoji: '⭐', mode: 'toggle' }] })}
+                    >
+                      + Add Role Mapping
+                    </Button>
+                  </div>
+                  {editing.roles.map((r, idx) => (
+                    <div key={idx} className="grid gap-2 sm:grid-cols-4 items-center">
+                      <SingleRolePicker
+                        value={r.roleId}
+                        onChange={(roleId) => {
+                          const copy = [...editing.roles];
+                          copy[idx] = { ...r, roleId: roleId ?? '' };
+                          setEditing({ ...editing, roles: copy });
+                        }}
+                      />
+                      <EmojiPicker
+                        value={r.emoji}
+                        onSelect={(emoji) => {
+                          const copy = [...editing.roles];
+                          copy[idx] = { ...r, emoji };
+                          setEditing({ ...editing, roles: copy });
+                        }}
+                      />
+                      <select
+                        value={r.mode}
+                        onChange={(e) => {
+                          const copy = [...editing.roles];
+                          copy[idx] = { ...r, mode: e.target.value };
+                          setEditing({ ...editing, roles: copy });
+                        }}
+                        className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-xs"
+                      >
+                        <option value="toggle">Toggle</option>
+                        <option value="add_only">Add Only</option>
+                        <option value="remove_only">Remove Only</option>
+                        <option value="permanent">Permanent</option>
+                      </select>
+                      <Button size="sm" variant="ghost" onPress={() => setEditing({ ...editing, roles: editing.roles.filter((_, i) => i !== idx) })}>Remove</Button>
+                    </div>
+                  ))}
+                </div>
+
+                <UnifiedMessageEditor value={editing.message} onChange={(message) => setEditing({ ...editing, message })} />
+              </Modal.Body>
+            )}
+            <Modal.Footer className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>Cancel</Button>
+              <Button variant="primary" size="sm" onPress={() => void savePanel()}>Save Panel</Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </AppShell>
+  );
+}
