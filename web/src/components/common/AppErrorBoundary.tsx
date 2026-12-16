@@ -8,13 +8,10 @@ interface State {
 export class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, State> {
   state: State = { error: null };
 
-  static getDerivedStateFromError(error: Error): State {
-    return { error };
-  }
-
   componentDidCatch(error: Error) {
-    if (isChunkLoadError(error)) reloadForNewBuild();
-    else console.error(error);
+    if (isChunkLoadError(error) && reloadForNewBuild()) return;
+    console.error(error);
+    this.setState({ error });
   }
 
   render() {
@@ -23,7 +20,7 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
 
     const isArabic = document.documentElement.lang === 'ar';
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center text-foreground">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-5 text-center text-foreground">
         <h1 className="text-xl font-semibold">
           {isArabic ? 'حصلت مشكلة في تحميل الصفحة' : 'This page failed to load'}
         </h1>
@@ -35,7 +32,7 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black hover:bg-zinc-200"
         >
           {isArabic ? 'إعادة التحميل' : 'Reload'}
         </button>
