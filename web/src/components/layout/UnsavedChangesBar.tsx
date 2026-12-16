@@ -23,9 +23,9 @@ export function UnsavedChangesBar({
       aria-live="polite"
       className="fixed bottom-4 inset-x-0 z-50 mx-auto w-[min(92vw,42rem)] px-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#3B82F6]/40 bg-[#0A0F1A]/95 px-4 py-3 shadow-[0_12px_40px_rgba(0,111,238,0.28)] backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-overlay px-4 py-3 shadow-[0_16px_40px_-8px_rgb(0_0_0/0.7)]">
         <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <AlertCircle className="h-4 w-4 text-[#38BDF8] shrink-0" />
+          <AlertCircle className="h-4 w-4 text-accent shrink-0" />
           <span>{t('common.unsavedTitle')}</span>
         </div>
         <div className="flex items-center gap-2">

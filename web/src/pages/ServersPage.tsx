@@ -87,7 +87,7 @@ export function ServersPage() {
                     {g.icon ? (
                       <img src={g.icon} alt="" className="h-11 w-11 rounded-full border border-border shrink-0" />
                     ) : (
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#006FEE]/20 font-bold text-[#38BDF8] shrink-0">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/20 font-bold text-accent shrink-0">
                         {g.name.slice(0, 2).toUpperCase()}
                       </span>
                     )}
@@ -114,7 +114,7 @@ export function ServersPage() {
                     aria-label={pinned ? t('servers.unpin') : t('servers.pin')}
                     onPress={() => togglePin(g.id)}
                   >
-                    <Pin className={`h-4 w-4 ${pinned ? 'text-[#38BDF8] fill-[#38BDF8]' : 'text-muted'}`} />
+                    <Pin className={`h-4 w-4 ${pinned ? 'text-accent fill-accent' : 'text-muted'}`} />
                   </Button>
                 </Card.Header>
 

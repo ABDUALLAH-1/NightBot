@@ -100,7 +100,7 @@ export function TopNavbar({
             onPress={toggleTheme}
             aria-label={t('nav.theme')}
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-[#006FEE]" />}
+            {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-accent" />}
           </Button>
 
           {authenticated && user ? (
@@ -108,12 +108,12 @@ export function TopNavbar({
               <button
                 type="button"
                 onClick={() => setUserMenuOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 pe-3 text-sm hover:border-[#3B82F6]/50"
+                className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 pe-3 text-sm hover:border-accent/50"
               >
                 {user.avatarUrl ? (
                   <img src={user.avatarUrl} alt="" className="h-7 w-7 rounded-full" />
                 ) : (
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#006FEE]/20 text-[#38BDF8]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/20 text-accent">
                     <User className="h-4 w-4" />
                   </span>
                 )}

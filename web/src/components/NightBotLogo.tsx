@@ -1,43 +1,102 @@
-import React from 'react';
+import React, { useId } from 'react';
+
+type MarkVariant = 'color' | 'white' | 'black';
+
+// Traced from the NightBot brand files (2000px art, 1932-unit grid).
+const MARK_COLORS: Record<MarkVariant, { disc: string; glyph: string }> = {
+  color: { disc: '#F8FDFF', glyph: 'gradient' },
+  white: { disc: '#000000', glyph: '#FFFFFF' },
+  black: { disc: '#FFFFFF', glyph: '#000000' },
+};
+
+export function NightBotMark({
+  size = 28,
+  variant = 'color',
+  className = '',
+}: {
+  size?: number;
+  variant?: MarkVariant;
+  className?: string;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const clipId = `nb-disc-${uid}`;
+  const gradId = `nb-grad-${uid}`;
+  const { disc, glyph } = MARK_COLORS[variant];
+  const glyphFill = glyph === 'gradient' ? `url(#${gradId})` : glyph;
+
+  return (
+    <svg width={size} height={size} viewBox="0 0 1932 1932" aria-hidden="true" className={`shrink-0 ${className}`}>
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="966" cy="966" r="966" />
+        </clipPath>
+        {glyph === 'gradient' && (
+          <linearGradient id={gradId} x1="0" y1="0" x2="1490" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#0767F2" />
+            <stop offset="1" stopColor="#82C1FC" />
+          </linearGradient>
+        )}
+      </defs>
+      <circle cx="966" cy="966" r="966" fill={disc} />
+      <g clipPath={`url(#${clipId})`}>
+        <circle cx="445" cy="1500" r="642" fill={glyphFill} />
+      </g>
+      <line x1="1304" y1="618" x2="760" y2="1162" stroke={glyphFill} strokeWidth="94" />
+      <circle cx="1304" cy="618" r="186" fill={glyphFill} />
+      <circle cx="331" cy="1135" r="128" fill={disc} />
+      <circle cx="813" cy="1610" r="128" fill={disc} />
+    </svg>
+  );
+}
 
 export function NightBotLogo({
   size = 28,
   showText = false,
+  variant = 'color',
   className = '',
 }: {
   size?: number;
   showText?: boolean;
+  variant?: MarkVariant;
   className?: string;
 }) {
   return (
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0 drop-shadow-[0_0_12px_rgba(0,111,238,0.45)]"
-      >
-        <defs>
-          <linearGradient id="nbMoonGrad" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="50%" stopColor="#3B82F6" />
-            <stop offset="100%" stopColor="#006FEE" />
-          </linearGradient>
-        </defs>
-        <rect width="64" height="64" rx="16" fill="#070B14" stroke="#1D3358" strokeWidth="2" />
-        <path
-          d="M39.5 14C28.7 14 20 22.7 20 33.5C20 44.3 28.7 53 39.5 53C44.1 53 48.3 51.4 51.6 48.7C42.9 47.4 36.2 39.9 36.2 30.8C36.2 23.8 40.2 17.7 46 14.7C44 14.2 41.8 14 39.5 14Z"
-          fill="url(#nbMoonGrad)"
-        />
-        <circle cx="45" cy="22" r="4" fill="#38BDF8" />
-      </svg>
+      <NightBotMark size={size} variant={variant} />
       {showText && (
-        <span className="font-bold tracking-tight text-lg text-foreground">
-          Night<span className="text-[#3B82F6]">Bot</span>
+        <span className="font-semibold tracking-tight text-lg text-foreground">
+          NightBot
         </span>
       )}
+    </span>
+  );
+}
+
+const BRAND_FONT = '"Montserrat", "Inter", ui-sans-serif, system-ui, sans-serif';
+
+/** Full wordmark: mark, stacked "Night™ / Bot" and the "All In One Discord Bot" tagline. */
+export function NightBotLockup({ height = 56, variant = 'white' }: { height?: number; variant?: MarkVariant }) {
+  const word = height * 0.46;
+  return (
+    <span
+      dir="ltr"
+      role="img"
+      aria-label="NightBot, All In One Discord Bot"
+      className="inline-flex items-center select-none text-foreground"
+      style={{ gap: height * 0.22, fontFamily: BRAND_FONT }}
+    >
+      <NightBotMark size={height} variant={variant} />
+      <span aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'auto auto', alignItems: 'end', columnGap: word * 0.3 }}>
+        <span style={{ gridColumn: '1 / span 2', fontSize: word, fontWeight: 700, lineHeight: 0.92, letterSpacing: '-0.01em' }}>
+          Night<sup style={{ fontSize: word * 0.28, fontWeight: 600, verticalAlign: 'top', marginInlineStart: 2 }}>TM</sup>
+        </span>
+        <span style={{ fontSize: word, fontWeight: 700, lineHeight: 0.92, letterSpacing: '-0.01em' }}>Bot</span>
+        <span style={{ fontSize: word * 0.27, fontWeight: 300, lineHeight: 1.1, paddingBottom: word * 0.06 }}>
+          All In One
+          <br />
+          Discord Bot
+        </span>
+      </span>
     </span>
   );
 }

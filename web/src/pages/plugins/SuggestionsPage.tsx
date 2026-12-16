@@ -50,7 +50,7 @@ function SuggestionCard({
       className="rounded-xl border border-border bg-surface p-3 shadow-sm space-y-2"
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-mono text-[#38BDF8]">
+        <div className="flex items-center gap-1.5 text-xs font-mono text-accent">
           <button
             type="button"
             aria-label="Drag card"
@@ -127,7 +127,7 @@ function KanbanColumn({
     <div
       ref={setNodeRef}
       className={`flex w-72 shrink-0 flex-col rounded-2xl border bg-surface-secondary/50 p-3 space-y-3 ${
-        isOver ? 'border-[#38BDF8] bg-[#006FEE]/10' : 'border-border'
+        isOver ? 'border-accent bg-accent/10' : 'border-border'
       }`}
     >
       <div className="flex items-center justify-between gap-2">

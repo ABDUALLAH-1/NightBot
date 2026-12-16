@@ -165,17 +165,17 @@ export function CommandPalette({
   };
 
   const iconForGroup = (group: PaletteItem['group']) => {
-    if (group === 'servers') return <Server className="h-4 w-4 text-[#38BDF8]" />;
+    if (group === 'servers') return <Server className="h-4 w-4 text-accent" />;
     if (group === 'actions') return <Sparkles className="h-4 w-4 text-amber-400" />;
     if (group === 'docs') return <BookOpen className="h-4 w-4 text-emerald-400" />;
-    if (group === 'settings') return <Settings className="h-4 w-4 text-[#3B82F6]" />;
-    return <Command className="h-4 w-4 text-[#3B82F6]" />;
+    if (group === 'settings') return <Settings className="h-4 w-4 text-accent" />;
+    return <Command className="h-4 w-4 text-accent" />;
   };
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()} isDismissable>
       <Modal.Container size="md" placement="top">
-        <Modal.Dialog className="mt-16 overflow-hidden border border-[#3B82F6]/30 bg-overlay">
+        <Modal.Dialog className="mt-16 overflow-hidden border border-accent/30 bg-overlay">
           <Modal.Header className="border-b border-separator pb-3">
             <Input
               autoFocus
@@ -215,7 +215,7 @@ export function CommandPalette({
                     onClick={(e) => triggerItem(item, e.ctrlKey || e.metaKey)}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-colors ${
                       idx === selectedIdx
-                        ? 'bg-[#006FEE]/20 text-foreground ring-1 ring-[#3B82F6]/40'
+                        ? 'bg-accent/20 text-foreground ring-1 ring-accent/40'
                         : 'hover:bg-surface-secondary'
                     }`}
                   >

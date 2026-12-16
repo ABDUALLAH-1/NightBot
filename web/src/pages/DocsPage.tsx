@@ -26,7 +26,7 @@ export function DocsPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#006FEE]/20 text-[#38BDF8]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
               <BookOpen className="h-5 w-5" />
             </span>
             <div>
@@ -51,7 +51,7 @@ export function DocsPage() {
                 onClick={() => setActiveCategory(cat)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors ${
                   activeCategory === cat
-                    ? 'bg-[#006FEE] text-white'
+                    ? 'bg-accent text-white'
                     : 'bg-surface border border-border text-muted hover:text-foreground'
                 }`}
               >
@@ -77,7 +77,7 @@ export function DocsPage() {
                     <h3 className="text-sm font-semibold text-foreground">{sec.heading}</h3>
                     <p className="text-sm text-muted leading-relaxed">{sec.body}</p>
                     {sec.code && (
-                      <pre className="overflow-x-auto rounded-xl bg-black/50 p-3 font-mono text-xs text-[#38BDF8]">
+                      <pre className="overflow-x-auto rounded-xl bg-black/50 p-3 font-mono text-xs text-accent">
                         {sec.code}
                       </pre>
                     )}

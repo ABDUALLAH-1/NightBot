@@ -110,7 +110,7 @@ export function ModerationPage() {
               {data.presetReasons.map((p, idx) => (
                 <div key={idx} className="flex items-center justify-between rounded-xl border border-border bg-surface-secondary/40 px-3 py-2 text-sm">
                   <span>
-                    <code className="text-[#38BDF8] font-mono me-2">{p.shortcut}</code>
+                    <code className="text-accent font-mono me-2">{p.shortcut}</code>
                     {p.reason}
                   </span>
                   <Button

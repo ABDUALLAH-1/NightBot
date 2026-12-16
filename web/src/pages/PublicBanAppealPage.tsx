@@ -70,7 +70,7 @@ export function PublicBanAppealPage() {
         ) : (
           <Card className="nb-glow-card">
             <Card.Header className="border-b border-separator pb-4">
-              <div className="text-xs font-semibold uppercase text-[#38BDF8]">{data.guild.name}</div>
+              <div className="text-xs font-semibold uppercase text-accent">{data.guild.name}</div>
               <Card.Title className="text-2xl">
                 {data.config.appearance.title || t('appeals.portalTitle')}
               </Card.Title>

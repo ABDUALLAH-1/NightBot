@@ -56,9 +56,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const base = `/dashboard/${guildId}`;
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+    `flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-[#006FEE]/20 text-[#38BDF8] ring-1 ring-[#3B82F6]/35'
+        ? 'bg-default text-foreground [&_svg]:text-accent'
         : 'text-muted hover:bg-surface-secondary hover:text-foreground'
     }`;
 
@@ -123,7 +123,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   </span>
                   <span
                     className={`h-2 w-2 rounded-full shrink-0 ${
-                      isEnabled ? 'bg-emerald-400 shadow-[0_0_8px_#17C964]' : 'bg-surface-tertiary'
+                      isEnabled ? 'bg-emerald-400' : 'bg-surface-tertiary'
                     }`}
                   />
                 </NavLink>

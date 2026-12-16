@@ -104,7 +104,7 @@ export function CommandsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#006FEE]/20 text-[#38BDF8]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
               <Terminal className="h-5 w-5" />
             </span>
             <div>
@@ -136,7 +136,7 @@ export function CommandsPage() {
                 onClick={() => setCat(key)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                   cat === key
-                    ? 'bg-[#006FEE] text-white'
+                    ? 'bg-accent text-white'
                     : 'border border-border bg-surface text-muted hover:text-foreground'
                 }`}
               >
@@ -176,7 +176,7 @@ export function CommandsPage() {
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm font-bold text-[#38BDF8]">/{entry.meta.name}</span>
+                          <span className="font-mono text-sm font-bold text-accent">/{entry.meta.name}</span>
                           {!entry.meta.canDisable && (
                             <Chip size="sm" variant="soft" color="accent">
                               <Chip.Label>Core</Chip.Label>

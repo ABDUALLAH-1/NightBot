@@ -37,7 +37,7 @@ export function ServerSwitcher() {
           {guildSummary?.guild.iconUrl ? (
             <img src={guildSummary.guild.iconUrl} alt="" className="h-4 w-4 rounded-full" />
           ) : (
-            <Server className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+            <Server className="h-3.5 w-3.5 text-accent shrink-0" />
           )}
           <span className="truncate font-medium">{activeName}</span>
         </span>
@@ -60,7 +60,7 @@ export function ServerSwitcher() {
                   }
                 }}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-surface-secondary ${
-                  g.id === activeGuildId ? 'bg-[#006FEE]/15 text-[#38BDF8]' : ''
+                  g.id === activeGuildId ? 'bg-accent/15 text-accent' : ''
                 }`}
               >
                 <span className="inline-flex items-center gap-2 truncate">

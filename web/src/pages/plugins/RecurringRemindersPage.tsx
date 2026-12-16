@@ -180,7 +180,7 @@ export function RecurringRemindersPage() {
                             })
                           }
                           className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-                            on ? 'bg-[#006FEE] text-white' : 'border border-border bg-surface text-muted'
+                            on ? 'bg-accent text-white' : 'border border-border bg-surface text-muted'
                           }`}
                         >
                           {day}

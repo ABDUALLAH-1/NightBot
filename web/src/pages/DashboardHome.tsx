@@ -41,7 +41,7 @@ export function DashboardHome() {
               <div>
                 <h1 className="text-2xl font-bold">{guildSummary.guild.name}</h1>
                 <p className="text-sm text-muted">
-                  Prefix: <code className="text-[#38BDF8]">{guildSummary.core.prefix}</code> • Boost Level {guildSummary.guild.premiumTier}
+                  Prefix: <code className="text-accent">{guildSummary.core.prefix}</code> • Boost Level {guildSummary.guild.premiumTier}
                 </p>
               </div>
             </div>
@@ -50,8 +50,8 @@ export function DashboardHome() {
           {/* KPI Strip */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: t('overview.members'), val: guildSummary.guild.memberCount, icon: Users, color: 'text-[#38BDF8]' },
-              { label: t('overview.activeCases'), val: guildSummary.stats.activeCases, icon: Activity, color: 'text-[#3B82F6]' },
+              { label: t('overview.members'), val: guildSummary.guild.memberCount, icon: Users, color: 'text-accent' },
+              { label: t('overview.activeCases'), val: guildSummary.stats.activeCases, icon: Activity, color: 'text-accent' },
               { label: t('overview.openSuggestions'), val: guildSummary.stats.openSuggestions, icon: Lightbulb, color: 'text-emerald-400' },
               { label: t('overview.pendingAppeals'), val: guildSummary.stats.pendingAppeals, icon: Gavel, color: 'text-amber-400' },
             ].map((kpi) => (
@@ -72,7 +72,7 @@ export function DashboardHome() {
           {/* 18-Plugin Grid */}
           <div className="space-y-4">
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <Blocks className="h-5 w-5 text-[#38BDF8]" />
+              <Blocks className="h-5 w-5 text-accent" />
               {t('overview.pluginsGrid')}
             </h2>
 
@@ -84,7 +84,7 @@ export function DashboardHome() {
                   <Card key={plugin.id} className="nb-glow-card flex flex-col justify-between">
                     <Card.Header className="flex flex-row items-start justify-between gap-2 pb-2">
                       <div>
-                        <Link to={path} className="font-semibold text-base hover:text-[#38BDF8] transition-colors">
+                        <Link to={path} className="font-semibold text-base hover:text-accent transition-colors">
                           {plugin.defaultName}
                         </Link>
                         <div className="mt-1">

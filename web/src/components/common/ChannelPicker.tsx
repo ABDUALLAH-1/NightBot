@@ -89,7 +89,7 @@ export function SingleChannelPicker({
                   {ch.isCategory ? <Folder className="h-3.5 w-3.5 text-muted" /> : <Hash className="h-3.5 w-3.5 text-muted" />}
                   {ch.name}
                 </span>
-                {ch.id === value && <Check className="h-3.5 w-3.5 text-[#38BDF8]" />}
+                {ch.id === value && <Check className="h-3.5 w-3.5 text-accent" />}
               </button>
             ))}
             {filtered.length === 0 && (
@@ -183,7 +183,7 @@ export function MultiChannelPicker({
                     {ch.isCategory ? <Folder className="h-3.5 w-3.5 text-muted" /> : <Hash className="h-3.5 w-3.5 text-muted" />}
                     {ch.name}
                   </span>
-                  {checked && <Check className="h-3.5 w-3.5 text-[#38BDF8]" />}
+                  {checked && <Check className="h-3.5 w-3.5 text-accent" />}
                 </button>
               );
             })}

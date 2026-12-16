@@ -131,7 +131,7 @@ export function CustomCommandsPage() {
           <Card key={cmd._id} className="nb-glow-card flex flex-col justify-between">
             <Card.Header className="pb-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-bold text-[#38BDF8]">{cmd.name}</span>
+                <span className="font-mono font-bold text-accent">{cmd.name}</span>
                 <Chip size="sm" color={cmd.enabled ? 'success' : 'default'} variant="soft">
                   <Chip.Label>{cmd.enabled ? 'Active' : 'Disabled'}</Chip.Label>
                 </Chip>

@@ -71,7 +71,7 @@ export function AccountRobloxPage() {
       <div className="mx-auto max-w-xl py-6">
         <Card className="nb-glow-card">
           <Card.Header className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#006FEE]/20 text-[#38BDF8]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
               <Gamepad2 className="h-5 w-5" />
             </span>
             <div>
@@ -113,9 +113,9 @@ export function AccountRobloxPage() {
                 </div>
 
                 {pendingCode && (
-                  <div className="rounded-xl border border-[#3B82F6]/40 bg-[#006FEE]/10 p-4 space-y-3">
+                  <div className="rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-3">
                     <p className="text-sm">Copy this code into your Roblox Profile About / Bio section, then click Verify:</p>
-                    <code className="block rounded-lg bg-black/50 p-2.5 text-center font-mono text-base font-bold text-[#38BDF8]">
+                    <code className="block rounded-lg bg-black/50 p-2.5 text-center font-mono text-base font-bold text-accent">
                       {pendingCode}
                     </code>
                     <Button variant="primary" fullWidth isDisabled={busy} onPress={() => void confirmVerify()}>

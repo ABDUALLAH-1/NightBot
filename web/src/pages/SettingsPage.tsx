@@ -203,7 +203,7 @@ export function SettingsPage() {
             <Card className="nb-glow-card">
               <Card.Header className="flex flex-wrap items-center justify-between gap-4 pb-2">
                 <div className="flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-[#38BDF8]" />
+                  <Shield className="h-5 w-5 text-accent" />
                   <Card.Title>Role-Based Dashboard Access</Card.Title>
                 </div>
                 {guildSummary?.guild.isOwner && (
@@ -261,7 +261,7 @@ export function SettingsPage() {
                             const cur = entry.pages[pageKey] ?? {};
                             return (
                               <div key={pageKey} className="rounded-lg border border-border bg-surface p-2 text-xs space-y-1.5">
-                                <div className="font-semibold capitalize text-[#38BDF8]">{pageKey.replace('-', ' ')}</div>
+                                <div className="font-semibold capitalize text-accent">{pageKey.replace('-', ' ')}</div>
                                 <div className="flex flex-wrap gap-2">
                                   {(['view', 'create', 'edit', 'delete'] as const).map((act) => (
                                     <label key={act} className="inline-flex items-center gap-1 cursor-pointer">

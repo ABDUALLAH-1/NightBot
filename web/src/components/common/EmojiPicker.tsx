@@ -25,7 +25,7 @@ export function EmojiPicker({
   return (
     <div className="relative">
       <Button type="button" variant="outline" size="sm" onPress={() => setOpen((o) => !o)}>
-        <Smile className="h-3.5 w-3.5 me-1.5 text-[#38BDF8]" />
+        <Smile className="h-3.5 w-3.5 me-1.5 text-accent" />
         <span>{value || label}</span>
       </Button>
 

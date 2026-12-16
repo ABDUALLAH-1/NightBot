@@ -65,7 +65,7 @@ export function PublicFormPage() {
         ) : (
           <Card className="nb-glow-card">
             <Card.Header className="border-b border-separator pb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
+              <div className="text-xs font-semibold uppercase tracking-wider text-accent">
                 {data.form.guildName}
               </div>
               <Card.Title className="text-2xl">{data.form.name}</Card.Title>

@@ -8,3 +8,7 @@ web/dist/
 coverage/
 .vite/
 *.tsbuildinfo
+
+# Deploy archives
+*.tar.gz
+*.tgz

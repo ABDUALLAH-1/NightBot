@@ -1,10 +1,8 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Fastify, { type FastifyError } from 'fastify';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
-import fastifyStatic from '@fastify/static';
 import type { Client } from 'discord.js';
 import { loadEnv } from '../config/env.js';
 import { createRateLimiter } from './rateLimit.js';
@@ -14,6 +12,7 @@ import { registerFormRoutes } from './routes/forms.js';
 import { registerGuildRoutes } from './routes/guilds.js';
 import { registerPluginRoutes } from './routes/plugins.js';
 import { registerSettingsRoutes } from './routes/settings.js';
+import { registerWebApp } from './webApp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -84,21 +83,7 @@ export async function createApiServer(discordClient: Client) {
   await registerFormRoutes(app, discordClient);
   await registerAppealRoutes(app, discordClient);
 
-  const webDistDir = path.resolve(__dirname, '../../../web/dist');
-  if (fs.existsSync(webDistDir)) {
-    await app.register(fastifyStatic, {
-      root: webDistDir,
-      prefix: '/',
-      wildcard: false,
-    });
-  }
-
-  app.setNotFoundHandler((req, reply) => {
-    if (req.url.startsWith('/api/') || !fs.existsSync(webDistDir)) {
-      return reply.code(404).send({ error: 'API_ROUTE_NOT_FOUND' });
-    }
-    return reply.sendFile('index.html');
-  });
+  await registerWebApp(app, path.resolve(__dirname, '../../../web/dist'));
 
   return app;
 }

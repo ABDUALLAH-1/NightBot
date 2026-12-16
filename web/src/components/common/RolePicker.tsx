@@ -76,7 +76,7 @@ export function SingleRolePicker({
                     </span>
                   )}
                 </span>
-                {role.id === value && <Check className="h-3.5 w-3.5 text-[#38BDF8]" />}
+                {role.id === value && <Check className="h-3.5 w-3.5 text-accent" />}
               </button>
             ))}
           </div>
@@ -160,7 +160,7 @@ export function MultiRolePicker({
                     />
                     <span className="truncate">{role.name}</span>
                   </span>
-                  {checked && <Check className="h-3.5 w-3.5 text-[#38BDF8]" />}
+                  {checked && <Check className="h-3.5 w-3.5 text-accent" />}
                 </button>
               );
             })}

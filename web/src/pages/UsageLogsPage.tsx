@@ -36,7 +36,7 @@ export function UsageLogsPage() {
     <AppShell showSidebar>
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#006FEE]/20 text-[#38BDF8]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
             <Activity className="h-5 w-5" />
           </span>
           <div>

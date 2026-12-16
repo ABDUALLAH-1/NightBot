@@ -14,13 +14,13 @@
   --overlay: #ffffff;
   --overlay-foreground: #0b1220;
   --muted: #5a6780;
-  --accent: #006fee;
+  --accent: #0485f7;
   --accent-foreground: #ffffff;
   --default: #e2eaf6;
   --default-foreground: #0f172a;
   --border: #cbd5e1;
   --separator: #dbe4f0;
-  --focus: #3b82f6;
+  --focus: #0485f7;
   --field-background: #ffffff;
   --field-foreground: #0b1220;
   --field-placeholder: #64748b;
@@ -33,26 +33,27 @@
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #05070b;
-  --foreground: #f1f5f9;
-  --surface: #0f1624;
-  --surface-foreground: #f1f5f9;
-  --surface-secondary: #131c2e;
-  --surface-tertiary: #18233a;
-  --overlay: #0b101b;
-  --overlay-foreground: #f1f5f9;
-  --muted: #8b9bb4;
-  --accent: #006fee;
+  /* Matches heroui.com: neutral near-black, grey surfaces, one blue accent. */
+  --background: #050506;
+  --foreground: #fafafa;
+  --surface: #121214;
+  --surface-foreground: #fafafa;
+  --surface-secondary: #1c1c1f;
+  --surface-tertiary: #242427;
+  --overlay: #121214;
+  --overlay-foreground: #fafafa;
+  --muted: #a1a1aa;
+  --accent: #0485f7;
   --accent-foreground: #ffffff;
-  --default: #162136;
-  --default-foreground: #e2e8f0;
-  --border: #1d293d;
-  --separator: #162033;
-  --focus: #38bdf8;
-  --field-background: #0a0f1a;
-  --field-foreground: #f1f5f9;
-  --field-placeholder: #64748b;
-  --field-border: #1e2b42;
+  --default: #232326;
+  --default-foreground: #fafafa;
+  --border: #27272a;
+  --separator: #1f1f22;
+  --focus: #0485f7;
+  --field-background: #121214;
+  --field-foreground: #fafafa;
+  --field-placeholder: #71717a;
+  --field-border: #27272a;
   --success: #17c964;
   --warning: #f5a524;
   --danger: #f31260;
@@ -66,25 +67,35 @@ body {
   color: var(--foreground);
 }
 
-/* Brand blue glow highlights */
-.nb-hero-banner {
-  background: linear-gradient(180deg, #e8f1ff 0%, #f4f7fc 65%, var(--background) 100%);
-}
-.dark .nb-hero-banner,
-[data-theme="dark"] .nb-hero-banner {
-  background: linear-gradient(180deg, #0c1426 0%, #070b14 60%, var(--background) 100%);
+::selection {
+  background: color-mix(in oklab, var(--accent) 40%, transparent);
+  color: var(--foreground);
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+.nb-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plain bordered card used across dashboard pages. */
 .nb-glow-card {
-  background: linear-gradient(180deg, color-mix(in oklch, var(--surface) 96%, #006fee 4%), var(--surface));
+  background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: 0 0 0 1px rgba(0, 111, 238, 0.06), 0 12px 32px -12px rgba(0, 111, 238, 0.14);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
-.nb-gradient-text {
-  background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 55%, #006fee 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* Landing preview light field, from the reference: blue and violet behind the product frame. */
+.nb-light-field {
+  background:
+    radial-gradient(60% 70% at 50% 0%, rgb(4 133 247 / 0.7), transparent 70%),
+    radial-gradient(45% 60% at 12% 35%, rgb(124 58 237 / 0.6), transparent 70%),
+    radial-gradient(45% 60% at 88% 35%, rgb(37 99 235 / 0.55), transparent 70%),
+    #07070a;
 }
 
 /* Validation after interaction only */
