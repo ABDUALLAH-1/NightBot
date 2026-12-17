@@ -61,10 +61,10 @@ export function PluginHeader({
         </Link>
         {canToggle && (
           <Switch isSelected={enabled} onChange={handleToggle} isDisabled={toggling}>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               {enabled ? t('common.enabled') : t('common.disabled')}
             </Switch.Content>
           </Switch>

@@ -188,10 +188,11 @@ export function CommandsPage() {
                     </div>
                     {entry.meta.canDisable && (
                       <Switch
+                        aria-label={`/${entry.meta.name}`}
                         isSelected={entry.override.enabled}
                         onChange={(v) => void toggleQuick(entry, v)}
                       >
-                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                        <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
                       </Switch>
                     )}
                   </Card.Header>
@@ -226,8 +227,7 @@ export function CommandsPage() {
                     isSelected={editing.override.enabled}
                     onChange={(enabled) => setEditing({ ...editing, override: { ...editing.override, enabled } })}
                   >
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Command Enabled</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Command Enabled</Switch.Content>
                   </Switch>
                 )}
 
@@ -298,8 +298,7 @@ export function CommandsPage() {
             </Modal.Header>
             <Modal.Body className="space-y-4">
               <Switch isSelected={bulkEnabled} onChange={setBulkEnabled}>
-                <Switch.Control><Switch.Thumb /></Switch.Control>
-                <Switch.Content>Set Enabled State</Switch.Content>
+                <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Set Enabled State</Switch.Content>
               </Switch>
               <div className="space-y-1.5">
                 <Label>Set Required Roles (Optional)</Label>

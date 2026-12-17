@@ -90,8 +90,7 @@ export function ModerationPage() {
                   isSelected={Boolean(data[key])}
                   onChange={(v) => setData({ ...data, [key]: v })}
                 >
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>{label}</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>{label}</Switch.Content>
                 </Switch>
               ))}
             </Card.Content>

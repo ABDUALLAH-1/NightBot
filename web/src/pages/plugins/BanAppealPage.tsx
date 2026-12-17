@@ -125,8 +125,7 @@ export function BanAppealPage() {
             <Card className="nb-glow-card">
               <Card.Content className="grid gap-4 sm:grid-cols-2">
                 <Switch isSelected={data.enabled} onChange={(enabled) => setData({ ...data, enabled })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Public Appeal Portal Open</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Public Appeal Portal Open</Switch.Content>
                 </Switch>
                 <div>
                   <Label>Vanity Slug (optional)</Label>
@@ -152,12 +151,10 @@ export function BanAppealPage() {
                   />
                 </div>
                 <Switch isSelected={data.allowTempAppeals} onChange={(allowTempAppeals) => setData({ ...data, allowTempAppeals })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Allow Appealing Temporary Bans</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Appealing Temporary Bans</Switch.Content>
                 </Switch>
                 <Switch isSelected={data.allowMultipleAppeals} onChange={(allowMultipleAppeals) => setData({ ...data, allowMultipleAppeals })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Allow Re-Appealing After Cooldown</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Re-Appealing After Cooldown</Switch.Content>
                 </Switch>
               </Card.Content>
             </Card>

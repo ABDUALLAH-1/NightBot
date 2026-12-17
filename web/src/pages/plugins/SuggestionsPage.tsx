@@ -293,8 +293,7 @@ export function SuggestionsPage() {
                   </div>
                   <div className="flex items-end pb-1">
                     <Switch isSelected={data.allowMemberVoting} onChange={(allowMemberVoting) => setData({ ...data, allowMemberVoting })}>
-                      <Switch.Control><Switch.Thumb /></Switch.Control>
-                      <Switch.Content>Allow Upvote / Downvote Buttons</Switch.Content>
+                      <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Upvote / Downvote Buttons</Switch.Content>
                     </Switch>
                   </div>
 

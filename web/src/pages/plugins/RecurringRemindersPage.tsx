@@ -191,8 +191,7 @@ export function RecurringRemindersPage() {
                 </div>
 
                 <Switch isSelected={editing.enabled} onChange={(enabled) => setEditing({ ...editing, enabled })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Reminder Enabled</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Reminder Enabled</Switch.Content>
                 </Switch>
 
                 <UnifiedMessageEditor value={editing.payload} onChange={(payload) => setEditing({ ...editing, payload })} />

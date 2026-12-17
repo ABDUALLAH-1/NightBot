@@ -89,8 +89,7 @@ export function LoggingPage() {
               </div>
               <div className="flex items-end pb-1">
                 <Switch isSelected={data.separateEvents} onChange={(separateEvents) => setData({ ...data, separateEvents })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Route Events to Separate Channels</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Route Events to Separate Channels</Switch.Content>
                 </Switch>
               </div>
             </Card.Content>
@@ -168,8 +167,8 @@ export function LoggingPage() {
                   <Card.Content className="space-y-3 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-sm">{ev.label}</span>
-                      <Switch isSelected={Boolean(cfg.enabled)} onChange={(v) => toggleEvent(ev.key, v)}>
-                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                      <Switch aria-label={ev.label} isSelected={Boolean(cfg.enabled)} onChange={(v) => toggleEvent(ev.key, v)}>
+                        <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
                       </Switch>
                     </div>
                     {data.separateEvents && cfg.enabled && (

@@ -59,20 +59,16 @@ export function ReportPage() {
 
               <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2 border-t border-separator pt-3">
                 <Switch isSelected={data.requireMultipleReports} onChange={(requireMultipleReports) => setData({ ...data, requireMultipleReports })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Require Multiple Distinct Reports Before Queueing</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Require Multiple Distinct Reports Before Queueing</Switch.Content>
                 </Switch>
                 <Switch isSelected={data.autoDeleteEnabled} onChange={(autoDeleteEnabled) => setData({ ...data, autoDeleteEnabled })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Auto-Delete Reported Messages Over Threshold</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Auto-Delete Reported Messages Over Threshold</Switch.Content>
                 </Switch>
                 <Switch isSelected={data.allowAnonymous} onChange={(allowAnonymous) => setData({ ...data, allowAnonymous })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Allow Anonymous Reports</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Anonymous Reports</Switch.Content>
                 </Switch>
                 <Switch isSelected={data.notifyReportersOnReview} onChange={(notifyReportersOnReview) => setData({ ...data, notifyReportersOnReview })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>DM Reporters When Resolved/Discarded</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>DM Reporters When Resolved/Discarded</Switch.Content>
                 </Switch>
               </div>
 

@@ -115,8 +115,7 @@ export function PublicBanAppealPage() {
                   ))}
 
                   <Switch isSelected={dmOnReview} onChange={setDmOnReview}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Notify me by DM when reviewed</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Notify me by DM when reviewed</Switch.Content>
                   </Switch>
 
                   <Button type="submit" variant="primary" fullWidth>

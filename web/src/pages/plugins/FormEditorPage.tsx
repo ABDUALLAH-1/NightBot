@@ -89,8 +89,7 @@ export function FormEditorPage() {
             </div>
             <div className="flex items-end pb-1">
               <Switch isSelected={form.isOpen} onChange={(isOpen) => setForm({ ...form, isOpen })}>
-                <Switch.Control><Switch.Thumb /></Switch.Control>
-                <Switch.Content>Accepting Responses</Switch.Content>
+                <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Accepting Responses</Switch.Content>
               </Switch>
             </div>
             <div className="sm:col-span-2">
@@ -207,8 +206,7 @@ export function FormEditorPage() {
                         setForm({ ...form, questions: copy });
                       }}
                     >
-                      <Switch.Control><Switch.Thumb /></Switch.Control>
-                      <Switch.Content>Required</Switch.Content>
+                      <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Required</Switch.Content>
                     </Switch>
                     <select
                       aria-label="Validation rule"

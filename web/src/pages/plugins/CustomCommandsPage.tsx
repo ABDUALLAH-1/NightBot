@@ -199,16 +199,13 @@ export function CustomCommandsPage() {
 
                 <div className="flex flex-wrap gap-4">
                   <Switch isSelected={editing.enabled} onChange={(enabled) => setEditing({ ...editing, enabled })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Enabled</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Enabled</Switch.Content>
                   </Switch>
                   <Switch isSelected={editing.deleteTrigger} onChange={(deleteTrigger) => setEditing({ ...editing, deleteTrigger })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Delete Trigger Message</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Delete Trigger Message</Switch.Content>
                   </Switch>
                   <Switch isSelected={editing.suppressCommandOutput} onChange={(suppressCommandOutput) => setEditing({ ...editing, suppressCommandOutput })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Silent Execution ({'{c!...}'} only)</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Silent Execution ({'{c!...}'} only)</Switch.Content>
                   </Switch>
                 </div>
 

@@ -125,8 +125,7 @@ export function AutoReplyPage() {
                     <Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="Boost Thanks" />
                   </div>
                   <Switch isSelected={editing.enabled} onChange={(enabled) => setEditing({ ...editing, enabled })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Enabled</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Enabled</Switch.Content>
                   </Switch>
                 </div>
 

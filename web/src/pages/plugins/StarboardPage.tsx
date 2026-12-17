@@ -79,20 +79,16 @@ export function StarboardPage() {
 
               <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2 border-t border-separator pt-3">
                 <Switch isSelected={data.allowSelfStar} onChange={(allowSelfStar) => setData({ ...data, allowSelfStar })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Allow Authors to Star Own Messages</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Authors to Star Own Messages</Switch.Content>
                 </Switch>
                 <Switch isSelected={data.showAttachments} onChange={(showAttachments) => setData({ ...data, showAttachments })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Include Image Attachments (NSFW protected)</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Include Image Attachments (NSFW protected)</Switch.Content>
                 </Switch>
                 <Switch isSelected={data.showReplyContext} onChange={(showReplyContext) => setData({ ...data, showReplyContext })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Show Reply Context Quote</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Show Reply Context Quote</Switch.Content>
                 </Switch>
                 <Switch isSelected={data.showNickname} onChange={(showNickname) => setData({ ...data, showNickname })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Show Server Nickname Instead of Username</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Show Server Nickname Instead of Username</Switch.Content>
                 </Switch>
               </div>
             </Card.Content>

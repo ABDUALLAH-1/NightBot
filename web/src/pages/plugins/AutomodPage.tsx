@@ -81,16 +81,14 @@ export function AutomodPage() {
 
               <div className="sm:col-span-2 flex flex-wrap items-center gap-6 border-t border-separator pt-4">
                 <Switch isSelected={data.dmOnWarn} onChange={(dmOnWarn) => setData({ ...data, dmOnWarn })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>DM Users on Automod Warning</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>DM Users on Automod Warning</Switch.Content>
                 </Switch>
 
                 <Switch
                   isSelected={data.repeatOffender.enabled}
                   onChange={(enabled) => setData({ ...data, repeatOffender: { ...data.repeatOffender, enabled } })}
                 >
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Repeat Offender Escalation (5m Window)</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Repeat Offender Escalation (5m Window)</Switch.Content>
                 </Switch>
               </div>
 
@@ -220,8 +218,7 @@ export function AutomodPage() {
                       isSelected={activeFilter.antiBypass !== false}
                       onChange={(antiBypass) => updateFilter(editingKey, { antiBypass })}
                     >
-                      <Switch.Control><Switch.Thumb /></Switch.Control>
-                      <Switch.Content>Anti-Bypass Normalization (zero-width, accents, leetspeak)</Switch.Content>
+                      <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Anti-Bypass Normalization (zero-width, accents, leetspeak)</Switch.Content>
                     </Switch>
                     <div>
                       <Label>Blocked Words &amp; Phrases</Label>

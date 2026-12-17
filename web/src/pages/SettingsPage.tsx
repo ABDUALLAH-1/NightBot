@@ -125,24 +125,19 @@ export function SettingsPage() {
 
                 <div className="space-y-3 pt-2">
                   <Switch isSelected={core.enablePrefixCommands} onChange={(v) => setCore({ ...core, enablePrefixCommands: v })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Enable Prefix Commands</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Enable Prefix Commands</Switch.Content>
                   </Switch>
                   <Switch isSelected={core.restrictToMods} onChange={(v) => setCore({ ...core, restrictToMods: v })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Restrict All Bot Commands to Mods/Admins</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Restrict All Bot Commands to Mods/Admins</Switch.Content>
                   </Switch>
                   <Switch isSelected={core.restrictSayToMods} onChange={(v) => setCore({ ...core, restrictSayToMods: v })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Restrict /say Command to Mods/Admins</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Restrict /say Command to Mods/Admins</Switch.Content>
                   </Switch>
                   <Switch isSelected={core.useDiscordReply} onChange={(v) => setCore({ ...core, useDiscordReply: v })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Use Native Discord Reply for Responses</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Use Native Discord Reply for Responses</Switch.Content>
                   </Switch>
                   <Switch isSelected={core.respondWithEmbeds} onChange={(v) => setCore({ ...core, respondWithEmbeds: v })}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Respond Using Styled Embeds by Default</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Respond Using Styled Embeds by Default</Switch.Content>
                   </Switch>
                 </div>
 
@@ -211,8 +206,7 @@ export function SettingsPage() {
                     isSelected={rbac.lockToOwnerOnly}
                     onChange={(v) => setRbac({ ...rbac, lockToOwnerOnly: v })}
                   >
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Lock Dashboard to Server Owner Only</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Lock Dashboard to Server Owner Only</Switch.Content>
                   </Switch>
                 )}
               </Card.Header>

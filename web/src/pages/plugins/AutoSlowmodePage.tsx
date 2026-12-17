@@ -129,8 +129,7 @@ export function AutoSlowmodePage() {
                       setData({ channels: copy });
                     }}
                   >
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Channel Active</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Channel Active</Switch.Content>
                   </Switch>
                   <Button
                     variant="ghost"

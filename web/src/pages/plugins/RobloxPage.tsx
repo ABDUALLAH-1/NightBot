@@ -97,12 +97,10 @@ export function RobloxPage() {
               </div>
               <div className="space-y-2 pt-3">
                 <Switch isSelected={data.dontChangeNicknames} onChange={(dontChangeNicknames) => setData({ ...data, dontChangeNicknames })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Do Not Override Member Nicknames</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Do Not Override Member Nicknames</Switch.Content>
                 </Switch>
                 <Switch isSelected={data.keepInSync} onChange={(keepInSync) => setData({ ...data, keepInSync })}>
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Auto-Sync Roles on Re-verify / Update</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Auto-Sync Roles on Re-verify / Update</Switch.Content>
                 </Switch>
               </div>
             </Card.Content>

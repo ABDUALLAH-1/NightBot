@@ -94,8 +94,8 @@ export function DashboardHome() {
                         </div>
                       </div>
                       {plugin.id !== 'settings' && hasPagePerm('overview', 'edit') && (
-                        <Switch isSelected={isEnabled} onChange={(v) => void togglePlugin(plugin.id, v)}>
-                          <Switch.Control><Switch.Thumb /></Switch.Control>
+                        <Switch aria-label={plugin.defaultName} isSelected={isEnabled} onChange={(v) => void togglePlugin(plugin.id, v)}>
+                          <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
                         </Switch>
                       )}
                     </Card.Header>

@@ -57,15 +57,13 @@ export function WelcomePage() {
                 isSelected={data.ignoreBotsForRegularAutoroles}
                 onChange={(ignoreBotsForRegularAutoroles) => setData({ ...data, ignoreBotsForRegularAutoroles })}
               >
-                <Switch.Control><Switch.Thumb /></Switch.Control>
-                <Switch.Content>Ignore Bots for Regular Autoroles</Switch.Content>
+                <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Ignore Bots for Regular Autoroles</Switch.Content>
               </Switch>
               <Switch
                 isSelected={data.waitForMembershipScreening}
                 onChange={(waitForMembershipScreening) => setData({ ...data, waitForMembershipScreening })}
               >
-                <Switch.Control><Switch.Thumb /></Switch.Control>
-                <Switch.Content>Wait Until Member Completes Screening</Switch.Content>
+                <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Wait Until Member Completes Screening</Switch.Content>
               </Switch>
             </Card.Content>
           </Card>
@@ -103,8 +101,7 @@ export function WelcomePage() {
                       setData({ ...data, messages: copy });
                     }}
                   >
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>Send in DM</Switch.Content>
+                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Send in DM</Switch.Content>
                   </Switch>
 
                   {item.type === 'join' && (
@@ -116,8 +113,7 @@ export function WelcomePage() {
                         setData({ ...data, messages: copy });
                       }}
                     >
-                      <Switch.Control><Switch.Thumb /></Switch.Control>
-                      <Switch.Content>Skip on Rejoin</Switch.Content>
+                      <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Skip on Rejoin</Switch.Content>
                     </Switch>
                   )}
                 </div>

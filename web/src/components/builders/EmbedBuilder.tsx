@@ -101,8 +101,7 @@ export function EmbedBuilder({
               isSelected={Boolean(embed.timestamp)}
               onChange={(v) => patch({ timestamp: v })}
             >
-              <Switch.Control><Switch.Thumb /></Switch.Control>
-              <Switch.Content>Include Timestamp</Switch.Content>
+              <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Include Timestamp</Switch.Content>
             </Switch>
           </div>
         </div>
@@ -147,8 +146,7 @@ export function EmbedBuilder({
                     patch({ fields: copy });
                   }}
                 >
-                  <Switch.Control><Switch.Thumb /></Switch.Control>
-                  <Switch.Content>Inline</Switch.Content>
+                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Inline</Switch.Content>
                 </Switch>
                 <Button
                   type="button"

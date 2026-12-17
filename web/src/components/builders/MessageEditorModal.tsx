@@ -70,8 +70,7 @@ export function UnifiedMessageEditor({
             isSelected={Boolean(value.allowMentions)}
             onChange={(v) => onChange({ ...value, allowMentions: v })}
           >
-            <Switch.Control><Switch.Thumb /></Switch.Control>
-            <Switch.Content>{t('builders.allowMentions')}</Switch.Content>
+            <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>{t('builders.allowMentions')}</Switch.Content>
           </Switch>
           <Button
             type="button"
