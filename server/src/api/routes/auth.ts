@@ -5,6 +5,7 @@ import { PermissionsBitField } from 'discord.js';
 import { loadEnv } from '../../config/env.js';
 import { isDbConnected } from '../../db/connection.js';
 import { UserPreferenceModel, UserSessionModel } from '../../db/models/System.js';
+import { encryptToken } from '../../services/tokenCrypto.js';
 import { resolveOptionalAuthUser, requireAuth } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
 import { isSnowflake } from '../validation.js';
@@ -146,8 +147,8 @@ export async function registerAuthRoutes(app: FastifyInstance, discordClient: Cl
       username: dUser.username,
       globalName: dUser.global_name || dUser.username,
       avatar: dUser.avatar ?? null,
-      accessToken: tokenData.access_token,
-      refreshToken: tokenData.refresh_token ?? '',
+      accessToken: encryptToken(tokenData.access_token, sessionId),
+      refreshToken: encryptToken(tokenData.refresh_token ?? '', sessionId),
       scopes: (tokenData.scope || '').split(' ').filter(Boolean),
       expiresAt: new Date(Date.now() + tokenData.expires_in * 1000),
     });

@@ -5,6 +5,7 @@ import { UserSessionModel } from '../../db/models/System.js';
 import { type GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { checkDashboardPermission } from '../../services/permissionService.js';
+import { decryptToken } from '../../services/tokenCrypto.js';
 
 export interface AuthenticatedUser {
   sessionId: string;
@@ -59,13 +60,17 @@ export async function resolveOptionalAuthUser(
     return undefined;
   }
 
+  // Unreadable after a SESSION_SECRET change: ask for a new login instead of calling Discord with garbage.
+  const accessToken = decryptToken(session.accessToken, session._id);
+  if (!accessToken) return undefined;
+
   return {
     sessionId: session._id,
     userId: session.userId,
     username: session.username,
     globalName: session.globalName || session.username,
     avatar: session.avatar ?? null,
-    accessToken: session.accessToken,
+    accessToken,
     scopes: session.scopes ?? [],
   };
 }

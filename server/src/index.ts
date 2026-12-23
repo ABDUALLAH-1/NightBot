@@ -5,6 +5,7 @@ import { wireBotEvents } from './bot/wireEvents.js';
 import { describeEnvProblems, loadEnv } from './config/env.js';
 import { connectNightbotDb, disconnectNightbotDb } from './db/connection.js';
 import { taskScheduler } from './scheduler/taskScheduler.js';
+import { encryptStoredSessionTokens } from './services/tokenCrypto.js';
 
 // A single failed promise (Discord 50013, a DB blip) must never take the whole bot down.
 process.on('unhandledRejection', (reason) => {
@@ -24,6 +25,12 @@ async function bootstrap() {
   if (env.mongodbUri) {
     await connectNightbotDb(env.mongodbUri, env.mongodbDbName, env.mongodbDnsServers);
     console.log(`[NightBot] Connected cleanly to MongoDB database "${env.mongodbDbName}"`);
+    try {
+      const upgraded = await encryptStoredSessionTokens();
+      if (upgraded > 0) console.log(`[NightBot] Encrypted stored Discord tokens for ${upgraded} session(s)`);
+    } catch (err) {
+      console.error('[NightBot] Could not encrypt stored Discord tokens:', err);
+    }
   } else {
     console.warn('[NightBot] MONGODB_URI not configured; running without persistent database');
   }

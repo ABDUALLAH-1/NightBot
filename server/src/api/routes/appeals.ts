@@ -6,6 +6,7 @@ import { ModCaseModel } from '../../db/models/Moderation.js';
 import { UserSessionModel } from '../../db/models/System.js';
 import { buildNightEmbed } from '../../bot/commands/helpers.js';
 import { loadEnv } from '../../config/env.js';
+import { decryptToken } from '../../services/tokenCrypto.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireGuildRbac, resolveOptionalAuthUser } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
@@ -46,9 +47,10 @@ async function tryAutoRejoin(guild: Guild, userId: string): Promise<boolean> {
     expiresAt: { $gt: new Date() },
   })
     .sort({ updatedAt: -1 })
-    .lean<{ accessToken: string } | null>();
-  if (!session) return false;
-  const added = await guild.members.add(userId, { accessToken: session.accessToken }).catch(() => null);
+    .lean<{ _id: string; accessToken: string } | null>();
+  const accessToken = session && decryptToken(session.accessToken, session._id);
+  if (!accessToken) return false;
+  const added = await guild.members.add(userId, { accessToken }).catch(() => null);
   return Boolean(added);
 }
 

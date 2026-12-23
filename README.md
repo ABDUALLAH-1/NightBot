@@ -31,7 +31,7 @@ Copy `.env.example` to `.env` and fill it in. The important values:
 | `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | From the Developer Portal |
 | `PUBLIC_URL` | e.g. `https://nightbot.awtadlabs.com`; also the only origin allowed by CORS |
 | `MONGODB_URI`, `MONGODB_DB_NAME` | Database connection |
-| `SESSION_SECRET` | **Required in production**, 32+ random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `SESSION_SECRET` | **Required in production**, 32+ random characters. Also encrypts the stored Discord tokens; changing it logs everyone out. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `LOG_LEVEL` | Optional, default `warn` in production |
 | `CORS_ORIGINS` | Optional extra origins (comma separated) |
 
