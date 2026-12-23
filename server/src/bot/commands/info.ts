@@ -77,13 +77,9 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         await ctx.reply(`Browse all NightBot guides & plugin docs: ${env.publicUrl}/docs`);
         return true;
       }
-      const pluginMatch = PLUGINS_REGISTRY.find(
-        (p) => p.slug.includes(q) || p.defaultName.toLowerCase().includes(q)
-      );
+      const pluginMatch = PLUGINS_REGISTRY.find((p) => p.slug.includes(q) || p.defaultName.toLowerCase().includes(q));
       if (pluginMatch) {
-        await ctx.reply(
-          `**${pluginMatch.defaultName} Docs:** ${env.publicUrl}/docs#${pluginMatch.slug}`
-        );
+        await ctx.reply(`**${pluginMatch.defaultName} Docs:** ${env.publicUrl}/docs#${pluginMatch.slug}`);
       } else {
         await ctx.reply(`Search NightBot Docs for \`${q}\`: ${env.publicUrl}/docs?q=${encodeURIComponent(q)}`);
       }
@@ -103,9 +99,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       }
 
       if (query) {
-        const cmd = BUILT_IN_COMMANDS.find(
-          (c) => c.name === query || c.defaultAliases.includes(query)
-        );
+        const cmd = BUILT_IN_COMMANDS.find((c) => c.name === query || c.defaultAliases.includes(query));
         if (cmd) {
           await ctx.reply({
             embed: buildNightEmbed(

@@ -31,7 +31,9 @@ export function DocsPage() {
             </span>
             <div>
               <h1 className="text-2xl font-bold">NightBot Documentation</h1>
-              <p className="text-sm text-muted">Complete built-in documentation for all 18 plugins, guides, commands, and variables.</p>
+              <p className="text-sm text-muted">
+                Complete built-in documentation for all 18 plugins, guides, commands, and variables.
+              </p>
             </div>
           </div>
         </div>

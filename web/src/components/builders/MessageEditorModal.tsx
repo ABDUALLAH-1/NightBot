@@ -66,18 +66,15 @@ export function UnifiedMessageEditor({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Switch
-            isSelected={Boolean(value.allowMentions)}
-            onChange={(v) => onChange({ ...value, allowMentions: v })}
-          >
-            <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>{t('builders.allowMentions')}</Switch.Content>
+          <Switch isSelected={Boolean(value.allowMentions)} onChange={(v) => onChange({ ...value, allowMentions: v })}>
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              {t('builders.allowMentions')}
+            </Switch.Content>
           </Switch>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onPress={() => setShowVars((s) => !s)}
-          >
+          <Button type="button" size="sm" variant="ghost" onPress={() => setShowVars((s) => !s)}>
             {t('builders.variablesHelp')}
           </Button>
         </div>
@@ -102,10 +99,7 @@ export function UnifiedMessageEditor({
       )}
 
       {value.mode === 'embed' && (
-        <EmbedBuilder
-          embed={value.embed ?? { color: '#3b82f6' }}
-          onChange={(embed) => onChange({ ...value, embed })}
-        />
+        <EmbedBuilder embed={value.embed ?? { color: '#3b82f6' }} onChange={(embed) => onChange({ ...value, embed })} />
       )}
 
       {value.mode === 'components_v2' && (
@@ -115,10 +109,7 @@ export function UnifiedMessageEditor({
         />
       )}
 
-      <StickerPicker
-        value={value.stickerId}
-        onChange={(stickerId) => onChange({ ...value, stickerId })}
-      />
+      <StickerPicker value={value.stickerId} onChange={(stickerId) => onChange({ ...value, stickerId })} />
     </div>
   );
 }

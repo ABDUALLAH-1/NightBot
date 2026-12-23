@@ -1,4 +1,4 @@
-import type { DashboardPageKey, PluginId, RbacAction } from '../constants/plugins.js';
+import type { DashboardPageKey, RbacAction } from '../constants/plugins.js';
 
 export type ButtonStyleName = 'blurple' | 'grey' | 'green' | 'red' | 'link';
 

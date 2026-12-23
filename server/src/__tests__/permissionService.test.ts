@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  checkCommandPermission,
-  checkDashboardPermission,
-  assertRoleSafety,
-} from '../services/permissionService.js';
+import { checkCommandPermission, checkDashboardPermission, assertRoleSafety } from '../services/permissionService.js';
 
 describe('PermissionService', () => {
   it('allows server admins/mods to bypass built-in command restrictions unless disabled, while custom commands never bypass required roles', () => {

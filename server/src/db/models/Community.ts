@@ -44,8 +44,7 @@ const formResponseSchema = new Schema(
   { timestamps: true, collection: 'form_responses' }
 );
 formResponseSchema.index({ formId: 1, respondentId: 1, createdAt: -1 });
-export const FormResponseModel =
-  mongoose.models.FormResponse || mongoose.model('FormResponse', formResponseSchema);
+export const FormResponseModel = mongoose.models.FormResponse || mongoose.model('FormResponse', formResponseSchema);
 
 const banAppealSchema = new Schema(
   {
@@ -66,8 +65,7 @@ const banAppealSchema = new Schema(
   { timestamps: true, collection: 'ban_appeals' }
 );
 banAppealSchema.index({ guildId: 1, status: 1, createdAt: -1 });
-export const BanAppealModel =
-  mongoose.models.BanAppeal || mongoose.model('BanAppeal', banAppealSchema);
+export const BanAppealModel = mongoose.models.BanAppeal || mongoose.model('BanAppeal', banAppealSchema);
 
 const suggestionSchema = new Schema(
   {
@@ -94,8 +92,7 @@ const suggestionSchema = new Schema(
   { timestamps: true, collection: 'suggestions' }
 );
 suggestionSchema.index({ guildId: 1, suggestionNumber: 1 }, { unique: true });
-export const SuggestionModel =
-  mongoose.models.Suggestion || mongoose.model('Suggestion', suggestionSchema);
+export const SuggestionModel = mongoose.models.Suggestion || mongoose.model('Suggestion', suggestionSchema);
 
 const suggestionColumnSchema = new Schema(
   {
@@ -149,8 +146,7 @@ const starboardPostSchema = new Schema(
   { timestamps: true, collection: 'starboard_posts' }
 );
 starboardPostSchema.index({ guildId: 1, sourceMessageId: 1 }, { unique: true });
-export const StarboardPostModel =
-  mongoose.models.StarboardPost || mongoose.model('StarboardPost', starboardPostSchema);
+export const StarboardPostModel = mongoose.models.StarboardPost || mongoose.model('StarboardPost', starboardPostSchema);
 
 const robloxLinkSchema = new Schema(
   {
@@ -162,8 +158,7 @@ const robloxLinkSchema = new Schema(
   },
   { timestamps: true, collection: 'roblox_links' }
 );
-export const RobloxLinkModel =
-  mongoose.models.RobloxLink || mongoose.model('RobloxLink', robloxLinkSchema);
+export const RobloxLinkModel = mongoose.models.RobloxLink || mongoose.model('RobloxLink', robloxLinkSchema);
 
 const robloxExclusionSchema = new Schema(
   {

@@ -395,9 +395,7 @@ function CommandsSection() {
                 setShowAll(false);
               }}
               className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${
-                selected
-                  ? 'bg-white text-black'
-                  : 'border border-border bg-surface text-muted hover:text-foreground'
+                selected ? 'bg-white text-black' : 'border border-border bg-surface text-muted hover:text-foreground'
               }`}
             >
               {t(c.labelKey)}
@@ -410,14 +408,22 @@ function CommandsSection() {
       <div role="tabpanel" className="mt-5 overflow-hidden rounded-2xl border border-border bg-surface">
         <ul className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0">
           {commands.map((c) => (
-            <li key={c.name} className="flex items-start justify-between gap-4 border-border px-5 py-4 sm:border-b sm:odd:border-e">
+            <li
+              key={c.name}
+              className="flex items-start justify-between gap-4 border-border px-5 py-4 sm:border-b sm:odd:border-e"
+            >
               <div className="min-w-0">
                 <p dir="ltr" className="font-mono text-sm text-foreground">
                   /{c.usages[0] ?? c.name}
                 </p>
-                <p dir="auto" className="mt-1 text-sm text-muted">{c.description}</p>
+                <p dir="auto" className="mt-1 text-sm text-muted">
+                  {c.description}
+                </p>
               </div>
-              <span className="shrink-0 rounded-full bg-default px-2.5 py-0.5 text-xs text-muted" title={t('landing.commandsPermission')}>
+              <span
+                className="shrink-0 rounded-full bg-default px-2.5 py-0.5 text-xs text-muted"
+                title={t('landing.commandsPermission')}
+              >
                 {t(PERMISSION_KEYS[c.defaultPermission])}
               </span>
             </li>
@@ -464,8 +470,8 @@ function CloseSection({ authenticated }: { authenticated: boolean }) {
       <div className="flex items-center gap-5">
         <NightBotMark size={64} />
         <div>
-        <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl">{t('landing.closeTitle')}</h2>
-        <p className="mt-3 text-muted">{t('landing.closeBody')}</p>
+          <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl">{t('landing.closeTitle')}</h2>
+          <p className="mt-3 text-muted">{t('landing.closeBody')}</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-3">

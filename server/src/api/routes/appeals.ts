@@ -6,6 +6,7 @@ import { ModCaseModel } from '../../db/models/Moderation.js';
 import { UserSessionModel } from '../../db/models/System.js';
 import { buildNightEmbed } from '../../bot/commands/helpers.js';
 import { loadEnv } from '../../config/env.js';
+import { decryptToken } from '../../services/tokenCrypto.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireGuildRbac, resolveOptionalAuthUser } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
@@ -17,12 +18,17 @@ import { checkAppealEligibility } from './portalHelpers.js';
  * temp-ban rules are enforced identically in both places.
  */
 async function computeEligibility(guild: Guild, cfg: GuildConfigDoc, userId: string, banReason: string) {
-  const latestBanCase = await ModCaseModel.findOne({ guildId: guild.id, targetId: userId, action: 'ban', voided: false })
+  const latestBanCase = await ModCaseModel.findOne({
+    guildId: guild.id,
+    targetId: userId,
+    action: 'ban',
+    voided: false,
+  })
     .sort({ caseNumber: -1 })
     .lean<{ durationMs?: number | null } | null>();
-  const prevAppeals = await BanAppealModel.find({ guildId: guild.id, userId }).select('createdAt status').lean<
-    Array<{ createdAt: Date; status?: string }>
-  >();
+  const prevAppeals = await BanAppealModel.find({ guildId: guild.id, userId })
+    .select('createdAt status')
+    .lean<Array<{ createdAt: Date; status?: string }>>();
   const isTemp = Boolean(latestBanCase?.durationMs);
   const banDays = latestBanCase?.durationMs ? latestBanCase.durationMs / 86_400_000 : null;
   return checkAppealEligibility({
@@ -46,9 +52,10 @@ async function tryAutoRejoin(guild: Guild, userId: string): Promise<boolean> {
     expiresAt: { $gt: new Date() },
   })
     .sort({ updatedAt: -1 })
-    .lean<{ accessToken: string } | null>();
-  if (!session) return false;
-  const added = await guild.members.add(userId, { accessToken: session.accessToken }).catch(() => null);
+    .lean<{ _id: string; accessToken: string } | null>();
+  const accessToken = session && decryptToken(session.accessToken, session._id);
+  if (!accessToken) return false;
+  const added = await guild.members.add(userId, { accessToken }).catch(() => null);
   return Boolean(added);
 }
 
@@ -81,7 +88,9 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
       const appeal = await BanAppealModel.findOne({ _id: appealId, guildId });
       if (!appeal) return reply.code(404).send({ error: 'APPEAL_NOT_FOUND' });
       if (appeal.status !== 'pending') {
-        return reply.code(409).send({ error: 'ALREADY_REVIEWED', message: `This appeal was already ${appeal.status}.` });
+        return reply
+          .code(409)
+          .send({ error: 'ALREADY_REVIEWED', message: `This appeal was already ${appeal.status}.` });
       }
 
       appeal.status = decision;
@@ -129,7 +138,9 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
       const byId = await GuildConfigModel.findById(guildOrVanity).lean<GuildConfigDoc | null>();
       if (byId) return byId;
     }
-    return GuildConfigModel.findOne({ 'banAppeal.vanitySlug': guildOrVanity.toLowerCase() }).lean<GuildConfigDoc | null>();
+    return GuildConfigModel.findOne({
+      'banAppeal.vanitySlug': guildOrVanity.toLowerCase(),
+    }).lean<GuildConfigDoc | null>();
   }
 
   app.get('/api/v1/portal/appeals/:guildOrVanity', async (req, reply) => {
@@ -143,13 +154,19 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
     if (!guild) return reply.code(404).send({ error: 'GUILD_UNAVAILABLE' });
 
     const user = await resolveOptionalAuthUser(req);
-    let eligibility: ReturnType<typeof checkAppealEligibility> | { eligible: boolean; reasonCode: string; message: string } | null = null;
+    let eligibility:
+      ReturnType<typeof checkAppealEligibility> | { eligible: boolean; reasonCode: string; message: string } | null =
+      null;
     let banReason = '';
 
     if (user) {
       const ban = await guild.bans.fetch(user.userId).catch(() => null);
       if (!ban) {
-        eligibility = { eligible: false, reasonCode: 'NOT_BANNED', message: 'You are not currently banned from this server.' };
+        eligibility = {
+          eligible: false,
+          reasonCode: 'NOT_BANNED',
+          message: 'You are not currently banned from this server.',
+        };
       } else {
         banReason = ban.reason ?? '';
         eligibility = await computeEligibility(guild, cfg, user.userId, banReason);

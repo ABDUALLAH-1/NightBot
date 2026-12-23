@@ -54,7 +54,8 @@ const GUIDE_DOCS: DocArticle[] = [
     slug: 'building-components-v2',
     category: 'guides',
     title: 'Building Components V2 Messages',
-    summary: 'Compose Containers, Sections with Thumbnail/Button accessories, Media Galleries, Separators, and Button Rows.',
+    summary:
+      'Compose Containers, Sections with Thumbnail/Button accessories, Media Galleries, Separators, and Button Rows.',
     sections: [
       {
         heading: 'Containers, Sections & Limits',

@@ -5,10 +5,7 @@ export interface ApiError extends Error {
   code?: string;
 }
 
-export async function apiFetch<T = unknown>(
-  url: string,
-  options: RequestInit & { silent?: boolean } = {}
-): Promise<T> {
+export async function apiFetch<T = unknown>(url: string, options: RequestInit & { silent?: boolean } = {}): Promise<T> {
   const { silent, headers, ...rest } = options;
   const res = await fetch(url, {
     credentials: 'include',
@@ -20,7 +17,7 @@ export async function apiFetch<T = unknown>(
   });
 
   const text = await res.text();
-  let data: unknown = {};
+  let data: unknown;
   try {
     data = text ? JSON.parse(text) : {};
   } catch {

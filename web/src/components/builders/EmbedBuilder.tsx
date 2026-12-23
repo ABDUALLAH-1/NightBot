@@ -5,13 +5,7 @@ import type { EmbedPayload } from '@nightbot/shared';
 import { DiscordMarkdown } from './DiscordMarkdown.js';
 import { validateEmbedDraft } from './validation.js';
 
-export function EmbedBuilder({
-  embed,
-  onChange,
-}: {
-  embed: EmbedPayload;
-  onChange: (next: EmbedPayload) => void;
-}) {
+export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChange: (next: EmbedPayload) => void }) {
   const [previewLight, setPreviewLight] = useState(false);
   const errors = validateEmbedDraft(embed);
 
@@ -83,25 +77,39 @@ export function EmbedBuilder({
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <Label>Image URL</Label>
-            <Input value={embed.imageUrl ?? ''} onChange={(e) => patch({ imageUrl: e.target.value })} placeholder="https://..." />
+            <Input
+              value={embed.imageUrl ?? ''}
+              onChange={(e) => patch({ imageUrl: e.target.value })}
+              placeholder="https://..."
+            />
           </div>
           <div>
             <Label>Thumbnail URL</Label>
-            <Input value={embed.thumbnailUrl ?? ''} onChange={(e) => patch({ thumbnailUrl: e.target.value })} placeholder="https://..." />
+            <Input
+              value={embed.thumbnailUrl ?? ''}
+              onChange={(e) => patch({ thumbnailUrl: e.target.value })}
+              placeholder="https://..."
+            />
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <Label>Footer Text</Label>
-            <Input value={embed.footerText ?? ''} onChange={(e) => patch({ footerText: e.target.value })} placeholder="NightBot System" />
+            <Input
+              value={embed.footerText ?? ''}
+              onChange={(e) => patch({ footerText: e.target.value })}
+              placeholder="NightBot System"
+            />
           </div>
           <div className="flex items-end pb-1">
-            <Switch
-              isSelected={Boolean(embed.timestamp)}
-              onChange={(v) => patch({ timestamp: v })}
-            >
-              <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Include Timestamp</Switch.Content>
+            <Switch isSelected={Boolean(embed.timestamp)} onChange={(v) => patch({ timestamp: v })}>
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                Include Timestamp
+              </Switch.Content>
             </Switch>
           </div>
         </div>
@@ -146,7 +154,12 @@ export function EmbedBuilder({
                     patch({ fields: copy });
                   }}
                 >
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Inline</Switch.Content>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Inline
+                  </Switch.Content>
                 </Switch>
                 <Button
                   type="button"
@@ -174,7 +187,9 @@ export function EmbedBuilder({
 
         {errors.length > 0 && (
           <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300 space-y-1">
-            {errors.map((e, i) => <div key={i}>• {e}</div>)}
+            {errors.map((e, i) => (
+              <div key={i}>• {e}</div>
+            ))}
           </div>
         )}
       </div>
@@ -182,15 +197,8 @@ export function EmbedBuilder({
       {/* Right: Isolated Discord Embed Preview */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-            Live Discord Embed Preview
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onPress={() => setPreviewLight((l) => !l)}
-          >
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Live Discord Embed Preview</span>
+          <Button type="button" variant="ghost" size="sm" onPress={() => setPreviewLight((l) => !l)}>
             {previewLight ? <Moon className="h-3.5 w-3.5 me-1" /> : <Sun className="h-3.5 w-3.5 me-1" />}
             {previewLight ? 'Dark' : 'Light'} Preview
           </Button>
@@ -201,18 +209,12 @@ export function EmbedBuilder({
             className="rounded-lg border-s-4 bg-black/10 p-3.5 space-y-2"
             style={{ borderInlineStartColor: embed.color || '#3b82f6' }}
           >
-            {embed.authorName && (
-              <div className="text-xs font-semibold opacity-90">{embed.authorName}</div>
-            )}
+            {embed.authorName && <div className="text-xs font-semibold opacity-90">{embed.authorName}</div>}
             <div className="flex justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-1.5">
                 {embed.title && (
                   <div className="font-bold text-base">
-                    {embed.titleUrl ? (
-                      <span className="text-[#00a8fc] underline">{embed.title}</span>
-                    ) : (
-                      embed.title
-                    )}
+                    {embed.titleUrl ? <span className="text-[#00a8fc] underline">{embed.title}</span> : embed.title}
                   </div>
                 )}
                 {embed.description && <DiscordMarkdown text={embed.description} />}
@@ -227,7 +229,9 @@ export function EmbedBuilder({
                 {fields.map((f, i) => (
                   <div key={i} className={f.inline ? 'col-span-4' : 'col-span-12'}>
                     <div className="text-xs font-bold">{f.name}</div>
-                    <div className="text-xs opacity-90"><DiscordMarkdown text={f.value} /></div>
+                    <div className="text-xs opacity-90">
+                      <DiscordMarkdown text={f.value} />
+                    </div>
                   </div>
                 ))}
               </div>

@@ -74,8 +74,13 @@ export function BanAppealPage() {
         <Tabs defaultSelectedKey="queue" className="space-y-4 pb-20">
           <Tabs.ListContainer>
             <Tabs.List>
-              <Tabs.Tab id="queue">Appeals Queue ({appeals.length})<Tabs.Indicator /></Tabs.Tab>
-              <Tabs.Tab id="settings">Portal Settings &amp; Questions<Tabs.Indicator /></Tabs.Tab>
+              <Tabs.Tab id="queue">
+                Appeals Queue ({appeals.length})<Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="settings">
+                Portal Settings &amp; Questions
+                <Tabs.Indicator />
+              </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
 
@@ -125,23 +130,36 @@ export function BanAppealPage() {
             <Card className="nb-glow-card">
               <Card.Content className="grid gap-4 sm:grid-cols-2">
                 <Switch isSelected={data.enabled} onChange={(enabled) => setData({ ...data, enabled })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Public Appeal Portal Open</Switch.Content>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Public Appeal Portal Open
+                  </Switch.Content>
                 </Switch>
                 <div>
                   <Label>Vanity Slug (optional)</Label>
                   <Input
                     value={data.vanitySlug ?? ''}
                     placeholder="my-community"
-                    onChange={(e) => setData({ ...data, vanitySlug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
+                    onChange={(e) =>
+                      setData({ ...data, vanitySlug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })
+                    }
                   />
                 </div>
                 <div>
                   <Label>Appeals Log Channel</Label>
-                  <SingleChannelPicker value={data.logChannelId} onChange={(logChannelId) => setData({ ...data, logChannelId })} />
+                  <SingleChannelPicker
+                    value={data.logChannelId}
+                    onChange={(logChannelId) => setData({ ...data, logChannelId })}
+                  />
                 </div>
                 <div>
                   <Label>Alert Roles</Label>
-                  <MultiRolePicker values={data.alertRoles} onChange={(alertRoles) => setData({ ...data, alertRoles })} />
+                  <MultiRolePicker
+                    values={data.alertRoles}
+                    onChange={(alertRoles) => setData({ ...data, alertRoles })}
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <Label>Non-Appealable Ban Reason Snippets</Label>
@@ -150,11 +168,27 @@ export function BanAppealPage() {
                     onChange={(bannedReasonSnippets) => setData({ ...data, bannedReasonSnippets })}
                   />
                 </div>
-                <Switch isSelected={data.allowTempAppeals} onChange={(allowTempAppeals) => setData({ ...data, allowTempAppeals })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Appealing Temporary Bans</Switch.Content>
+                <Switch
+                  isSelected={data.allowTempAppeals}
+                  onChange={(allowTempAppeals) => setData({ ...data, allowTempAppeals })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Allow Appealing Temporary Bans
+                  </Switch.Content>
                 </Switch>
-                <Switch isSelected={data.allowMultipleAppeals} onChange={(allowMultipleAppeals) => setData({ ...data, allowMultipleAppeals })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Re-Appealing After Cooldown</Switch.Content>
+                <Switch
+                  isSelected={data.allowMultipleAppeals}
+                  onChange={(allowMultipleAppeals) => setData({ ...data, allowMultipleAppeals })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Allow Re-Appealing After Cooldown
+                  </Switch.Content>
                 </Switch>
               </Card.Content>
             </Card>

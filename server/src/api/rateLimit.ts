@@ -12,10 +12,13 @@ interface Bucket {
 export function createRateLimiter(name: string, max: number, windowMs: number) {
   const buckets = new Map<string, Bucket>();
 
-  const sweep = setInterval(() => {
-    const now = Date.now();
-    for (const [key, b] of buckets) if (b.resetAt <= now) buckets.delete(key);
-  }, Math.max(windowMs, 60_000));
+  const sweep = setInterval(
+    () => {
+      const now = Date.now();
+      for (const [key, b] of buckets) if (b.resetAt <= now) buckets.delete(key);
+    },
+    Math.max(windowMs, 60_000)
+  );
   sweep.unref?.();
 
   return async function rateLimitHandler(req: FastifyRequest, reply: FastifyReply) {
@@ -30,7 +33,9 @@ export function createRateLimiter(name: string, max: number, windowMs: number) {
     if (bucket.count > max) {
       const retryAfterSec = Math.ceil((bucket.resetAt - now) / 1000);
       reply.header('Retry-After', String(retryAfterSec));
-      return reply.code(429).send({ error: 'RATE_LIMITED', message: 'Too many requests. Please slow down.', retryAfterSec });
+      return reply
+        .code(429)
+        .send({ error: 'RATE_LIMITED', message: 'Too many requests. Please slow down.', retryAfterSec });
     }
   };
 }

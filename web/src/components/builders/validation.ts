@@ -1,4 +1,10 @@
-import { DISCORD_LIMITS, type ComponentsV2Block, type ComponentsV2Button, type ComponentsV2InnerBlock, type EmbedPayload } from '@nightbot/shared';
+import {
+  DISCORD_LIMITS,
+  type ComponentsV2Block,
+  type ComponentsV2Button,
+  type ComponentsV2InnerBlock,
+  type EmbedPayload,
+} from '@nightbot/shared';
 
 function isValidHttpUrl(val?: string): boolean {
   if (!val) return false;
@@ -65,7 +71,9 @@ export function validateComponentsV2Message(blocks: ComponentsV2Block[]): string
     errors.push(`Message uses ${stats.totalComponents}/${DISCORD_LIMITS.COMPONENTS_V2_MAX_COMPONENTS} components.`);
   }
   if (stats.totalTextChars > DISCORD_LIMITS.COMPONENTS_V2_MAX_TEXT_CHARS) {
-    errors.push(`Total Text Display characters (${stats.totalTextChars}) exceed ${DISCORD_LIMITS.COMPONENTS_V2_MAX_TEXT_CHARS}.`);
+    errors.push(
+      `Total Text Display characters (${stats.totalTextChars}) exceed ${DISCORD_LIMITS.COMPONENTS_V2_MAX_TEXT_CHARS}.`
+    );
   }
 
   const checkInner = (item: ComponentsV2InnerBlock, label: string) => {
@@ -73,7 +81,9 @@ export function validateComponentsV2Message(blocks: ComponentsV2Block[]): string
       if (!item.content.trim()) errors.push(`${label}: Text Display cannot be empty.`);
     } else if (item.type === 'section') {
       if (item.texts.length === 0 || item.texts.length > DISCORD_LIMITS.COMPONENTS_V2_MAX_TEXTS_PER_SECTION) {
-        errors.push(`${label}: Section must have 1 to ${DISCORD_LIMITS.COMPONENTS_V2_MAX_TEXTS_PER_SECTION} text items.`);
+        errors.push(
+          `${label}: Section must have 1 to ${DISCORD_LIMITS.COMPONENTS_V2_MAX_TEXTS_PER_SECTION} text items.`
+        );
       }
       if (item.accessory?.kind === 'thumbnail' && !isValidHttpUrl(item.accessory.url)) {
         errors.push(`${label}: Section thumbnail needs a valid URL.`);

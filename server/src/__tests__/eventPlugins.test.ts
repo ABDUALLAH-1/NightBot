@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  computeStarboardWeight,
-  shouldBlockStarboardAttachments,
-} from '../bot/plugins/starboard.js';
+import { computeStarboardWeight, shouldBlockStarboardAttachments } from '../bot/plugins/starboard.js';
 import { evaluateReportThreshold } from '../bot/plugins/reports.js';
 
 describe('Event plugins logic', () => {

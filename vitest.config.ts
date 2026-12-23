@@ -10,6 +10,11 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['shared/src/__tests__/**/*.test.ts', 'server/src/__tests__/**/*.test.ts', 'web/src/__tests__/**/*.test.ts'],
+    include: [
+      'deploy/__tests__/**/*.test.ts',
+      'shared/src/__tests__/**/*.test.ts',
+      'server/src/__tests__/**/*.test.ts',
+      'web/src/__tests__/**/*.test.ts',
+    ],
   },
 });

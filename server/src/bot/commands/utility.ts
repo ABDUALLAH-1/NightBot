@@ -3,12 +3,7 @@ import type { TextChannel } from 'discord.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
 import { handleSuggestionSubmission } from '../plugins/suggestions.js';
 import { handleReportSubmission } from '../plugins/reports.js';
-import {
-  buildNightEmbed,
-  parseSnowflake,
-  resolveGuildMember,
-  type UnifiedCommandContext,
-} from './helpers.js';
+import { buildNightEmbed, parseSnowflake, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
 
 export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, args, guild, member } = ctx;
@@ -149,7 +144,8 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
     }
 
     case 'remindme': {
-      const sub = args[0]?.toLowerCase();
+      // With a duration option this is always a new reminder, even if its text is "list".
+      const sub = ctx.explicitDuration ? undefined : args[0]?.toLowerCase();
       if (sub === 'list') {
         const list = await ScheduledTaskModel.find({
           kind: 'personal_reminder',
@@ -192,8 +188,9 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         return true;
       }
 
-      const parsed = args[0] ? parseDuration(args.join(' '), COMMAND_DURATION_BOUNDS.remindme) : null;
-      const text = parsed?.remainder?.trim() ?? '';
+      const input = args.join(' ');
+      const parsed = args[0] ? parseDuration(ctx.explicitDuration ?? input, COMMAND_DURATION_BOUNDS.remindme) : null;
+      const text = (ctx.explicitDuration ? input : (parsed?.remainder ?? '')).trim();
       if (!parsed || parsed.error || !text) {
         await ctx.reply('Usage: `remindme <duration> <text>` (between 1m and 1y) or `remindme list`.');
         return true;

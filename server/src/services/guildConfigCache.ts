@@ -31,15 +31,12 @@ export async function getGuildConfig(guildId: string): Promise<GuildConfigDoc> {
   return doc;
 }
 
-export async function updateGuildConfig(
-  guildId: string,
-  update: Record<string, unknown>
-): Promise<GuildConfigDoc> {
-  const updated = await GuildConfigModel.findByIdAndUpdate(
-    guildId,
-    update,
-    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-  ).lean<GuildConfigDoc | null>();
+export async function updateGuildConfig(guildId: string, update: Record<string, unknown>): Promise<GuildConfigDoc> {
+  const updated = await GuildConfigModel.findByIdAndUpdate(guildId, update, {
+    upsert: true,
+    returnDocument: 'after',
+    setDefaultsOnInsert: true,
+  }).lean<GuildConfigDoc | null>();
   if (!updated) {
     throw new Error(`Failed to update GuildConfig for guild ${guildId}`);
   }

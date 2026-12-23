@@ -46,7 +46,11 @@ export function SingleChannelPicker({
           onPress={() => setOpen((o) => !o)}
         >
           <span className="inline-flex items-center gap-1.5 truncate">
-            {selected?.isCategory ? <Folder className="h-3.5 w-3.5 text-muted" /> : <Hash className="h-3.5 w-3.5 text-muted" />}
+            {selected?.isCategory ? (
+              <Folder className="h-3.5 w-3.5 text-muted" />
+            ) : (
+              <Hash className="h-3.5 w-3.5 text-muted" />
+            )}
             <span>{selected ? selected.name : placeholder || t('common.selectChannel')}</span>
           </span>
           <ChevronDown className="h-3.5 w-3.5 text-muted shrink-0" />
@@ -86,7 +90,11 @@ export function SingleChannelPicker({
                 className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-start text-sm hover:bg-surface-secondary"
               >
                 <span className="inline-flex items-center gap-1.5 truncate">
-                  {ch.isCategory ? <Folder className="h-3.5 w-3.5 text-muted" /> : <Hash className="h-3.5 w-3.5 text-muted" />}
+                  {ch.isCategory ? (
+                    <Folder className="h-3.5 w-3.5 text-muted" />
+                  ) : (
+                    <Hash className="h-3.5 w-3.5 text-muted" />
+                  )}
                   {ch.name}
                 </span>
                 {ch.id === value && <Check className="h-3.5 w-3.5 text-accent" />}
@@ -140,7 +148,9 @@ export function MultiChannelPicker({
         className="w-full justify-between font-normal"
         onPress={() => setOpen((o) => !o)}
       >
-        <span>{placeholder || t('common.selectChannels')} ({values.length})</span>
+        <span>
+          {placeholder || t('common.selectChannels')} ({values.length})
+        </span>
         <ChevronDown className="h-3.5 w-3.5 text-muted" />
       </Button>
 
@@ -180,7 +190,11 @@ export function MultiChannelPicker({
                   className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-start text-sm hover:bg-surface-secondary"
                 >
                   <span className="inline-flex items-center gap-1.5 truncate">
-                    {ch.isCategory ? <Folder className="h-3.5 w-3.5 text-muted" /> : <Hash className="h-3.5 w-3.5 text-muted" />}
+                    {ch.isCategory ? (
+                      <Folder className="h-3.5 w-3.5 text-muted" />
+                    ) : (
+                      <Hash className="h-3.5 w-3.5 text-muted" />
+                    )}
                     {ch.name}
                   </span>
                   {checked && <Check className="h-3.5 w-3.5 text-accent" />}

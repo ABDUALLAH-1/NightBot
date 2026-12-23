@@ -20,10 +20,7 @@ export function ServerSwitcher() {
     return a.name.localeCompare(b.name);
   });
 
-  const activeName =
-    guildSummary?.guild.name ??
-    guilds.find((g) => g.id === activeGuildId)?.name ??
-    t('nav.servers');
+  const activeName = guildSummary?.guild.name ?? guilds.find((g) => g.id === activeGuildId)?.name ?? t('nav.servers');
 
   return (
     <div className="relative">

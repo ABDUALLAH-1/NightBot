@@ -130,11 +130,7 @@ export function findRoleSafetyViolation(
 }
 
 /** Sends a 400 with the role-safety problem and returns true when the body references unsafe roles. */
-export function rejectUnsafeRoles(
-  req: FastifyRequest,
-  reply: FastifyReply,
-  value: unknown
-): boolean {
+export function rejectUnsafeRoles(req: FastifyRequest, reply: FastifyReply, value: unknown): boolean {
   const actor = req.guildActor;
   if (!actor) return false;
   const violation = findRoleSafetyViolation(actor.guild, actor, collectRoleIds(value));
@@ -166,11 +162,13 @@ export function validateSectionPatch(
     if (expected === null || expected === undefined) continue; // nullable/any
     if (value === null) continue;
     if (Array.isArray(expected)) {
-      if (!Array.isArray(value)) return { error: 'INVALID_FIELD_TYPE', field: key, message: `"${key}" must be a list.` };
+      if (!Array.isArray(value))
+        return { error: 'INVALID_FIELD_TYPE', field: key, message: `"${key}" must be a list.` };
       continue;
     }
     if (isPlainObject(expected)) {
-      if (!isPlainObject(value)) return { error: 'INVALID_FIELD_TYPE', field: key, message: `"${key}" must be an object.` };
+      if (!isPlainObject(value))
+        return { error: 'INVALID_FIELD_TYPE', field: key, message: `"${key}" must be an object.` };
       continue;
     }
     if (typeof expected !== typeof value) {

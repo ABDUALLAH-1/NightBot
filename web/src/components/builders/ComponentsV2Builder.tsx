@@ -146,7 +146,10 @@ export function ComponentsV2Builder({
                   accessory:
                     item.accessory?.kind === 'button'
                       ? undefined
-                      : { kind: 'button', button: { kind: 'link', label: 'Open Link', url: 'https://nightbot.awtadlabs.com' } },
+                      : {
+                          kind: 'button',
+                          button: { kind: 'link', label: 'Open Link', url: 'https://nightbot.awtadlabs.com' },
+                        },
                 })
               }
             >
@@ -202,7 +205,12 @@ export function ComponentsV2Builder({
               type="button"
               size="sm"
               variant="secondary"
-              onPress={() => updateItem({ ...item, items: [...item.items, { url: 'https://placehold.co/600x300/0f1624/38bdf8?text=NightBot' }] })}
+              onPress={() =>
+                updateItem({
+                  ...item,
+                  items: [...item.items, { url: 'https://placehold.co/600x300/0f1624/38bdf8?text=NightBot' }],
+                })
+              }
             >
               + Image ({item.items.length}/10)
             </Button>
@@ -243,7 +251,10 @@ export function ComponentsV2Builder({
               onPress={() =>
                 updateItem({
                   ...item,
-                  buttons: [...item.buttons, { kind: 'link', label: 'Docs', url: 'https://nightbot.awtadlabs.com/docs' }],
+                  buttons: [
+                    ...item.buttons,
+                    { kind: 'link', label: 'Docs', url: 'https://nightbot.awtadlabs.com/docs' },
+                  ],
                 })
               }
             >
@@ -261,8 +272,12 @@ export function ComponentsV2Builder({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary/50 p-3">
           <div className="text-xs text-muted space-x-3">
-            <span>Components: <strong>{stats.totalComponents}/40</strong></span>
-            <span>Chars: <strong>{stats.totalTextChars}/4000</strong></span>
+            <span>
+              Components: <strong>{stats.totalComponents}/40</strong>
+            </span>
+            <span>
+              Chars: <strong>{stats.totalTextChars}/4000</strong>
+            </span>
           </div>
           <div className="flex gap-2">
             <Button
@@ -281,7 +296,12 @@ export function ComponentsV2Builder({
 
         {jsonOpen && (
           <div className="rounded-xl border border-border bg-surface p-3 space-y-2">
-            <TextArea rows={6} value={jsonDraft} onChange={(e) => setJsonDraft(e.target.value)} className="font-mono text-xs" />
+            <TextArea
+              rows={6}
+              value={jsonDraft}
+              onChange={(e) => setJsonDraft(e.target.value)}
+              className="font-mono text-xs"
+            />
             <Button
               type="button"
               size="sm"
@@ -308,10 +328,25 @@ export function ComponentsV2Builder({
           <Button type="button" size="sm" variant="primary" onPress={addContainer}>
             <Plus className="h-3.5 w-3.5 me-1" /> Container
           </Button>
-          <Button type="button" size="sm" variant="secondary" onPress={() => addInnerToTop({ type: 'text_display', content: 'Hello from NightBot!' })}>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onPress={() => addInnerToTop({ type: 'text_display', content: 'Hello from NightBot!' })}
+          >
             + Text Display
           </Button>
-          <Button type="button" size="sm" variant="secondary" onPress={() => addInnerToTop({ type: 'button_row', buttons: [{ kind: 'link', label: 'Website', url: 'https://nightbot.awtadlabs.com' }] })}>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onPress={() =>
+              addInnerToTop({
+                type: 'button_row',
+                buttons: [{ kind: 'link', label: 'Website', url: 'https://nightbot.awtadlabs.com' }],
+              })
+            }
+          >
             + Button Row
           </Button>
         </div>
@@ -342,7 +377,13 @@ export function ComponentsV2Builder({
                     <Button type="button" size="sm" variant="ghost" isIconOnly onPress={() => moveBlock(idx, 1)}>
                       <ArrowDown className="h-3.5 w-3.5" />
                     </Button>
-                    <Button type="button" size="sm" variant="ghost" isIconOnly onPress={() => onChange(blocks.filter((_, i) => i !== idx))}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      isIconOnly
+                      onPress={() => onChange(blocks.filter((_, i) => i !== idx))}
+                    >
                       <Trash2 className="h-3.5 w-3.5 text-red-400" />
                     </Button>
                   </div>
@@ -371,31 +412,90 @@ export function ComponentsV2Builder({
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  <Button type="button" size="sm" variant="outline" onPress={() => {
-                    const copy = [...blocks];
-                    copy[idx] = { ...block, items: [...block.items, { type: 'text_display', content: 'New text block' }] };
-                    onChange(copy);
-                  }}>+ Text</Button>
-                  <Button type="button" size="sm" variant="outline" onPress={() => {
-                    const copy = [...blocks];
-                    copy[idx] = { ...block, items: [...block.items, { type: 'section', texts: ['Section text'] }] };
-                    onChange(copy);
-                  }}>+ Section</Button>
-                  <Button type="button" size="sm" variant="outline" onPress={() => {
-                    const copy = [...blocks];
-                    copy[idx] = { ...block, items: [...block.items, { type: 'media_gallery', items: [{ url: 'https://placehold.co/600x300/0f1624/38bdf8?text=NightBot' }] }] };
-                    onChange(copy);
-                  }}>+ Gallery</Button>
-                  <Button type="button" size="sm" variant="outline" onPress={() => {
-                    const copy = [...blocks];
-                    copy[idx] = { ...block, items: [...block.items, { type: 'separator', divider: true, spacing: 'small' }] };
-                    onChange(copy);
-                  }}>+ Separator</Button>
-                  <Button type="button" size="sm" variant="outline" onPress={() => {
-                    const copy = [...blocks];
-                    copy[idx] = { ...block, items: [...block.items, { type: 'button_row', buttons: [{ kind: 'link', label: 'Visit', url: 'https://nightbot.awtadlabs.com' }] }] };
-                    onChange(copy);
-                  }}>+ Buttons</Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onPress={() => {
+                      const copy = [...blocks];
+                      copy[idx] = {
+                        ...block,
+                        items: [...block.items, { type: 'text_display', content: 'New text block' }],
+                      };
+                      onChange(copy);
+                    }}
+                  >
+                    + Text
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onPress={() => {
+                      const copy = [...blocks];
+                      copy[idx] = { ...block, items: [...block.items, { type: 'section', texts: ['Section text'] }] };
+                      onChange(copy);
+                    }}
+                  >
+                    + Section
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onPress={() => {
+                      const copy = [...blocks];
+                      copy[idx] = {
+                        ...block,
+                        items: [
+                          ...block.items,
+                          {
+                            type: 'media_gallery',
+                            items: [{ url: 'https://placehold.co/600x300/0f1624/38bdf8?text=NightBot' }],
+                          },
+                        ],
+                      };
+                      onChange(copy);
+                    }}
+                  >
+                    + Gallery
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onPress={() => {
+                      const copy = [...blocks];
+                      copy[idx] = {
+                        ...block,
+                        items: [...block.items, { type: 'separator', divider: true, spacing: 'small' }],
+                      };
+                      onChange(copy);
+                    }}
+                  >
+                    + Separator
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onPress={() => {
+                      const copy = [...blocks];
+                      copy[idx] = {
+                        ...block,
+                        items: [
+                          ...block.items,
+                          {
+                            type: 'button_row',
+                            buttons: [{ kind: 'link', label: 'Visit', url: 'https://nightbot.awtadlabs.com' }],
+                          },
+                        ],
+                      };
+                      onChange(copy);
+                    }}
+                  >
+                    + Buttons
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -416,7 +516,9 @@ export function ComponentsV2Builder({
 
         {errors.length > 0 && (
           <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300 space-y-1">
-            {errors.map((e, i) => <div key={i}>• {e}</div>)}
+            {errors.map((e, i) => (
+              <div key={i}>• {e}</div>
+            ))}
           </div>
         )}
       </div>
@@ -435,7 +537,9 @@ export function ComponentsV2Builder({
                   className="rounded-xl border border-white/10 border-s-4 bg-[#313338] p-4 space-y-3"
                   style={{ borderInlineStartColor: b.accentColor || '#006fee' }}
                 >
-                  {b.items.map((item, j) => <PreviewInner key={j} item={item} />)}
+                  {b.items.map((item, j) => (
+                    <PreviewInner key={j} item={item} />
+                  ))}
                 </div>
               ) : (
                 <PreviewInner key={i} item={b} />
@@ -508,7 +612,9 @@ function PreviewInner({ item }: { item: ComponentsV2InnerBlock }) {
     return (
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1 flex-1">
-          {item.texts.map((line, i) => <DiscordMarkdown key={i} text={line} />)}
+          {item.texts.map((line, i) => (
+            <DiscordMarkdown key={i} text={line} />
+          ))}
         </div>
         {item.accessory?.kind === 'thumbnail' && (
           <img src={item.accessory.url} alt="" className="h-14 w-14 rounded-lg object-cover" />
@@ -537,7 +643,13 @@ function PreviewInner({ item }: { item: ComponentsV2InnerBlock }) {
           <span
             key={i}
             className={`rounded-md px-3 py-1.5 text-xs font-medium text-white ${
-              b.kind === 'link' ? 'bg-[#4e5058]' : b.style === 'red' ? 'bg-[#da373c]' : b.style === 'green' ? 'bg-[#248046]' : 'bg-[#5865F2]'
+              b.kind === 'link'
+                ? 'bg-[#4e5058]'
+                : b.style === 'red'
+                  ? 'bg-[#da373c]'
+                  : b.style === 'green'
+                    ? 'bg-[#248046]'
+                    : 'bg-[#5865F2]'
             }`}
           >
             {b.label || 'Button'}

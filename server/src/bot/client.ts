@@ -5,12 +5,14 @@ import {
   REST,
   Routes,
   SlashCommandBuilder,
+  type SlashCommandSubcommandBuilder,
   ContextMenuCommandBuilder,
   ApplicationCommandType,
   InteractionContextType,
   PermissionFlagsBits,
 } from 'discord.js';
 import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS, FUN_COMMANDS } from '@nightbot/shared';
+import { SERVER_CHANNEL_TYPES, SLASH_COMMANDS, type SlashOption } from './commands/slashOptions.js';
 
 export function createDiscordClient(): Client {
   return new Client({
@@ -29,14 +31,50 @@ export function createDiscordClient(): Client {
       GatewayIntentBits.AutoModerationConfiguration,
       GatewayIntentBits.AutoModerationExecution,
     ],
-    partials: [
-      Partials.Message,
-      Partials.Channel,
-      Partials.Reaction,
-      Partials.GuildMember,
-      Partials.User,
-    ],
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.GuildMember, Partials.User],
   });
+}
+
+function addSlashOption(builder: SlashCommandBuilder | SlashCommandSubcommandBuilder, option: SlashOption): void {
+  const base = <T extends { setName(n: string): T; setDescription(d: string): T; setRequired(r: boolean): T }>(
+    o: T
+  ): T =>
+    o
+      .setName(option.name)
+      .setDescription(option.description)
+      .setRequired(option.required ?? false);
+
+  switch (option.type) {
+    case 'user':
+      builder.addUserOption(base);
+      break;
+    case 'role':
+      builder.addRoleOption(base);
+      break;
+    case 'boolean':
+      builder.addBooleanOption(base);
+      break;
+    case 'channel':
+      builder.addChannelOption((o) => base(o).addChannelTypes(...SERVER_CHANNEL_TYPES));
+      break;
+    case 'integer':
+      builder.addIntegerOption((o) => {
+        base(o);
+        if (option.min !== undefined) o.setMinValue(option.min);
+        if (option.max !== undefined) o.setMaxValue(option.max);
+        return o;
+      });
+      break;
+    case 'string':
+      builder.addStringOption((o) => {
+        base(o);
+        if (option.choices) o.addChoices(...option.choices);
+        if (option.max !== undefined) o.setMaxLength(option.max);
+        if (option.duration) o.setAutocomplete(true);
+        return o;
+      });
+      break;
+  }
 }
 
 export function buildSlashCommandPayloads() {
@@ -55,14 +93,14 @@ export function buildSlashCommandPayloads() {
       builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
     }
 
-    // Provide a flexible optional query/input string option so every command works seamlessly via /command
-    if (cmd.name !== 'ping' && cmd.name !== 'uptime' && cmd.name !== 'status' && cmd.name !== 'shard' && cmd.name !== 'info' && cmd.name !== 'serverinfo' && cmd.name !== 'membercount' && cmd.name !== 'listmods' && cmd.name !== 'locked' && cmd.name !== 'getroles') {
-      builder.addStringOption((opt) =>
-        opt
-          .setName('input')
-          .setDescription(`Arguments for /${cmd.name} (e.g. ${cmd.examples[0] ?? cmd.usages[0]})`.slice(0, 100))
-          .setRequired(false)
-      );
+    const spec = SLASH_COMMANDS[cmd.name];
+    for (const option of spec?.options ?? []) addSlashOption(builder, option);
+    for (const [name, sub] of Object.entries(spec?.subcommands ?? {})) {
+      builder.addSubcommand((subBuilder) => {
+        subBuilder.setName(name).setDescription(sub.description);
+        for (const option of sub.options ?? []) addSlashOption(subBuilder, option);
+        return subBuilder;
+      });
     }
     return builder.toJSON();
   });
@@ -73,18 +111,15 @@ export function buildSlashCommandPayloads() {
       .setName(c.defaultName)
       .setType(c.type === 'user' ? ApplicationCommandType.User : ApplicationCommandType.Message)
       .setContexts(InteractionContextType.Guild);
-    if (MOD_CONTEXT_COMMANDS.has(c.defaultName)) builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
+    if (MOD_CONTEXT_COMMANDS.has(c.defaultName))
+      builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
     return builder.toJSON();
   });
 
   return [...slashDefs, ...ctxDefs];
 }
 
-export async function syncApplicationCommands(
-  token: string,
-  clientId: string,
-  guildId?: string
-): Promise<number> {
+export async function syncApplicationCommands(token: string, clientId: string, guildId?: string): Promise<number> {
   const rest = new REST({ version: '10' }).setToken(token);
   const body = buildSlashCommandPayloads();
   if (guildId) {

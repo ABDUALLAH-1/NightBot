@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  extractModerationFlags,
-  resolveTargetFromMessageOrArg,
-} from '../bot/commands/dispatcher.js';
+import { extractModerationFlags, resolveTargetFromMessageOrArg } from '../bot/commands/dispatcher.js';
 
 describe('Command Dispatcher helpers', () => {
   it('parses standard --silent and iOS em-dash —silent flags cleanly', () => {

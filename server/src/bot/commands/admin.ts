@@ -49,9 +49,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
         await ctx.reply(`Open NightBot Dashboard: ${dashboardUrlForGuild(guild.id)}`);
         return true;
       }
-      const match = PLUGINS_REGISTRY.find(
-        (p) => p.slug.includes(q) || p.defaultName.toLowerCase().includes(q)
-      );
+      const match = PLUGINS_REGISTRY.find((p) => p.slug.includes(q) || p.defaultName.toLowerCase().includes(q));
       await ctx.reply(
         match
           ? `**${match.defaultName} Settings:** ${dashboardUrlForGuild(guild.id, `/${match.slug}`)}`
@@ -99,7 +97,9 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
         return true;
       }
       await target.setNickname(nextNick, `Changed by ${ctx.authorTag}`);
-      await ctx.reply(nextNick ? `Changed <@${target.id}> nickname to **${nextNick}**.` : `Cleared <@${target.id}> nickname.`);
+      await ctx.reply(
+        nextNick ? `Changed <@${target.id}> nickname to **${nextNick}**.` : `Cleared <@${target.id}> nickname.`
+      );
       return true;
     }
 
@@ -121,7 +121,9 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
 
     case 'delrole': {
       const roleId = parseSnowflake(args[0]);
-      const targetRole = roleId ? guild.roles.cache.get(roleId) : guild.roles.cache.find((r) => r.name.toLowerCase() === args.join(' ').toLowerCase());
+      const targetRole = roleId
+        ? guild.roles.cache.get(roleId)
+        : guild.roles.cache.find((r) => r.name.toLowerCase() === args.join(' ').toLowerCase());
       if (!targetRole) {
         await ctx.reply('Role not found.');
         return true;
@@ -156,7 +158,16 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
       const targetMember = await resolveGuildMember(guild, args[idxOffset]);
       const roleArg = args[idxOffset + 1];
       const roleId = parseSnowflake(roleArg);
-      const roleObj = roleId ? guild.roles.cache.get(roleId) : guild.roles.cache.find((r) => r.name.toLowerCase() === args.slice(idxOffset + 1).join(' ').toLowerCase());
+      const roleObj = roleId
+        ? guild.roles.cache.get(roleId)
+        : guild.roles.cache.find(
+            (r) =>
+              r.name.toLowerCase() ===
+              args
+                .slice(idxOffset + 1)
+                .join(' ')
+                .toLowerCase()
+          );
       if (!targetMember || !roleObj) {
         await ctx.reply('Usage: `role [add|remove] <user> <role>`');
         return true;
@@ -197,7 +208,9 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
         .sort((a, b) => b.position - a.position)
         .slice(0, 25)
         .map((r) => `<@&${r.id}> (${r.members.size})`);
-      await ctx.reply({ embed: buildNightEmbed(`Server Roles (${guild.roles.cache.size - 1})`, list.join('\n') || 'None matched.') });
+      await ctx.reply({
+        embed: buildNightEmbed(`Server Roles (${guild.roles.cache.size - 1})`, list.join('\n') || 'None matched.'),
+      });
       return true;
     }
 
@@ -209,7 +222,9 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
         return true;
       }
       const mems = [...role.members.values()].slice(0, 30).map((m) => `<@${m.id}> (${m.user.username})`);
-      await ctx.reply({ embed: buildNightEmbed(`Members in ${role.name} (${role.members.size})`, mems.join('\n') || 'No members.') });
+      await ctx.reply({
+        embed: buildNightEmbed(`Members in ${role.name} (${role.members.size})`, mems.join('\n') || 'No members.'),
+      });
       return true;
     }
 

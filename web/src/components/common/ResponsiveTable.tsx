@@ -19,19 +19,12 @@ export function ResponsiveTable<T extends { id?: string; _id?: string }>({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
-        {emptyText}
-      </div>
+      <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">{emptyText}</div>
     );
   }
 
   return (
-    <div
-      className="nb-table-container"
-      tabIndex={0}
-      role="region"
-      aria-label={caption}
-    >
+    <div className="nb-table-container" tabIndex={0} role="region" aria-label={caption}>
       {/* Desktop horizontal table */}
       <table className="hidden md:table w-full border-collapse text-start text-sm">
         <caption className="sr-only">{caption}</caption>

@@ -51,10 +51,7 @@ export interface AutoReplyEventContext {
   hasFile?: boolean;
 }
 
-export function matchesAutoReplyRule(
-  rule: AutoReplyRuleInput,
-  ctx: AutoReplyEventContext
-): boolean {
+export function matchesAutoReplyRule(rule: AutoReplyRuleInput, ctx: AutoReplyEventContext): boolean {
   if (!rule.enabled || rule.triggers.length === 0) return false;
   const text = ctx.content ?? '';
   const lower = text.toLowerCase();
@@ -79,9 +76,7 @@ export function matchesAutoReplyRule(
       case 'pin':
         return ctx.eventType === 'pin';
       case 'discord_invite':
-        return Boolean(
-          ctx.hasDiscordInvite || /(?:discord\.gg|discord\.com\/invite)\/[a-zA-Z0-9-]+/i.test(text)
-        );
+        return Boolean(ctx.hasDiscordInvite || /(?:discord\.gg|discord\.com\/invite)\/[a-zA-Z0-9-]+/i.test(text));
       case 'spotify_invite':
         return Boolean(ctx.hasSpotifyInvite || lower.includes('open.spotify.com/'));
       case 'poll':
@@ -149,10 +144,10 @@ export async function handleAutoReply(message: Message, cfg: GuildConfigDoc): Pr
 
   const evCtx = extractAutoReplyContextFromMessage(message);
   const memberRoles = message.member ? [...message.member.roles.cache.keys()] : [];
-  const isAdmin = Boolean(message.member?.permissions.has('Administrator') || message.member?.permissions.has('ManageGuild'));
-  const isMod = Boolean(
-    isAdmin || cfg.moderation.moderatorRoles.some((r) => memberRoles.includes(r))
+  const isAdmin = Boolean(
+    message.member?.permissions.has('Administrator') || message.member?.permissions.has('ManageGuild')
   );
+  const isMod = Boolean(isAdmin || cfg.moderation.moderatorRoles.some((r) => memberRoles.includes(r)));
   const parentId = 'parentId' in message.channel ? message.channel.parentId : null;
 
   for (const rule of rules) {

@@ -82,7 +82,12 @@ export function AccountRobloxPage() {
 
           <Card.Content className="space-y-4">
             {!authenticated ? (
-              <Button variant="primary" onPress={() => { window.location.href = '/api/v1/auth/login'; }}>
+              <Button
+                variant="primary"
+                onPress={() => {
+                  window.location.href = '/api/v1/auth/login';
+                }}
+              >
                 {t('nav.login')}
               </Button>
             ) : link ? (
@@ -114,7 +119,9 @@ export function AccountRobloxPage() {
 
                 {pendingCode && (
                   <div className="rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-3">
-                    <p className="text-sm">Copy this code into your Roblox Profile About / Bio section, then click Verify:</p>
+                    <p className="text-sm">
+                      Copy this code into your Roblox Profile About / Bio section, then click Verify:
+                    </p>
                     <code className="block rounded-lg bg-black/50 p-2.5 text-center font-mono text-base font-bold text-accent">
                       {pendingCode}
                     </code>

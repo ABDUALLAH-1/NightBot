@@ -5,6 +5,7 @@ import { UserSessionModel } from '../../db/models/System.js';
 import { type GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { checkDashboardPermission } from '../../services/permissionService.js';
+import { decryptToken } from '../../services/tokenCrypto.js';
 
 export interface AuthenticatedUser {
   sessionId: string;
@@ -35,9 +36,7 @@ declare module 'fastify' {
   }
 }
 
-export async function resolveOptionalAuthUser(
-  req: FastifyRequest
-): Promise<AuthenticatedUser | undefined> {
+export async function resolveOptionalAuthUser(req: FastifyRequest): Promise<AuthenticatedUser | undefined> {
   const cookieToken = req.cookies?.nb_session;
   const authHdr = req.headers.authorization;
   const bearer = authHdr?.startsWith('Bearer ') ? authHdr.slice(7).trim() : undefined;
@@ -59,13 +58,17 @@ export async function resolveOptionalAuthUser(
     return undefined;
   }
 
+  // Unreadable after a SESSION_SECRET change: ask for a new login instead of calling Discord with garbage.
+  const accessToken = decryptToken(session.accessToken, session._id);
+  if (!accessToken) return undefined;
+
   return {
     sessionId: session._id,
     userId: session.userId,
     username: session.username,
     globalName: session.globalName || session.username,
     avatar: session.avatar ?? null,
-    accessToken: session.accessToken,
+    accessToken,
     scopes: session.scopes ?? [],
   };
 }
@@ -83,8 +86,8 @@ export async function resolveGuildActor(guild: Guild, userId: string): Promise<G
   const isOwner = guild.ownerId === userId;
   const isAdminOrManageGuild = Boolean(
     isOwner ||
-      member?.permissions.has(PermissionsBitField.Flags.Administrator) ||
-      member?.permissions.has(PermissionsBitField.Flags.ManageGuild)
+    member?.permissions.has(PermissionsBitField.Flags.Administrator) ||
+    member?.permissions.has(PermissionsBitField.Flags.ManageGuild)
   );
   return {
     guild,
@@ -155,11 +158,7 @@ export async function runGuildRbacCheck(
   req.guildActor = actor;
 }
 
-export function requireGuildRbac(
-  discordClient: Client,
-  pageKey: DashboardPageKey,
-  action: RbacAction
-) {
+export function requireGuildRbac(discordClient: Client, pageKey: DashboardPageKey, action: RbacAction) {
   return async function checkRbacHandler(req: FastifyRequest, reply: FastifyReply) {
     await runGuildRbacCheck(discordClient, req, reply, pageKey, action);
   };

@@ -1,10 +1,10 @@
-@import "@heroui/styles";
+@import '@heroui/styles';
 
 :root,
 .light,
-[data-theme="light"] {
-  --font-sans: "Inter", "Cairo", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+[data-theme='light'] {
+  --font-sans: 'Inter', 'Cairo', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   --background: #f4f7fc;
   --foreground: #0b1220;
   --surface: #ffffff;
@@ -31,7 +31,7 @@
 }
 
 .dark,
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
   /* Matches heroui.com: neutral near-black, grey surfaces, one blue accent. */
   --background: #050506;
@@ -94,8 +94,7 @@ h3 {
   background:
     radial-gradient(60% 70% at 50% 0%, rgb(4 133 247 / 0.7), transparent 70%),
     radial-gradient(45% 60% at 12% 35%, rgb(124 58 237 / 0.6), transparent 70%),
-    radial-gradient(45% 60% at 88% 35%, rgb(37 99 235 / 0.55), transparent 70%),
-    #07070a;
+    radial-gradient(45% 60% at 88% 35%, rgb(37 99 235 / 0.55), transparent 70%), #07070a;
 }
 
 /* Validation after interaction only */

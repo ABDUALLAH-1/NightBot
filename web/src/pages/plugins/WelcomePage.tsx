@@ -43,27 +43,45 @@ export function WelcomePage() {
       ) : (
         <div className="space-y-6 pb-20">
           <Card className="nb-glow-card">
-            <Card.Header><Card.Title>Autoroles &amp; Screening</Card.Title></Card.Header>
+            <Card.Header>
+              <Card.Title>Autoroles &amp; Screening</Card.Title>
+            </Card.Header>
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>Regular Member Autoroles</Label>
-                <MultiRolePicker values={data.regularAutoroles} onChange={(regularAutoroles) => setData({ ...data, regularAutoroles })} />
+                <MultiRolePicker
+                  values={data.regularAutoroles}
+                  onChange={(regularAutoroles) => setData({ ...data, regularAutoroles })}
+                />
               </div>
               <div>
                 <Label>Bot Autoroles</Label>
-                <MultiRolePicker values={data.botAutoroles} onChange={(botAutoroles) => setData({ ...data, botAutoroles })} />
+                <MultiRolePicker
+                  values={data.botAutoroles}
+                  onChange={(botAutoroles) => setData({ ...data, botAutoroles })}
+                />
               </div>
               <Switch
                 isSelected={data.ignoreBotsForRegularAutoroles}
                 onChange={(ignoreBotsForRegularAutoroles) => setData({ ...data, ignoreBotsForRegularAutoroles })}
               >
-                <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Ignore Bots for Regular Autoroles</Switch.Content>
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                  Ignore Bots for Regular Autoroles
+                </Switch.Content>
               </Switch>
               <Switch
                 isSelected={data.waitForMembershipScreening}
                 onChange={(waitForMembershipScreening) => setData({ ...data, waitForMembershipScreening })}
               >
-                <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Wait Until Member Completes Screening</Switch.Content>
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                  Wait Until Member Completes Screening
+                </Switch.Content>
               </Switch>
             </Card.Content>
           </Card>
@@ -101,7 +119,12 @@ export function WelcomePage() {
                       setData({ ...data, messages: copy });
                     }}
                   >
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Send in DM</Switch.Content>
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Send in DM
+                    </Switch.Content>
                   </Switch>
 
                   {item.type === 'join' && (
@@ -113,7 +136,12 @@ export function WelcomePage() {
                         setData({ ...data, messages: copy });
                       }}
                     >
-                      <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Skip on Rejoin</Switch.Content>
+                      <Switch.Content>
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                        Skip on Rejoin
+                      </Switch.Content>
                     </Switch>
                   )}
                 </div>

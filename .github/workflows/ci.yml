@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', 'claude/**']
   pull_request:
 
 permissions:
@@ -18,7 +18,27 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run --workspace=@nightbot/shared build
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  release:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run package -- "build-$GITHUB_RUN_NUMBER"
+      - run: gh release create "build-$GITHUB_RUN_NUMBER" release/nightbot-release.tar.gz --target "$GITHUB_SHA" --title "Build $GITHUB_RUN_NUMBER" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -131,9 +131,7 @@ async function buildContainerBlock(
       container.addSeparatorComponents(
         new SeparatorBuilder()
           .setDivider(item.divider)
-          .setSpacing(
-            item.spacing === 'large' ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small
-          )
+          .setSpacing(item.spacing === 'large' ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small)
       );
     } else if (item.type === 'media_gallery') {
       const gallery = new MediaGalleryBuilder();
@@ -168,9 +166,7 @@ export async function renderMessagePayload(
   ctx: VariableContext
 ): Promise<MessageCreateOptions> {
   const allowedMentions =
-    payload.allowMentions === false
-      ? { parse: [] as Array<'everyone' | 'roles' | 'users'> }
-      : undefined;
+    payload.allowMentions === false ? { parse: [] as Array<'everyone' | 'roles' | 'users'> } : undefined;
 
   if (payload.mode === 'components_v2') {
     const topComponents: Array<Record<string, unknown>> = [];
@@ -200,9 +196,7 @@ export async function renderMessagePayload(
         topComponents.push(
           new SeparatorBuilder()
             .setDivider(block.divider)
-            .setSpacing(
-              block.spacing === 'large' ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small
-            )
+            .setSpacing(block.spacing === 'large' ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small)
             .toJSON() as unknown as Record<string, unknown>
         );
       } else if (block.type === 'media_gallery') {

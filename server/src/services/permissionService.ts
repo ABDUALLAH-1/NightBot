@@ -18,10 +18,7 @@ export interface CommandPermissionInput {
   channelId: string;
   parentChannelId: string | null;
   coreSettings: Pick<GuildCoreSettings, 'ignoredChannels' | 'ignoredRoles' | 'restrictToMods' | 'restrictSayToMods'>;
-  commandPerms: Pick<
-    CommandOverrideConfig,
-    'requiredRoles' | 'ignoredRoles' | 'requiredChannels' | 'ignoredChannels'
-  >;
+  commandPerms: Pick<CommandOverrideConfig, 'requiredRoles' | 'ignoredRoles' | 'requiredChannels' | 'ignoredChannels'>;
 }
 
 export type CommandPermissionDenyReason =
@@ -37,11 +34,7 @@ export interface CommandPermissionResult {
   reason?: CommandPermissionDenyReason;
 }
 
-function matchesAnyChannel(
-  channelId: string,
-  parentChannelId: string | null,
-  list: string[]
-): boolean {
+function matchesAnyChannel(channelId: string, parentChannelId: string | null, list: string[]): boolean {
   if (list.length === 0) return false;
   if (list.includes(channelId)) return true;
   return Boolean(parentChannelId && list.includes(parentChannelId));
@@ -77,12 +70,7 @@ export function checkCommandPermission(input: CommandPermissionInput): CommandPe
     ) {
       return { allowed: false, reason: 'IGNORED_CHANNEL' };
     }
-    if (
-      hasAnyRole(input.memberRoleIds, [
-        ...input.coreSettings.ignoredRoles,
-        ...input.commandPerms.ignoredRoles,
-      ])
-    ) {
+    if (hasAnyRole(input.memberRoleIds, [...input.coreSettings.ignoredRoles, ...input.commandPerms.ignoredRoles])) {
       return { allowed: false, reason: 'IGNORED_ROLE' };
     }
     if (

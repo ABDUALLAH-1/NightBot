@@ -154,16 +154,34 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
       language: 'en',
       theme: 'dark',
     } as never);
-    const formSpy = vi.spyOn(FormModel.collection, 'findOneAndUpdate').mockResolvedValue({ _id: docId, guildId, name: 'Staff' } as never);
-    const ccSpy = vi.spyOn(CustomCommandModel.collection, 'findOneAndUpdate').mockResolvedValue({ _id: docId, guildId, name: 'hi' } as never);
-    const arSpy = vi.spyOn(AutoReplyModel.collection, 'findOneAndUpdate').mockResolvedValue({ _id: docId, guildId, name: 'ar' } as never);
-    const rrSpy = vi.spyOn(ReactionRolePanelModel.collection, 'findOneAndUpdate').mockResolvedValue({ _id: docId, guildId, name: 'rr' } as never);
-    const msgSpy = vi.spyOn(SavedMessageModel.collection, 'findOneAndUpdate').mockResolvedValue({ _id: docId, guildId, name: 'msg' } as never);
-    const remSpy = vi.spyOn(RecurringReminderModel.collection, 'findOneAndUpdate').mockResolvedValue({ _id: docId, guildId, name: 'rem' } as never);
+    const formSpy = vi
+      .spyOn(FormModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ _id: docId, guildId, name: 'Staff' } as never);
+    const ccSpy = vi
+      .spyOn(CustomCommandModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ _id: docId, guildId, name: 'hi' } as never);
+    const arSpy = vi
+      .spyOn(AutoReplyModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ _id: docId, guildId, name: 'ar' } as never);
+    const rrSpy = vi
+      .spyOn(ReactionRolePanelModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ _id: docId, guildId, name: 'rr' } as never);
+    const msgSpy = vi
+      .spyOn(SavedMessageModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ _id: docId, guildId, name: 'msg' } as never);
+    const remSpy = vi
+      .spyOn(RecurringReminderModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ _id: docId, guildId, name: 'rem' } as never);
     vi.spyOn(SuggestionColumnModel, 'exists').mockResolvedValue({ _id: docId } as never);
-    const sugSpy = vi.spyOn(SuggestionModel.collection, 'findOneAndUpdate').mockResolvedValue({ _id: docId, guildId, status: 'Planned' } as never);
-    const rxExSpy = vi.spyOn(RobloxExclusionModel.collection, 'findOneAndUpdate').mockResolvedValue({ _id: docId, guildId, robloxUserId: 123 } as never);
-    const rxLinkSpy = vi.spyOn(RobloxLinkModel.collection, 'findOneAndUpdate').mockResolvedValue({ discordUserId: userId, robloxUserId: 123 } as never);
+    const sugSpy = vi
+      .spyOn(SuggestionModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ _id: docId, guildId, status: 'Planned' } as never);
+    const rxExSpy = vi
+      .spyOn(RobloxExclusionModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ _id: docId, guildId, robloxUserId: 123 } as never);
+    const rxLinkSpy = vi
+      .spyOn(RobloxLinkModel.collection, 'findOneAndUpdate')
+      .mockResolvedValue({ discordUserId: userId, robloxUserId: 123 } as never);
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
@@ -175,7 +193,12 @@ describe('Mongoose findOneAndUpdate returnDocument migration', () => {
       }
       if (url.includes('users.roblox.com/v1/users/123')) {
         return new Response(
-          JSON.stringify({ id: 123, name: 'Builderman', description: 'nightbot-verify-stub', created: '2020-01-01T00:00:00Z' }),
+          JSON.stringify({
+            id: 123,
+            name: 'Builderman',
+            description: 'nightbot-verify-stub',
+            created: '2020-01-01T00:00:00Z',
+          }),
           { status: 200 }
         );
       }

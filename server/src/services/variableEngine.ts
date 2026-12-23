@@ -267,11 +267,7 @@ function parseArgsList(rawArgsString: string | undefined, splitWithPipe: boolean
 }
 
 /** Replace balanced `{...}` expressions inside `text` from innermost to outermost. */
-function replaceInnermostBraces(
-  input: string,
-  replacer: (inner: string) => string | undefined,
-  maxPasses = 8
-): string {
+function replaceInnermostBraces(input: string, replacer: (inner: string) => string | undefined, maxPasses = 8): string {
   let current = input;
   for (let pass = 0; pass < maxPasses; pass++) {
     let changed = false;
@@ -289,7 +285,12 @@ function replaceInnermostBraces(
   return current;
 }
 
-function lookupSimpleVariable(inner: string, ctx: VariableContext, args: string[], splitWithPipe: boolean): string | undefined {
+function lookupSimpleVariable(
+  inner: string,
+  ctx: VariableContext,
+  args: string[],
+  splitWithPipe: boolean
+): string | undefined {
   const parts = inner.split('.');
   const root = parts[0];
 
@@ -409,18 +410,14 @@ function lookupSimpleVariable(inner: string, ctx: VariableContext, args: string[
       const templatePart = sepIdx >= 0 ? rest.slice(0, sepIdx) : rest;
       const joiner = sepIdx >= 0 ? rest.slice(sepIdx + 1) : ', ';
       return events
-        .map((evt) =>
-          templatePart.replace(/\[([^\]]+)\]/g, (_m, field: string) => lookupEventField(evt, field) ?? '')
-        )
+        .map((evt) => templatePart.replace(/\[([^\]]+)\]/g, (_m, field: string) => lookupEventField(evt, field) ?? ''))
         .join(joiner);
     }
     if (parts.length >= 3) {
       const selector = parts[1];
       const fieldPath = parts.slice(2).join('.');
-      const evt = events.find(
-        (e) => e.id === selector || e.name.toLowerCase() === selector.toLowerCase()
-      );
-      return evt ? lookupEventField(evt, fieldPath) ?? '' : '';
+      const evt = events.find((e) => e.id === selector || e.name.toLowerCase() === selector.toLowerCase());
+      return evt ? (lookupEventField(evt, fieldPath) ?? '') : '';
     }
   }
 
@@ -509,11 +506,7 @@ function lookupSimpleVariable(inner: string, ctx: VariableContext, args: string[
 }
 
 /** Extract top-level `{prefix...}` blocks respecting nested braces (e.g. `{c!{pick{1}}}`). */
-function extractBalancedDirective(
-  source: string,
-  prefix: string,
-  onMatch: (body: string) => void
-): string {
+function extractBalancedDirective(source: string, prefix: string, onMatch: (body: string) => void): string {
   let result = '';
   let i = 0;
   while (i < source.length) {
@@ -539,10 +532,7 @@ function extractBalancedDirective(
 }
 
 /** Extract `{pick<N>:...}` declarations respecting balanced inner braces (e.g. `{pick1:kick {2+}}`). */
-function extractNumberedPickPools(
-  source: string,
-  onPoolEntry: (key: string, body: string) => void
-): string {
+function extractNumberedPickPools(source: string, onPoolEntry: (key: string, body: string) => void): string {
   let result = '';
   let i = 0;
   while (i < source.length) {
@@ -569,10 +559,7 @@ function extractNumberedPickPools(
   return result;
 }
 
-export async function resolveVariables(
-  template: string,
-  ctx: VariableContext
-): Promise<VariableResolutionResult> {
+export async function resolveVariables(template: string, ctx: VariableContext): Promise<VariableResolutionResult> {
   const usedVariables = new Set<string>();
   const reactEmojis: string[] = [];
   const rawNestedCommands: string[] = [];
@@ -643,9 +630,7 @@ export async function resolveVariables(
     .join('\n')
     .trim();
 
-  const nestedCommands = rawNestedCommands
-    .map((cmd) => resolveExpr(cmd).trim())
-    .filter((cmd) => cmd.length > 0);
+  const nestedCommands = rawNestedCommands.map((cmd) => resolveExpr(cmd).trim()).filter((cmd) => cmd.length > 0);
 
   return {
     text: resolvedText,

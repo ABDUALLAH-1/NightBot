@@ -16,11 +16,11 @@
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
     "@nightbot/shared": "*",
-    "i18next": "^24.2.3",
+    "i18next": "^27.2.16",
     "lucide-react": "^0.487.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-i18next": "^15.4.1",
+    "react-i18next": "^18.0.4",
     "react-router-dom": "^7.4.0",
     "recharts": "^2.15.2"
   },

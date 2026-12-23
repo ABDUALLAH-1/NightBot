@@ -274,9 +274,33 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
           logTooNew: true,
           logExcluded: true,
           excludedAction: 'alert',
-          verifiedMessage: { mode: 'embed', allowMentions: false, embed: { title: 'Roblox Verified', description: '{user} verified as **{roblox.username}** (`{roblox.id}`).', color: '#17C964' } },
-          tooNewMessage: { mode: 'embed', allowMentions: false, embed: { title: 'Verification Blocked (Account Too New)', description: '{user} attempted to verify with {roblox.username} ({roblox.daysOld}d old).', color: '#F5A524' } },
-          excludedMessage: { mode: 'embed', allowMentions: false, embed: { title: 'Excluded Roblox User Alert', description: '{user} attempted to verify as excluded user {roblox.username} (`{roblox.id}`).', color: '#F31260' } },
+          verifiedMessage: {
+            mode: 'embed',
+            allowMentions: false,
+            embed: {
+              title: 'Roblox Verified',
+              description: '{user} verified as **{roblox.username}** (`{roblox.id}`).',
+              color: '#17C964',
+            },
+          },
+          tooNewMessage: {
+            mode: 'embed',
+            allowMentions: false,
+            embed: {
+              title: 'Verification Blocked (Account Too New)',
+              description: '{user} attempted to verify with {roblox.username} ({roblox.daysOld}d old).',
+              color: '#F5A524',
+            },
+          },
+          excludedMessage: {
+            mode: 'embed',
+            allowMentions: false,
+            embed: {
+              title: 'Excluded Roblox User Alert',
+              description: '{user} attempted to verify as excluded user {roblox.username} (`{roblox.id}`).',
+              color: '#F31260',
+            },
+          },
         },
         binds: [],
       }),

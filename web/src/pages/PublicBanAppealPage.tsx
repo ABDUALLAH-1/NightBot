@@ -63,17 +63,13 @@ export function PublicBanAppealPage() {
         ) : submitted ? (
           <Card className="nb-glow-card p-6 text-center space-y-2">
             <Card.Title className="text-xl text-emerald-400">Ban Appeal Submitted</Card.Title>
-            <p className="text-sm text-muted">
-              Staff in {data.guild.name} will review your appeal shortly.
-            </p>
+            <p className="text-sm text-muted">Staff in {data.guild.name} will review your appeal shortly.</p>
           </Card>
         ) : (
           <Card className="nb-glow-card">
             <Card.Header className="border-b border-separator pb-4">
               <div className="text-xs font-semibold uppercase text-accent">{data.guild.name}</div>
-              <Card.Title className="text-2xl">
-                {data.config.appearance.title || t('appeals.portalTitle')}
-              </Card.Title>
+              <Card.Title className="text-2xl">{data.config.appearance.title || t('appeals.portalTitle')}</Card.Title>
               <Card.Description>
                 {data.config.appearance.description || 'Explain the situation honestly for moderator review.'}
               </Card.Description>
@@ -82,7 +78,9 @@ export function PublicBanAppealPage() {
             <Card.Content className="pt-5 space-y-4">
               {!data.viewer ? (
                 <div className="text-center space-y-3 py-6">
-                  <p className="text-sm text-muted">Authenticate with Discord so NightBot can verify your ban status.</p>
+                  <p className="text-sm text-muted">
+                    Authenticate with Discord so NightBot can verify your ban status.
+                  </p>
                   <Button
                     variant="primary"
                     onPress={() => {
@@ -115,7 +113,12 @@ export function PublicBanAppealPage() {
                   ))}
 
                   <Switch isSelected={dmOnReview} onChange={setDmOnReview}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Notify me by DM when reviewed</Switch.Content>
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Notify me by DM when reviewed
+                    </Switch.Content>
                   </Switch>
 
                   <Button type="submit" variant="primary" fullWidth>

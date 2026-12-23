@@ -56,7 +56,10 @@ export function LoggingPage() {
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>Default Log Channel</Label>
-                <SingleChannelPicker value={data.defaultChannelId} onChange={(defaultChannelId) => setData({ ...data, defaultChannelId })} />
+                <SingleChannelPicker
+                  value={data.defaultChannelId}
+                  onChange={(defaultChannelId) => setData({ ...data, defaultChannelId })}
+                />
               </div>
               <div>
                 <Label>Format Mode</Label>
@@ -71,11 +74,17 @@ export function LoggingPage() {
               </div>
               <div>
                 <Label>Ignored Channels</Label>
-                <MultiChannelPicker values={data.ignoredChannels} onChange={(ignoredChannels) => setData({ ...data, ignoredChannels })} />
+                <MultiChannelPicker
+                  values={data.ignoredChannels}
+                  onChange={(ignoredChannels) => setData({ ...data, ignoredChannels })}
+                />
               </div>
               <div>
                 <Label>Ignored Roles</Label>
-                <MultiRolePicker values={data.ignoredRoles} onChange={(ignoredRoles) => setData({ ...data, ignoredRoles })} />
+                <MultiRolePicker
+                  values={data.ignoredRoles}
+                  onChange={(ignoredRoles) => setData({ ...data, ignoredRoles })}
+                />
               </div>
               <div>
                 <Label>PluralKit Proxy Cleanup Delay (ms)</Label>
@@ -88,8 +97,16 @@ export function LoggingPage() {
                 />
               </div>
               <div className="flex items-end pb-1">
-                <Switch isSelected={data.separateEvents} onChange={(separateEvents) => setData({ ...data, separateEvents })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Route Events to Separate Channels</Switch.Content>
+                <Switch
+                  isSelected={data.separateEvents}
+                  onChange={(separateEvents) => setData({ ...data, separateEvents })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Route Events to Separate Channels
+                  </Switch.Content>
                 </Switch>
               </div>
             </Card.Content>
@@ -116,7 +133,10 @@ export function LoggingPage() {
             </Card.Header>
             <Card.Content className="space-y-3">
               {data.privateChannelLogs.map((rule, idx) => (
-                <div key={rule.id} className="grid gap-3 sm:grid-cols-3 rounded-xl border border-border bg-surface-secondary/40 p-3 items-start">
+                <div
+                  key={rule.id}
+                  className="grid gap-3 sm:grid-cols-3 rounded-xl border border-border bg-surface-secondary/40 p-3 items-start"
+                >
                   <div>
                     <Label>Private Source Channels</Label>
                     <MultiChannelPicker
@@ -167,8 +187,16 @@ export function LoggingPage() {
                   <Card.Content className="space-y-3 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-sm">{ev.label}</span>
-                      <Switch aria-label={ev.label} isSelected={Boolean(cfg.enabled)} onChange={(v) => toggleEvent(ev.key, v)}>
-                        <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
+                      <Switch
+                        aria-label={ev.label}
+                        isSelected={Boolean(cfg.enabled)}
+                        onChange={(v) => toggleEvent(ev.key, v)}
+                      >
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
                       </Switch>
                     </div>
                     {data.separateEvents && cfg.enabled && (

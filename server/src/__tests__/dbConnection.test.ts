@@ -1,9 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import {
-  resolveNightbotDbOptions,
-  ensureNightbotDbName,
-  applyDnsFallbackIfNeeded,
-} from '../db/connection.js';
+import { resolveNightbotDbOptions, ensureNightbotDbName, applyDnsFallbackIfNeeded } from '../db/connection.js';
 
 describe('MongoDB isolated connection', () => {
   beforeEach(() => {
@@ -45,9 +41,9 @@ describe('MongoDB isolated connection', () => {
     const retryConnect = vi.fn();
     const err = new Error('Authentication failed');
 
-    await expect(
-      applyDnsFallbackIfNeeded(err, ['1.1.1.1'], { setServers, retryConnect })
-    ).rejects.toThrow('Authentication failed');
+    await expect(applyDnsFallbackIfNeeded(err, ['1.1.1.1'], { setServers, retryConnect })).rejects.toThrow(
+      'Authentication failed'
+    );
 
     expect(setServers).not.toHaveBeenCalled();
     expect(retryConnect).not.toHaveBeenCalled();

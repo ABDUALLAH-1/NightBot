@@ -34,8 +34,7 @@ export async function handleCustomCommand(
 
   const memberRoles = message.member ? [...message.member.roles.cache.keys()] : [];
   const isAdmin = Boolean(
-    message.member?.permissions.has('Administrator') ||
-      message.member?.permissions.has('ManageGuild')
+    message.member?.permissions.has('Administrator') || message.member?.permissions.has('ManageGuild')
   );
   const isMod = Boolean(isAdmin || cfg.moderation.moderatorRoles.some((r) => memberRoles.includes(r)));
   const parentId = 'parentId' in message.channel ? message.channel.parentId : null;
@@ -68,15 +67,12 @@ export async function handleCustomCommand(
   const cd = (cmd.cooldown ?? {}) as { seconds?: number; type?: 'user' | 'server'; message?: string };
   if (cd.seconds && cd.seconds > 0) {
     const scopeKey =
-      cd.type === 'server'
-        ? `${message.guild.id}:${cmd.name}`
-        : `${message.guild.id}:${cmd.name}:${message.author.id}`;
+      cd.type === 'server' ? `${message.guild.id}:${cmd.name}` : `${message.guild.id}:${cmd.name}:${message.author.id}`;
     const nextReadyAt = cooldownBuckets.get(scopeKey) ?? 0;
     const now = Date.now();
     if (nextReadyAt > now) {
       const remSec = Math.ceil((nextReadyAt - now) / 1000);
-      const cdMsg =
-        cd.message || `Please wait ${remSec}s before using \`${cmd.name}\` again.`;
+      const cdMsg = cd.message || `Please wait ${remSec}s before using \`${cmd.name}\` again.`;
       const resolved = await resolveVariables(cdMsg, {
         scope: 'custom_command',
         cooldown: { remainingSeconds: remSec, remainingText: `${remSec}s` },

@@ -72,19 +72,31 @@ export function RobloxPage() {
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>Verified Role</Label>
-                <SingleRolePicker value={data.verifiedRoleId} onChange={(verifiedRoleId) => setData({ ...data, verifiedRoleId })} />
+                <SingleRolePicker
+                  value={data.verifiedRoleId}
+                  onChange={(verifiedRoleId) => setData({ ...data, verifiedRoleId })}
+                />
               </div>
               <div>
                 <Label>Unverified Role</Label>
-                <SingleRolePicker value={data.unverifiedRoleId} onChange={(unverifiedRoleId) => setData({ ...data, unverifiedRoleId })} />
+                <SingleRolePicker
+                  value={data.unverifiedRoleId}
+                  onChange={(unverifiedRoleId) => setData({ ...data, unverifiedRoleId })}
+                />
               </div>
               <div>
                 <Label>Verification Prompt Channel</Label>
-                <SingleChannelPicker value={data.verificationChannelId} onChange={(verificationChannelId) => setData({ ...data, verificationChannelId })} />
+                <SingleChannelPicker
+                  value={data.verificationChannelId}
+                  onChange={(verificationChannelId) => setData({ ...data, verificationChannelId })}
+                />
               </div>
               <div>
                 <Label>Verification Log Channel</Label>
-                <SingleChannelPicker value={data.verificationLogChannelId} onChange={(verificationLogChannelId) => setData({ ...data, verificationLogChannelId })} />
+                <SingleChannelPicker
+                  value={data.verificationLogChannelId}
+                  onChange={(verificationLogChannelId) => setData({ ...data, verificationLogChannelId })}
+                />
               </div>
               <div>
                 <Label>Minimum Roblox Account Age (Days)</Label>
@@ -96,11 +108,24 @@ export function RobloxPage() {
                 />
               </div>
               <div className="space-y-2 pt-3">
-                <Switch isSelected={data.dontChangeNicknames} onChange={(dontChangeNicknames) => setData({ ...data, dontChangeNicknames })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Do Not Override Member Nicknames</Switch.Content>
+                <Switch
+                  isSelected={data.dontChangeNicknames}
+                  onChange={(dontChangeNicknames) => setData({ ...data, dontChangeNicknames })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Do Not Override Member Nicknames
+                  </Switch.Content>
                 </Switch>
                 <Switch isSelected={data.keepInSync} onChange={(keepInSync) => setData({ ...data, keepInSync })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Auto-Sync Roles on Re-verify / Update</Switch.Content>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Auto-Sync Roles on Re-verify / Update
+                  </Switch.Content>
                 </Switch>
               </div>
             </Card.Content>
@@ -115,7 +140,10 @@ export function RobloxPage() {
             </Card.Header>
             <Card.Content className="space-y-3">
               {data.binds.map((b, idx) => (
-                <div key={b.id} className="grid gap-3 sm:grid-cols-4 rounded-xl border border-border bg-surface-secondary/40 p-3 items-end">
+                <div
+                  key={b.id}
+                  className="grid gap-3 sm:grid-cols-4 rounded-xl border border-border bg-surface-secondary/40 p-3 items-end"
+                >
                   <div>
                     <Label>Bind Type</Label>
                     <select
@@ -161,7 +189,10 @@ export function RobloxPage() {
                         placeholder="200,255"
                         value={(b.ranks ?? []).join(',')}
                         onChange={(e) => {
-                          const ranks = e.target.value.split(',').map((s) => Number(s.trim())).filter(Boolean);
+                          const ranks = e.target.value
+                            .split(',')
+                            .map((s) => Number(s.trim()))
+                            .filter(Boolean);
                           const copy = [...data.binds];
                           copy[idx] = { ...b, ranks };
                           setData({ ...data, binds: copy });
@@ -183,16 +214,35 @@ export function RobloxPage() {
           </Card>
 
           <Card className="nb-glow-card">
-            <Card.Header><Card.Title>Excluded Roblox Accounts ({exclusions.length})</Card.Title></Card.Header>
+            <Card.Header>
+              <Card.Title>Excluded Roblox Accounts ({exclusions.length})</Card.Title>
+            </Card.Header>
             <Card.Content className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                <Input className="flex-1" placeholder="Roblox Username" value={newRbxUser} onChange={(e) => setNewRbxUser(e.target.value)} />
-                <Input className="w-40" placeholder="Roblox User ID" value={newRbxId} onChange={(e) => setNewRbxId(e.target.value)} />
-                <Button size="sm" variant="secondary" onPress={() => void addExclusion()}>Exclude User</Button>
+                <Input
+                  className="flex-1"
+                  placeholder="Roblox Username"
+                  value={newRbxUser}
+                  onChange={(e) => setNewRbxUser(e.target.value)}
+                />
+                <Input
+                  className="w-40"
+                  placeholder="Roblox User ID"
+                  value={newRbxId}
+                  onChange={(e) => setNewRbxId(e.target.value)}
+                />
+                <Button size="sm" variant="secondary" onPress={() => void addExclusion()}>
+                  Exclude User
+                </Button>
               </div>
               {exclusions.map((ex) => (
-                <div key={ex._id} className="flex items-center justify-between rounded-xl border border-border bg-surface-secondary/40 px-3 py-2 text-sm">
-                  <span><strong>{ex.robloxUsername}</strong> (<code>{ex.robloxUserId}</code>)</span>
+                <div
+                  key={ex._id}
+                  className="flex items-center justify-between rounded-xl border border-border bg-surface-secondary/40 px-3 py-2 text-sm"
+                >
+                  <span>
+                    <strong>{ex.robloxUsername}</strong> (<code>{ex.robloxUserId}</code>)
+                  </span>
                   <Button
                     size="sm"
                     variant="ghost"

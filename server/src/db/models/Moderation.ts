@@ -1,16 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 import { DISCORD_LIMITS } from '@nightbot/shared';
 
-export type ModActionType =
-  | 'warn'
-  | 'mute'
-  | 'unmute'
-  | 'kick'
-  | 'softban'
-  | 'ban'
-  | 'unban'
-  | 'lock'
-  | 'unlock';
+export type ModActionType = 'warn' | 'mute' | 'unmute' | 'kick' | 'softban' | 'ban' | 'unban' | 'lock' | 'unlock';
 
 export interface ModCaseDoc {
   guildId: string;
@@ -57,8 +48,7 @@ const modCaseSchema = new Schema<ModCaseDoc>(
 );
 modCaseSchema.index({ guildId: 1, caseNumber: 1 }, { unique: true });
 modCaseSchema.index({ guildId: 1, targetId: 1, createdAt: -1 });
-export const ModCaseModel =
-  mongoose.models.ModCase || mongoose.model<ModCaseDoc>('ModCase', modCaseSchema);
+export const ModCaseModel = mongoose.models.ModCase || mongoose.model<ModCaseDoc>('ModCase', modCaseSchema);
 
 export interface MemberNoteDoc {
   guildId: string;

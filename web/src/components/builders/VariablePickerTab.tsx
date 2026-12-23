@@ -45,7 +45,11 @@ export function VariablePickerTab({ onInsert }: { onInsert?: (token: string) => 
 
   return (
     <div className="space-y-3">
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter variables (e.g. user, form, events)..." />
+      <Input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Filter variables (e.g. user, form, events)..."
+      />
       <div className="grid gap-2 max-h-80 overflow-y-auto sm:grid-cols-2">
         {filtered.map((item) => (
           <button

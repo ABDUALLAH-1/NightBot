@@ -20,10 +20,7 @@ export function computeStarboardWeight(params: {
   return reg.size + sup.size * weight;
 }
 
-export function shouldBlockStarboardAttachments(
-  isSourceChannelNsfw: boolean,
-  isTargetChannelNsfw: boolean
-): boolean {
+export function shouldBlockStarboardAttachments(isSourceChannelNsfw: boolean, isTargetChannelNsfw: boolean): boolean {
   return isSourceChannelNsfw && !isTargetChannelNsfw;
 }
 
@@ -83,15 +80,13 @@ export async function handleStarboardReaction(
   const embedColor =
     sb.colorChoice === 'user_role' && authorMember?.displayHexColor && authorMember.displayHexColor !== '#000000'
       ? authorMember.displayHexColor
-      : sb.colorChoice === 'bot_role' && msg.guild.members.me?.displayHexColor && msg.guild.members.me.displayHexColor !== '#000000'
+      : sb.colorChoice === 'bot_role' &&
+          msg.guild.members.me?.displayHexColor &&
+          msg.guild.members.me.displayHexColor !== '#000000'
         ? msg.guild.members.me.displayHexColor
         : sb.embedColor || '#f5a524';
 
-  const embed = buildNightEmbed(
-    '',
-    `${msg.content || ''}\n\n[Jump to Message](${msg.url})`.trim(),
-    embedColor
-  )
+  const embed = buildNightEmbed('', `${msg.content || ''}\n\n[Jump to Message](${msg.url})`.trim(), embedColor)
     .setTitle(null)
     .setAuthor({ name: authorName, iconURL: msg.author.displayAvatarURL() });
 

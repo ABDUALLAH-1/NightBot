@@ -21,8 +21,7 @@ export function evaluateReportThreshold(params: {
     ? params.distinctReporterCount >= Math.max(1, params.queueThreshold)
     : params.distinctReporterCount >= 1;
   const shouldAutoDelete =
-    params.autoDeleteEnabled &&
-    params.distinctReporterCount >= Math.max(1, params.autoDeleteThreshold);
+    params.autoDeleteEnabled && params.distinctReporterCount >= Math.max(1, params.autoDeleteThreshold);
   return { shouldQueue, shouldAutoDelete };
 }
 
@@ -38,9 +37,14 @@ export async function handleReportSubmission(ctx: UnifiedCommandContext): Promis
     return;
   }
 
-  const sub = args[0]?.toLowerCase() === 'message' || args[0]?.toLowerCase() === 'user' ? args[0].toLowerCase() : 'user';
+  const sub =
+    args[0]?.toLowerCase() === 'message' || args[0]?.toLowerCase() === 'user' ? args[0].toLowerCase() : 'user';
   const targetArg = sub === 'message' || sub === 'user' ? args[1] : args[0];
-  const reason = args.slice(sub === 'message' || sub === 'user' ? 2 : 1).join(' ').trim() || 'No reason provided';
+  const reason =
+    args
+      .slice(sub === 'message' || sub === 'user' ? 2 : 1)
+      .join(' ')
+      .trim() || 'No reason provided';
 
   const msgUrlMatch = /channels\/\d+\/(\d+)\/(\d+)/.exec(targetArg ?? '');
   const targetType: 'message' | 'user' = sub === 'message' || msgUrlMatch ? 'message' : 'user';
@@ -119,7 +123,9 @@ export async function handleReportSubmission(ctx: UnifiedCommandContext): Promis
         if (existingMsg) await existingMsg.edit({ embeds: [embed], components: [row] }).catch(() => null);
       } else {
         const notify = repCfg.notifyRoles.map((r) => `<@&${r}>`).join(' ');
-        const sent = await (queueCh as TextChannel).send({ content: notify || undefined, embeds: [embed], components: [row] }).catch(() => null);
+        const sent = await (queueCh as TextChannel)
+          .send({ content: notify || undefined, embeds: [embed], components: [row] })
+          .catch(() => null);
         if (sent) reportDoc.queueMessageId = sent.id;
       }
     }
@@ -147,13 +153,17 @@ export async function handleReportInteraction(interaction: ButtonInteraction): P
       if (!r.userId || r.anonymous) continue;
       const u = await interaction.client.users.fetch(r.userId).catch(() => null);
       if (u) {
-        await u.send(`Your report in **${interaction.guild.name}** has been marked **${doc.status}** by staff.`).catch(() => null);
+        await u
+          .send(`Your report in **${interaction.guild.name}** has been marked **${doc.status}** by staff.`)
+          .catch(() => null);
       }
     }
   }
 
-  await interaction.update({
-    components: [],
-    content: `Report **${doc.status.toUpperCase()}** by <@${interaction.user.id}>.`,
-  }).catch(() => null);
+  await interaction
+    .update({
+      components: [],
+      content: `Report **${doc.status.toUpperCase()}** by <@${interaction.user.id}>.`,
+    })
+    .catch(() => null);
 }

@@ -14,12 +14,32 @@ const FILTER_META: Array<{ key: AutomodFilterKey; label: string; desc: string }>
   { key: 'antiSpam', label: 'Anti Spam', desc: 'Limits rapid consecutive messages per member.' },
   { key: 'multiUserSpam', label: 'Multi-User Spam', desc: 'Detects coordinated identical messages across users.' },
   { key: 'scamPatterns', label: 'Scam Patterns', desc: 'Blocks phishing links, lookalike domains & nitro scams.' },
-  { key: 'badWords', label: 'Bad Words (Anti-Bypass)', desc: 'Matches banned phrases inside text & polls with zero-width/leet normalization.' },
-  { key: 'inviteLinks', label: 'Discord Invite Links', desc: 'Blocks Discord invite links including backslash/space bypasses.' },
-  { key: 'links', label: 'External Links Filter', desc: 'Allowlist or blocklist domains with automatic subdomain support.' },
+  {
+    key: 'badWords',
+    label: 'Bad Words (Anti-Bypass)',
+    desc: 'Matches banned phrases inside text & polls with zero-width/leet normalization.',
+  },
+  {
+    key: 'inviteLinks',
+    label: 'Discord Invite Links',
+    desc: 'Blocks Discord invite links including backslash/space bypasses.',
+  },
+  {
+    key: 'links',
+    label: 'External Links Filter',
+    desc: 'Allowlist or blocklist domains with automatic subdomain support.',
+  },
   { key: 'massMentions', label: 'Mass Mentions', desc: 'Caps total user and role pings per message.' },
-  { key: 'antiMention', label: 'Protected Member/Role Mentions', desc: 'Stops members from pinging VIP users or roles.' },
-  { key: 'ghostMentions', label: 'Ghost Mentions', desc: 'Warns or applies non-overwriting timeout when pings are deleted.' },
+  {
+    key: 'antiMention',
+    label: 'Protected Member/Role Mentions',
+    desc: 'Stops members from pinging VIP users or roles.',
+  },
+  {
+    key: 'ghostMentions',
+    label: 'Ghost Mentions',
+    desc: 'Warns or applies non-overwriting timeout when pings are deleted.',
+  },
   { key: 'imageSpam', label: 'Image Spam', desc: 'Caps image attachments per message.' },
   { key: 'files', label: 'Blocked File Extensions', desc: 'Blocks dangerous attachments such as .exe, .bat, .msi.' },
   { key: 'stickers', label: 'Stickers', desc: 'Blocks Discord sticker messages.' },
@@ -64,31 +84,54 @@ export function AutomodPage() {
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Automod Log Channel</Label>
-                <SingleChannelPicker value={data.logChannelId} onChange={(logChannelId) => setData({ ...data, logChannelId })} />
+                <SingleChannelPicker
+                  value={data.logChannelId}
+                  onChange={(logChannelId) => setData({ ...data, logChannelId })}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Ignored Roles</Label>
-                <MultiRolePicker values={data.ignoredRoles} onChange={(ignoredRoles) => setData({ ...data, ignoredRoles })} />
+                <MultiRolePicker
+                  values={data.ignoredRoles}
+                  onChange={(ignoredRoles) => setData({ ...data, ignoredRoles })}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Ignored Channels</Label>
-                <MultiChannelPicker values={data.ignoredChannels} onChange={(ignoredChannels) => setData({ ...data, ignoredChannels })} />
+                <MultiChannelPicker
+                  values={data.ignoredChannels}
+                  onChange={(ignoredChannels) => setData({ ...data, ignoredChannels })}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Ignored Categories</Label>
-                <MultiChannelPicker filter="category" values={data.ignoredCategories} onChange={(ignoredCategories) => setData({ ...data, ignoredCategories })} />
+                <MultiChannelPicker
+                  filter="category"
+                  values={data.ignoredCategories}
+                  onChange={(ignoredCategories) => setData({ ...data, ignoredCategories })}
+                />
               </div>
 
               <div className="sm:col-span-2 flex flex-wrap items-center gap-6 border-t border-separator pt-4">
                 <Switch isSelected={data.dmOnWarn} onChange={(dmOnWarn) => setData({ ...data, dmOnWarn })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>DM Users on Automod Warning</Switch.Content>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    DM Users on Automod Warning
+                  </Switch.Content>
                 </Switch>
 
                 <Switch
                   isSelected={data.repeatOffender.enabled}
                   onChange={(enabled) => setData({ ...data, repeatOffender: { ...data.repeatOffender, enabled } })}
                 >
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Repeat Offender Escalation (5m Window)</Switch.Content>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Repeat Offender Escalation (5m Window)
+                  </Switch.Content>
                 </Switch>
               </div>
 
@@ -102,7 +145,10 @@ export function AutomodPage() {
                       max={20}
                       value={String(data.repeatOffender.maxViolations)}
                       onChange={(e) =>
-                        setData({ ...data, repeatOffender: { ...data.repeatOffender, maxViolations: Number(e.target.value) || 3 } })
+                        setData({
+                          ...data,
+                          repeatOffender: { ...data.repeatOffender, maxViolations: Number(e.target.value) || 3 },
+                        })
                       }
                     />
                   </div>
@@ -111,7 +157,13 @@ export function AutomodPage() {
                     <select
                       value={data.repeatOffender.action}
                       onChange={(e) =>
-                        setData({ ...data, repeatOffender: { ...data.repeatOffender, action: e.target.value as AutomodConfig['repeatOffender']['action'] } })
+                        setData({
+                          ...data,
+                          repeatOffender: {
+                            ...data.repeatOffender,
+                            action: e.target.value as AutomodConfig['repeatOffender']['action'],
+                          },
+                        })
                       }
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
@@ -131,7 +183,10 @@ export function AutomodPage() {
                       onChange={(e) =>
                         setData({
                           ...data,
-                          repeatOffender: { ...data.repeatOffender, durationMs: (Number(e.target.value) || 5) * 60_000 },
+                          repeatOffender: {
+                            ...data.repeatOffender,
+                            durationMs: (Number(e.target.value) || 5) * 60_000,
+                          },
                         })
                       }
                     />
@@ -181,7 +236,11 @@ export function AutomodPage() {
       )}
 
       {/* Per-Filter Configuration Modal */}
-      <Modal.Backdrop isOpen={Boolean(editingKey && activeFilter)} onOpenChange={(o) => !o && setEditingKey(null)} isDismissable>
+      <Modal.Backdrop
+        isOpen={Boolean(editingKey && activeFilter)}
+        onOpenChange={(o) => !o && setEditingKey(null)}
+        isDismissable
+      >
         <Modal.Container size="lg">
           <Modal.Dialog>
             <Modal.Header>
@@ -218,7 +277,12 @@ export function AutomodPage() {
                       isSelected={activeFilter.antiBypass !== false}
                       onChange={(antiBypass) => updateFilter(editingKey, { antiBypass })}
                     >
-                      <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Anti-Bypass Normalization (zero-width, accents, leetspeak)</Switch.Content>
+                      <Switch.Content>
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                        Anti-Bypass Normalization (zero-width, accents, leetspeak)
+                      </Switch.Content>
                     </Switch>
                     <div>
                       <Label>Blocked Words &amp; Phrases</Label>
@@ -236,7 +300,9 @@ export function AutomodPage() {
                       <Label>Mode</Label>
                       <select
                         value={activeFilter.mode ?? 'all'}
-                        onChange={(e) => updateFilter(editingKey, { mode: e.target.value as 'all' | 'allowlist' | 'blocklist' })}
+                        onChange={(e) =>
+                          updateFilter(editingKey, { mode: e.target.value as 'all' | 'allowlist' | 'blocklist' })
+                        }
                         className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                       >
                         <option value="all">Block All Links</option>
@@ -284,7 +350,13 @@ export function AutomodPage() {
                   </div>
                 )}
 
-                {(editingKey === 'antiSpam' || editingKey === 'multiUserSpam' || editingKey === 'imageSpam' || editingKey === 'emojiSpam' || editingKey === 'massMentions' || editingKey === 'newlines' || editingKey === 'duplicatedText') && (
+                {(editingKey === 'antiSpam' ||
+                  editingKey === 'multiUserSpam' ||
+                  editingKey === 'imageSpam' ||
+                  editingKey === 'emojiSpam' ||
+                  editingKey === 'massMentions' ||
+                  editingKey === 'newlines' ||
+                  editingKey === 'duplicatedText') && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <Label>Threshold Count</Label>
@@ -358,7 +430,9 @@ export function AutomodPage() {
               </Modal.Body>
             )}
             <Modal.Footer>
-              <Button variant="primary" size="sm" onPress={() => setEditingKey(null)}>Done</Button>
+              <Button variant="primary" size="sm" onPress={() => setEditingKey(null)}>
+                Done
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

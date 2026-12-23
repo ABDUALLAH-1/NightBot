@@ -78,17 +78,13 @@ export function createPublicRobloxAdapter(): RobloxApiAdapter {
       return entry?.role?.rank ?? 0;
     },
     async ownsGamepass(robloxUserId: number, gamepassId: string): Promise<boolean> {
-      const res = await fetch(
-        `https://inventory.roblox.com/v1/users/${robloxUserId}/items/1/${gamepassId}/is-owned`
-      );
+      const res = await fetch(`https://inventory.roblox.com/v1/users/${robloxUserId}/items/1/${gamepassId}/is-owned`);
       if (!res.ok) return false;
       const val = await res.json();
       return Boolean(val);
     },
     async ownsAsset(robloxUserId: number, assetId: string): Promise<boolean> {
-      const res = await fetch(
-        `https://inventory.roblox.com/v1/users/${robloxUserId}/items/0/${assetId}/is-owned`
-      );
+      const res = await fetch(`https://inventory.roblox.com/v1/users/${robloxUserId}/items/0/${assetId}/is-owned`);
       if (!res.ok) return false;
       const val = await res.json();
       return Boolean(val);
@@ -96,9 +92,7 @@ export function createPublicRobloxAdapter(): RobloxApiAdapter {
   };
 }
 
-export async function lookupRobloxUserByUsername(
-  username: string
-): Promise<RobloxPublicProfile | null> {
+export async function lookupRobloxUserByUsername(username: string): Promise<RobloxPublicProfile | null> {
   const res = await fetch('https://users.roblox.com/v1/usernames/users', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -118,9 +112,7 @@ export async function getRobloxUserProfile(userId: number): Promise<RobloxPublic
 }
 
 export async function searchRobloxUsers(keyword: string) {
-  const res = await fetch(
-    `https://users.roblox.com/v1/users/search?keyword=${encodeURIComponent(keyword)}&limit=10`
-  );
+  const res = await fetch(`https://users.roblox.com/v1/users/search?keyword=${encodeURIComponent(keyword)}&limit=10`);
   if (!res.ok) return [];
   const data = (await res.json()) as {
     data?: Array<{ id: number; name: string; displayName: string }>;
@@ -181,11 +173,7 @@ export async function syncMemberRobloxRoles(
     }
   }
 
-  const { addRoleIds, removeRoleIds } = await evaluateRobloxBinds(
-    link.robloxUserId,
-    cfg.binds,
-    adapter
-  );
+  const { addRoleIds, removeRoleIds } = await evaluateRobloxBinds(link.robloxUserId, cfg.binds, adapter);
 
   if (cfg.verifiedRoleId && !addRoleIds.includes(cfg.verifiedRoleId)) {
     addRoleIds.push(cfg.verifiedRoleId);

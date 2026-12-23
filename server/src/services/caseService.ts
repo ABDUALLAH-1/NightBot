@@ -2,10 +2,7 @@ import type { ModerationPresetReason } from '@nightbot/shared';
 import { allocateCaseNumber } from '../db/models/GuildConfig.js';
 import { ModCaseModel, type ModActionType, type ModCaseDoc } from '../db/models/Moderation.js';
 
-export function resolvePresetReason(
-  rawReason: string,
-  presets: ModerationPresetReason[]
-): string {
+export function resolvePresetReason(rawReason: string, presets: ModerationPresetReason[]): string {
   const trimmed = rawReason.trim();
   if (!trimmed) return 'No reason provided';
   const match = presets.find((p) => p.shortcut.toLowerCase() === trimmed.toLowerCase());
@@ -145,23 +142,12 @@ export async function voidAllUserCases(
   return res.modifiedCount;
 }
 
-export async function transferModCases(
-  guildId: string,
-  fromUserId: string,
-  toUserId: string
-): Promise<number> {
-  const res = await ModCaseModel.updateMany(
-    { guildId, targetId: fromUserId },
-    { $set: { targetId: toUserId } }
-  );
+export async function transferModCases(guildId: string, fromUserId: string, toUserId: string): Promise<number> {
+  const res = await ModCaseModel.updateMany({ guildId, targetId: fromUserId }, { $set: { targetId: toUserId } });
   return res.modifiedCount;
 }
 
-export async function getUserCases(
-  guildId: string,
-  targetId: string,
-  includeVoided = false
-): Promise<ModCaseDoc[]> {
+export async function getUserCases(guildId: string, targetId: string, includeVoided = false): Promise<ModCaseDoc[]> {
   const filter: Record<string, unknown> = { guildId, targetId };
   if (!includeVoided) filter.voided = false;
   return ModCaseModel.find(filter).sort({ caseNumber: -1 }).lean<ModCaseDoc[]>();

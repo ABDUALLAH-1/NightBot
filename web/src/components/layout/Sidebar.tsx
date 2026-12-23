@@ -64,8 +64,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   const categories: Array<{ key: PluginId[]; label: string }> = [
     { key: ['automod', 'auto-punish', 'auto-slowmode', 'moderation', 'ban-appeal', 'report'], label: 'Moderation' },
-    { key: ['logging', 'custom-commands', 'auto-reply', 'message-builder', 'recurring-reminders'], label: 'Automation' },
-    { key: ['welcome', 'reaction-roles', 'suggestions', 'forms', 'starboard', 'roblox'], label: 'Community & Integrations' },
+    {
+      key: ['logging', 'custom-commands', 'auto-reply', 'message-builder', 'recurring-reminders'],
+      label: 'Automation',
+    },
+    {
+      key: ['welcome', 'reaction-roles', 'suggestions', 'forms', 'starboard', 'roblox'],
+      label: 'Community & Integrations',
+    },
   ];
 
   return (
@@ -109,9 +115,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         if (plugins.length === 0) return null;
         return (
           <div key={cat.label} className="space-y-1">
-            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
-              {cat.label}
-            </p>
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">{cat.label}</p>
             {plugins.map((p) => {
               const Icon = ICON_MAP[p.icon] ?? Blocks;
               const isEnabled = Boolean(guildSummary?.enabledPlugins?.[p.id]);
@@ -122,9 +126,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     <span className="truncate">{p.defaultName}</span>
                   </span>
                   <span
-                    className={`h-2 w-2 rounded-full shrink-0 ${
-                      isEnabled ? 'bg-emerald-400' : 'bg-surface-tertiary'
-                    }`}
+                    className={`h-2 w-2 rounded-full shrink-0 ${isEnabled ? 'bg-emerald-400' : 'bg-surface-tertiary'}`}
                   />
                 </NavLink>
               );

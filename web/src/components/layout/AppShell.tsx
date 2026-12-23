@@ -6,13 +6,7 @@ import { CommandPalette } from './CommandPalette.js';
 import { Sidebar } from './Sidebar.js';
 import { TopNavbar } from './TopNavbar.js';
 
-export function AppShell({
-  children,
-  showSidebar = false,
-}: {
-  children: React.ReactNode;
-  showSidebar?: boolean;
-}) {
+export function AppShell({ children, showSidebar = false }: { children: React.ReactNode; showSidebar?: boolean }) {
   const { guildId } = useParams();
   const { setActiveGuildId } = useAuth();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -49,11 +43,7 @@ export function AppShell({
       </div>
 
       {showSidebar && (
-        <Drawer.Backdrop
-          isOpen={mobileNavOpen}
-          onOpenChange={setMobileNavOpen}
-          isDismissable
-        >
+        <Drawer.Backdrop isOpen={mobileNavOpen} onOpenChange={setMobileNavOpen} isDismissable>
           <Drawer.Content placement="left" className="w-72 bg-overlay p-0">
             <Drawer.Dialog>
               <Drawer.Header className="border-b border-border px-4 py-3">

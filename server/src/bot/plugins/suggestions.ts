@@ -162,7 +162,8 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
     if (rows[0]) {
       const comps = rows[0].components as ButtonBuilder[];
       if (comps[0]) comps[0].setLabel(`${cfg.suggestions.upvoteButton.label || 'Upvote'} (${doc.upvoters.length})`);
-      if (comps[1]) comps[1].setLabel(`${cfg.suggestions.downvoteButton.label || 'Downvote'} (${doc.downvoters.length})`);
+      if (comps[1])
+        comps[1].setLabel(`${cfg.suggestions.downvoteButton.label || 'Downvote'} (${doc.downvoters.length})`);
     }
     await interaction.update({ components: rows as never }).catch(() => null);
     return;
@@ -170,9 +171,10 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
 
   if (kind === 'nb_sug_act') {
     const actionId = parts[2];
-    const memberRoles = interaction.member && 'roles' in interaction.member && !Array.isArray(interaction.member.roles)
-      ? [...interaction.member.roles.cache.keys()]
-      : [];
+    const memberRoles =
+      interaction.member && 'roles' in interaction.member && !Array.isArray(interaction.member.roles)
+        ? [...interaction.member.roles.cache.keys()]
+        : [];
     const isManager =
       interaction.user.id === interaction.guild.ownerId ||
       cfg.suggestions.managerRoles.some((r) => memberRoles.includes(r));
@@ -182,7 +184,9 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
     const allowedByBtn = btnCfg?.allowedRoles?.some((r) => memberRoles.includes(r));
 
     if (!isManager && !allowedByBtn) {
-      await interaction.reply({ content: 'You do not have permission to review suggestions.', flags: MessageFlags.Ephemeral }).catch(() => null);
+      await interaction
+        .reply({ content: 'You do not have permission to review suggestions.', flags: MessageFlags.Ephemeral })
+        .catch(() => null);
       return;
     }
 
@@ -191,15 +195,20 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
     doc.reviewedBy = interaction.user.id;
 
     // Auto-move Kanban column matching action
-    const matchingCol = await SuggestionColumnModel.findOne({ guildId: interaction.guild.id, autoMoveActionId: actionId }).lean<{ _id: unknown } | null>();
+    const matchingCol = await SuggestionColumnModel.findOne({
+      guildId: interaction.guild.id,
+      autoMoveActionId: actionId,
+    }).lean<{ _id: unknown } | null>();
     if (matchingCol) {
       doc.columnId = String(matchingCol._id);
     }
     await doc.save();
 
-    await interaction.update({
-      components: actCfg?.removeButtonsAfter ? [] : undefined,
-      content: `Suggestion **#${doc.suggestionNumber}** status: **${doc.status}** (updated by <@${interaction.user.id}>)`,
-    }).catch(() => null);
+    await interaction
+      .update({
+        components: actCfg?.removeButtonsAfter ? [] : undefined,
+        content: `Suggestion **#${doc.suggestionNumber}** status: **${doc.status}** (updated by <@${interaction.user.id}>)`,
+      })
+      .catch(() => null);
   }
 }

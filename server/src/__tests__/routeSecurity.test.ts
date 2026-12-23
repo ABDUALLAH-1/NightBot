@@ -32,7 +32,10 @@ vi.mock('../db/models/System.js', async (orig) => ({
   },
 }));
 
-vi.mock('../services/usageLogService.js', () => ({ recordUsageLog: vi.fn(async () => undefined), getUsageLogs: vi.fn() }));
+vi.mock('../services/usageLogService.js', () => ({
+  recordUsageLog: vi.fn(async () => undefined),
+  getUsageLogs: vi.fn(),
+}));
 
 vi.mock('../services/guildConfigCache.js', () => ({
   getGuildConfig: vi.fn(async () => ({
@@ -155,7 +158,14 @@ describe('dashboard route security', () => {
       method: 'POST',
       url: `/api/v1/guilds/${GUILD_ID}/reminders`,
       cookies,
-      payload: { name: 'x', guildId: OTHER_GUILD_ID, channelId: CHANNEL_ID, payload: {}, intervalValue: 1, intervalUnit: 'hours' },
+      payload: {
+        name: 'x',
+        guildId: OTHER_GUILD_ID,
+        channelId: CHANNEL_ID,
+        payload: {},
+        intervalValue: 1,
+        intervalUnit: 'hours',
+      },
     });
     expect(spoofed.statusCode).toBe(200);
     expect(state.createdReminders[0]!.guildId).toBe(GUILD_ID);
