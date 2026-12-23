@@ -92,6 +92,54 @@ describe('server updater', () => {
     expect(live()).toBe('build-1');
   });
 
+  describe('with folders the hosting panel created (another owner)', () => {
+    // Such a folder can be read and renamed in place, but not moved to another parent folder or deleted.
+    const panelOwned = () => {
+      const rename = fs.renameSync;
+      const rm = fs.rmSync;
+      const inode = (file: string) => fs.statSync(file).ino;
+      const owned = new Set(['deploy', 'server', 'shared', 'web'].map((name) => inode(path.join(root, name))));
+      const denied = (file: string) => Object.assign(new Error(`EACCES: ${file}`), { code: 'EACCES' });
+      vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+        const source = String(from);
+        if (owned.has(inode(source)) && path.dirname(String(to)) !== root) throw denied(source);
+        rename(from, to);
+      });
+      vi.spyOn(fs, 'rmSync').mockImplementation((file, options) => {
+        if (String(file).includes('.replaced-')) throw denied(String(file));
+        rm(file, options);
+      });
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it('still updates, keeps a full backup and says what is left to delete', async () => {
+      makeRelease('build-1');
+      panelOwned();
+      const messages: string[] = [];
+      await updateToLatest(root, {
+        repo: 'o/r',
+        token: 'secret',
+        apiBase,
+        install,
+        log: (m: string) => messages.push(m),
+      });
+      expect(live()).toBe('build-1');
+      expect(fs.readFileSync(path.join(root, 'backups/before-first-release/server/version.txt'), 'utf8')).toBe('v0');
+      expect(messages.join('\n')).toMatch(/server\.replaced-/);
+    });
+
+    it('puts everything back when the update fails halfway', async () => {
+      makeRelease('build-1', 'deps-2');
+      panelOwned();
+      install.mockImplementationOnce(() => {
+        throw new Error('npm install failed');
+      });
+      await expect(update()).rejects.toThrow('npm install failed');
+      expect(live()).toBe('v0');
+      expect(fs.readdirSync(root).filter((name) => name.includes('.replaced-'))).toEqual([]);
+    });
+  });
+
   it('refuses a wrong checksum, an incomplete release and an unreachable GitHub', async () => {
     makeRelease('build-1');
     release.digest = 'sha256:0000';
