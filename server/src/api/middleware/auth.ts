@@ -36,9 +36,7 @@ declare module 'fastify' {
   }
 }
 
-export async function resolveOptionalAuthUser(
-  req: FastifyRequest
-): Promise<AuthenticatedUser | undefined> {
+export async function resolveOptionalAuthUser(req: FastifyRequest): Promise<AuthenticatedUser | undefined> {
   const cookieToken = req.cookies?.nb_session;
   const authHdr = req.headers.authorization;
   const bearer = authHdr?.startsWith('Bearer ') ? authHdr.slice(7).trim() : undefined;
@@ -88,8 +86,8 @@ export async function resolveGuildActor(guild: Guild, userId: string): Promise<G
   const isOwner = guild.ownerId === userId;
   const isAdminOrManageGuild = Boolean(
     isOwner ||
-      member?.permissions.has(PermissionsBitField.Flags.Administrator) ||
-      member?.permissions.has(PermissionsBitField.Flags.ManageGuild)
+    member?.permissions.has(PermissionsBitField.Flags.Administrator) ||
+    member?.permissions.has(PermissionsBitField.Flags.ManageGuild)
   );
   return {
     guild,
@@ -160,11 +158,7 @@ export async function runGuildRbacCheck(
   req.guildActor = actor;
 }
 
-export function requireGuildRbac(
-  discordClient: Client,
-  pageKey: DashboardPageKey,
-  action: RbacAction
-) {
+export function requireGuildRbac(discordClient: Client, pageKey: DashboardPageKey, action: RbacAction) {
   return async function checkRbacHandler(req: FastifyRequest, reply: FastifyReply) {
     await runGuildRbacCheck(discordClient, req, reply, pageKey, action);
   };

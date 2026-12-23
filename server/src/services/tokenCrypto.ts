@@ -72,7 +72,11 @@ export async function encryptStoredSessionTokens(): Promise<number> {
     }
     if (Object.keys(encrypted).length === 0) continue;
     // Matching on the old values keeps a concurrent change safe; auto-rejoin sorts by updatedAt, so leave it alone.
-    const res = await UserSessionModel.updateOne({ _id: session._id, ...current }, { $set: encrypted }, { timestamps: false });
+    const res = await UserSessionModel.updateOne(
+      { _id: session._id, ...current },
+      { $set: encrypted },
+      { timestamps: false }
+    );
     changed += res.modifiedCount;
   }
   return changed;

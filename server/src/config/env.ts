@@ -98,7 +98,8 @@ export function loadEnv(): AppEnv {
 export function describeEnvProblems(env: AppEnv): string[] {
   const problems: string[] = [];
   if (!env.discordToken) problems.push('DISCORD_TOKEN is not set: the bot will stay offline.');
-  if (!env.discordClientId) problems.push('DISCORD_CLIENT_ID is not set: login, invite links and slash commands will not work.');
+  if (!env.discordClientId)
+    problems.push('DISCORD_CLIENT_ID is not set: login, invite links and slash commands will not work.');
   if (!env.discordClientSecret) problems.push('DISCORD_CLIENT_SECRET is not set: dashboard login will fail.');
   if (!env.mongodbUri) problems.push('MONGODB_URI is not set: nothing will be saved.');
   if (env.nodeEnv === 'production' && !env.publicUrl.startsWith('https://')) {

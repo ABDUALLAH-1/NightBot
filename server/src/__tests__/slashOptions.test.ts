@@ -6,7 +6,10 @@ const createModCase = vi.hoisted(() => vi.fn(async () => ({ caseNumber: 1 })));
 vi.mock('../services/caseService.js', async (orig) => ({ ...(await orig<object>()), createModCase }));
 
 const guildConfig = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
-vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => guildConfig.value, updateGuildConfig: vi.fn() }));
+vi.mock('../services/guildConfigCache.js', () => ({
+  getGuildConfig: async () => guildConfig.value,
+  updateGuildConfig: vi.fn(),
+}));
 vi.mock('../services/usageLogService.js', () => ({ recordUsageLog: vi.fn() }));
 
 const { buildSlashCommandPayloads } = await import('../bot/client.js');
@@ -30,7 +33,11 @@ interface OptionJson {
 
 describe('slash command registration', () => {
   // The builders validate names, lengths and choice counts, so building at all is already a check.
-  const payloads = buildSlashCommandPayloads() as unknown as Array<{ name: string; type?: number; options?: OptionJson[] }>;
+  const payloads = buildSlashCommandPayloads() as unknown as Array<{
+    name: string;
+    type?: number;
+    options?: OptionJson[];
+  }>;
 
   it('only defines options for commands that exist', () => {
     const known = new Set([...BUILT_IN_COMMANDS, ...FUN_COMMANDS].map((c) => c.name));
@@ -60,7 +67,10 @@ describe('buildSlashArgs', () => {
       args: [TARGET, '2 hours of spam', '--silent'],
       duration: undefined,
     });
-    expect(build('ban', { user: TARGET, duration: '7d', reason: 'spam' })).toEqual({ args: [TARGET, 'spam'], duration: '7d' });
+    expect(build('ban', { user: TARGET, duration: '7d', reason: 'spam' })).toEqual({
+      args: [TARGET, 'spam'],
+      duration: '7d',
+    });
   });
 
   it('rejects durations that are invalid or out of bounds', () => {
@@ -89,13 +99,18 @@ describe('buildSlashArgs', () => {
   it('builds subcommands and defaults', () => {
     expect(build('note', { user: TARGET, text: 'hi' }, 'edit')).toEqual({ args: ['edit', TARGET, 'last', 'hi'] });
     expect(build('case')).toEqual({ args: ['last'] });
-    expect(build('remindme', { duration: '2h', text: '1 day left' }, 'set')).toEqual({ args: ['1 day left'], duration: '2h' });
+    expect(build('remindme', { duration: '2h', text: '1 day left' }, 'set')).toEqual({
+      args: ['1 day left'],
+      duration: '2h',
+    });
     expect(build('ping')).toEqual({ args: [] });
   });
 
   it('offers dashboard choices that each open their own plugin', () => {
     for (const plugin of PLUGINS_REGISTRY) {
-      const found = PLUGINS_REGISTRY.find((p) => p.slug.includes(plugin.slug) || p.defaultName.toLowerCase().includes(plugin.slug));
+      const found = PLUGINS_REGISTRY.find(
+        (p) => p.slug.includes(plugin.slug) || p.defaultName.toLowerCase().includes(plugin.slug)
+      );
       expect(found?.slug).toBe(plugin.slug);
     }
   });
@@ -104,7 +119,10 @@ describe('buildSlashArgs', () => {
 describe('suggestDurations', () => {
   it('stays inside the bounds and offers what was typed first', () => {
     expect(suggestDurations('', COMMAND_DURATION_BOUNDS.mute).map((s) => s.value)).not.toContain('90d');
-    expect(suggestDurations('45m', COMMAND_DURATION_BOUNDS.mute)[0]).toEqual({ name: '45m (45 minutes)', value: '45m' });
+    expect(suggestDurations('45m', COMMAND_DURATION_BOUNDS.mute)[0]).toEqual({
+      name: '45m (45 minutes)',
+      value: '45m',
+    });
     expect(suggestDurations('nonsense', COMMAND_DURATION_BOUNDS.mute)).toEqual([]);
     expect(suggestDurations('', COMMAND_DURATION_BOUNDS.slowmode, true)[0].value).toBe('off');
   });
@@ -116,7 +134,13 @@ describe('running slash commands', () => {
     commands: {},
     enabledPlugins: {},
     autoPunish: { pointValues: {} },
-    moderation: { moderatorRoles: [], presetReasons: [], banDeleteDays: 0, defaultBanDurationMs: null, showCaseNumberOnConfirmation: true },
+    moderation: {
+      moderatorRoles: [],
+      presetReasons: [],
+      banDeleteDays: 0,
+      defaultBanDurationMs: null,
+      showCaseNumberOnConfirmation: true,
+    },
   };
   const makeMember = (id: string, position: number, isAdmin = false) => ({
     id,
@@ -166,7 +190,15 @@ describe('running slash commands', () => {
       ownerId: 'owner',
       client: { user: { id: 'bot' }, users: { fetch: async () => null } },
       members: { fetch: async (id: string) => members[id] ?? null, me: { roles: { highest: { position: 50 } } }, ban },
-      channels: { cache: new Map(), fetch: async () => ({ isTextBased: () => true, isDMBased: () => false, bulkDelete, messages: { fetch: fetchMessages } }) },
+      channels: {
+        cache: new Map(),
+        fetch: async () => ({
+          isTextBased: () => true,
+          isDMBased: () => false,
+          bulkDelete,
+          messages: { fetch: fetchMessages },
+        }),
+      },
       roles: { cache: new Map() },
     };
     for (const m of Object.values(members)) m.guild = guild;
@@ -177,16 +209,22 @@ describe('running slash commands', () => {
   it('bans for the chosen duration and keeps a reason that looks like one', async () => {
     const i = interaction('ban', { user: TARGET, duration: '7d', reason: '2 hours of spam' });
     await handleChatInputCommand(i as never);
-    expect(createModCase).toHaveBeenCalledWith(expect.objectContaining({ targetId: TARGET, durationMs: 7 * 86_400_000, reason: '2 hours of spam' }));
+    expect(createModCase).toHaveBeenCalledWith(
+      expect.objectContaining({ targetId: TARGET, durationMs: 7 * 86_400_000, reason: '2 hours of spam' })
+    );
 
     await handleChatInputCommand(interaction('ban', { user: TARGET, reason: '2 hours of spam' }) as never);
-    expect(createModCase).toHaveBeenLastCalledWith(expect.objectContaining({ durationMs: null, reason: '2 hours of spam' }));
+    expect(createModCase).toHaveBeenLastCalledWith(
+      expect.objectContaining({ durationMs: null, reason: '2 hours of spam' })
+    );
   });
 
   it('answers an invalid duration privately and does nothing', async () => {
     const i = interaction('ban', { user: TARGET, duration: 'forever' });
     await handleChatInputCommand(i as never);
-    expect(i.reply).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining('not a duration') }));
+    expect(i.reply).toHaveBeenCalledWith(
+      expect.objectContaining({ content: expect.stringContaining('not a duration') })
+    );
     expect(ban).not.toHaveBeenCalled();
   });
 
@@ -196,10 +234,16 @@ describe('running slash commands', () => {
     expect(i.editReply).toHaveBeenCalledWith(expect.objectContaining({ embeds: expect.any(Array) }));
   });
 
-  const message = (id: string, ageMs: number) => [id, { id, createdTimestamp: Date.now() - ageMs, pinned: false, content: id, author: { id: 'bot', bot: true } }] as const;
+  const message = (id: string, ageMs: number) =>
+    [
+      id,
+      { id, createdTimestamp: Date.now() - ageMs, pinned: false, content: id, author: { id: 'bot', bot: true } },
+    ] as const;
 
   it('purges by count and age together, without deleting its own pending reply', async () => {
-    fetchMessages.mockResolvedValue(new Map([message('own-reply', 0), message('new', 60_000), message('new2', 90_000), message('old', 3_600_000)]));
+    fetchMessages.mockResolvedValue(
+      new Map([message('own-reply', 0), message('new', 60_000), message('new2', 90_000), message('old', 3_600_000)])
+    );
     const i = interaction('purge', { count: 5, within: '10m' });
     await handleChatInputCommand(i as never);
     expect((bulkDelete.mock.calls[0][0] as Array<{ id: string }>).map((m) => m.id)).toEqual(['new', 'new2']);
@@ -212,7 +256,19 @@ describe('running slash commands', () => {
 
   const prefixCtx = (commandName: string, rawArgs: string, member = members[MOD]) => {
     const reply = vi.fn(async () => undefined);
-    const ctx = { guild, member, channelId: HERE, authorId: member.id, authorTag: 'x', commandName, rawArgs, args: rawArgs.split(/\s+/).filter(Boolean), config: { ...config, enabledPlugins: { roblox: true } }, repliedMessageAuthorId: null, reply };
+    const ctx = {
+      guild,
+      member,
+      channelId: HERE,
+      authorId: member.id,
+      authorTag: 'x',
+      commandName,
+      rawArgs,
+      args: rawArgs.split(/\s+/).filter(Boolean),
+      config: { ...config, enabledPlugins: { roblox: true } },
+      repliedMessageAuthorId: null,
+      reply,
+    };
     return { ctx: ctx as unknown as UnifiedCommandContext, reply };
   };
 

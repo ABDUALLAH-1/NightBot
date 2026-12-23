@@ -85,7 +85,7 @@ const LEET_MAP: Record<string, string> = {
   '5': 's',
   '7': 't',
   '@': 'a',
-  '$': 's',
+  $: 's',
 };
 
 const SCAM_PHRASES = [
@@ -110,7 +110,10 @@ const SCAM_DOMAIN_PATTERNS = [
 export function normalizeForBadWords(text: string): string {
   // Strip invisible zero-width chars and combining marks, convert leetspeak, then drop separators
   const noZeroWidth = text.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g, '');
-  const noAccents = noZeroWidth.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const noAccents = noZeroWidth
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
   let mapped = '';
   for (const ch of noAccents) {
     mapped += LEET_MAP[ch] ?? ch;
@@ -169,14 +172,7 @@ export function evaluateAutomodMessage(
 ): AutomodHit | null {
   if (settings.enabled === false) return null;
   if (input.isBot || input.isModeratorOrAdmin) return null;
-  if (
-    isExempt(
-      input,
-      settings.ignoredChannels,
-      settings.ignoredCategories,
-      settings.ignoredRoles
-    )
-  ) {
+  if (isExempt(input, settings.ignoredChannels, settings.ignoredCategories, settings.ignoredRoles)) {
     return null;
   }
 
@@ -236,9 +232,10 @@ export function evaluateAutomodMessage(
   const invites = settings.filters.inviteLinks;
   if (!checkFilterExempt(invites)) {
     const normalizedForInv = combinedText.replace(/\\/g, '/').replace(/\s+/g, '');
-    const invMatch = /(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite|discordapp\.com\/invite|dsc\.gg)\/([a-zA-Z0-9-]+)/i.exec(
-      normalizedForInv
-    );
+    const invMatch =
+      /(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite|discordapp\.com\/invite|dsc\.gg)\/([a-zA-Z0-9-]+)/i.exec(
+        normalizedForInv
+      );
     if (invMatch) {
       return hit('inviteLinks', invites, 'Unauthorized Discord invite link', invMatch[0]);
     }

@@ -22,21 +22,50 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
       const isOwner = guild.ownerId === user.userId;
       const isAdminOrManageGuild = Boolean(
         isOwner ||
-          member?.permissions.has(PermissionsBitField.Flags.Administrator) ||
-          member?.permissions.has(PermissionsBitField.Flags.ManageGuild)
+        member?.permissions.has(PermissionsBitField.Flags.Administrator) ||
+        member?.permissions.has(PermissionsBitField.Flags.ManageGuild)
       );
       const memberRoleIds = member ? [...member.roles.cache.keys()] : [];
 
-      const permissionsByPage: Record<
-        string,
-        { view: boolean; create: boolean; edit: boolean; delete: boolean }
-      > = {};
+      const permissionsByPage: Record<string, { view: boolean; create: boolean; edit: boolean; delete: boolean }> = {};
       for (const pageKey of DASHBOARD_PAGE_KEYS) {
         permissionsByPage[pageKey] = {
-          view: checkDashboardPermission({ config: cfg.dashboardPermissions, userId: user.userId, isOwner, isAdminOrManageGuild, memberRoleIds, pageKey, action: 'view' }),
-          create: checkDashboardPermission({ config: cfg.dashboardPermissions, userId: user.userId, isOwner, isAdminOrManageGuild, memberRoleIds, pageKey, action: 'create' }),
-          edit: checkDashboardPermission({ config: cfg.dashboardPermissions, userId: user.userId, isOwner, isAdminOrManageGuild, memberRoleIds, pageKey, action: 'edit' }),
-          delete: checkDashboardPermission({ config: cfg.dashboardPermissions, userId: user.userId, isOwner, isAdminOrManageGuild, memberRoleIds, pageKey, action: 'delete' }),
+          view: checkDashboardPermission({
+            config: cfg.dashboardPermissions,
+            userId: user.userId,
+            isOwner,
+            isAdminOrManageGuild,
+            memberRoleIds,
+            pageKey,
+            action: 'view',
+          }),
+          create: checkDashboardPermission({
+            config: cfg.dashboardPermissions,
+            userId: user.userId,
+            isOwner,
+            isAdminOrManageGuild,
+            memberRoleIds,
+            pageKey,
+            action: 'create',
+          }),
+          edit: checkDashboardPermission({
+            config: cfg.dashboardPermissions,
+            userId: user.userId,
+            isOwner,
+            isAdminOrManageGuild,
+            memberRoleIds,
+            pageKey,
+            action: 'edit',
+          }),
+          delete: checkDashboardPermission({
+            config: cfg.dashboardPermissions,
+            userId: user.userId,
+            isOwner,
+            isAdminOrManageGuild,
+            memberRoleIds,
+            pageKey,
+            action: 'delete',
+          }),
         };
       }
 

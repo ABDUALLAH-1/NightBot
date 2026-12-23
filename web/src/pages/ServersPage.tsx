@@ -57,7 +57,9 @@ export function ServersPage() {
     return a.name.localeCompare(b.name);
   });
 
-  const lastGuild = preferences.lastGuildId ? guilds.find((g) => g.id === preferences.lastGuildId && g.botPresent) : null;
+  const lastGuild = preferences.lastGuildId
+    ? guilds.find((g) => g.id === preferences.lastGuildId && g.botPresent)
+    : null;
 
   return (
     <AppShell>

@@ -20,7 +20,13 @@ interface DiscordGuildSummary {
 
 /** Only same-site paths: "/x" is fine, "//evil.com" or "/\evil.com" (protocol-relative) is not. */
 export function isSafeRedirect(value: unknown): value is string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') && value.length < 512;
+  return (
+    typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.startsWith('/\\') &&
+    value.length < 512
+  );
 }
 
 export async function registerAuthRoutes(app: FastifyInstance, discordClient: Client) {
@@ -204,9 +210,7 @@ export async function registerAuthRoutes(app: FastifyInstance, discordClient: Cl
           return {
             id: g.id,
             name: g.name,
-            icon: g.icon
-              ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`
-              : null,
+            icon: g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128` : null,
             owner: g.owner,
             botPresent: Boolean(cachedBotGuild),
             canManage,
@@ -222,9 +226,7 @@ export async function registerAuthRoutes(app: FastifyInstance, discordClient: Cl
         userId: user.userId,
         username: user.username,
         globalName: user.globalName,
-        avatarUrl: user.avatar
-          ? `https://cdn.discordapp.com/avatars/${user.userId}/${user.avatar}.png?size=128`
-          : null,
+        avatarUrl: user.avatar ? `https://cdn.discordapp.com/avatars/${user.userId}/${user.avatar}.png?size=128` : null,
         scopes: user.scopes,
       },
       preferences: pref,

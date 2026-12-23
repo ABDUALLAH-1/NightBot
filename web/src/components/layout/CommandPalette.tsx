@@ -16,13 +16,7 @@ interface PaletteItem {
   run?: () => void;
 }
 
-export function CommandPalette({
-  isOpen,
-  onClose,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-}) {
+export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { guilds, activeGuildId, toggleTheme, setLanguage, lang, theme } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -134,10 +128,7 @@ export function CommandPalette({
       .filter((item) => {
         if (parsed.mode !== 'all' && item.group !== parsed.mode) return false;
         if (!q) return true;
-        return (
-          item.title.toLowerCase().includes(q) ||
-          item.subtitle.toLowerCase().includes(q)
-        );
+        return item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q);
       })
       .slice(0, 14);
   }, [allItems, parsed]);
@@ -192,7 +183,11 @@ export function CommandPalette({
                 } else if (e.key === 'Enter') {
                   e.preventDefault();
                   triggerItem(filtered[selectedIdx], e.ctrlKey || e.metaKey);
-                } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !window.getSelection()?.toString()) {
+                } else if (
+                  (e.ctrlKey || e.metaKey) &&
+                  e.key.toLowerCase() === 'c' &&
+                  !window.getSelection()?.toString()
+                ) {
                   const sel = filtered[selectedIdx];
                   if (sel?.path) {
                     e.preventDefault();

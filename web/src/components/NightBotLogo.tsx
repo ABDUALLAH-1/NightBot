@@ -63,11 +63,7 @@ export function NightBotLogo({
   return (
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <NightBotMark size={size} variant={variant} />
-      {showText && (
-        <span className="font-semibold tracking-tight text-lg text-foreground">
-          NightBot
-        </span>
-      )}
+      {showText && <span className="font-semibold tracking-tight text-lg text-foreground">NightBot</span>}
     </span>
   );
 }
@@ -86,9 +82,21 @@ export function NightBotLockup({ height = 56, variant = 'white' }: { height?: nu
       style={{ gap: height * 0.22, fontFamily: BRAND_FONT }}
     >
       <NightBotMark size={height} variant={variant} />
-      <span aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'auto auto', alignItems: 'end', columnGap: word * 0.3 }}>
-        <span style={{ gridColumn: '1 / span 2', fontSize: word, fontWeight: 700, lineHeight: 0.92, letterSpacing: '-0.01em' }}>
-          Night<sup style={{ fontSize: word * 0.28, fontWeight: 600, verticalAlign: 'top', marginInlineStart: 2 }}>TM</sup>
+      <span
+        aria-hidden="true"
+        style={{ display: 'grid', gridTemplateColumns: 'auto auto', alignItems: 'end', columnGap: word * 0.3 }}
+      >
+        <span
+          style={{
+            gridColumn: '1 / span 2',
+            fontSize: word,
+            fontWeight: 700,
+            lineHeight: 0.92,
+            letterSpacing: '-0.01em',
+          }}
+        >
+          Night
+          <sup style={{ fontSize: word * 0.28, fontWeight: 600, verticalAlign: 'top', marginInlineStart: 2 }}>TM</sup>
         </span>
         <span style={{ fontSize: word, fontWeight: 700, lineHeight: 0.92, letterSpacing: '-0.01em' }}>Bot</span>
         <span style={{ fontSize: word * 0.27, fontWeight: 300, lineHeight: 1.1, paddingBottom: word * 0.06 }}>

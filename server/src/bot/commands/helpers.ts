@@ -1,4 +1,11 @@
-import { EmbedBuilder, PermissionsBitField, type ChatInputCommandInteraction, type Guild, type GuildMember, type Message } from 'discord.js';
+import {
+  EmbedBuilder,
+  PermissionsBitField,
+  type ChatInputCommandInteraction,
+  type Guild,
+  type GuildMember,
+  type Message,
+} from 'discord.js';
 import { NIGHTBOT_BRAND } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { loadEnv } from '../../config/env.js';
@@ -33,7 +40,11 @@ export interface UnifiedCommandContext {
   alwaysRespond?: boolean;
 }
 
-export function buildNightEmbed(title: string, description: string, colorHex: string = NIGHTBOT_BRAND.COLOR_PRIMARY_HEX): EmbedBuilder {
+export function buildNightEmbed(
+  title: string,
+  description: string,
+  colorHex: string = NIGHTBOT_BRAND.COLOR_PRIMARY_HEX
+): EmbedBuilder {
   return new EmbedBuilder()
     .setTitle(title.slice(0, 256))
     .setDescription(description.slice(0, 4096))
@@ -52,7 +63,10 @@ export function isMemberAdmin(member: GuildMember): boolean {
 export function isMemberMod(member: GuildMember, cfg: GuildConfigDoc): boolean {
   if (isMemberAdmin(member)) return true;
   if (cfg.moderation.moderatorRoles.some((rid) => member.roles.cache.has(rid))) return true;
-  return member.permissions.has(PermissionsBitField.Flags.ModerateMembers) || member.permissions.has(PermissionsBitField.Flags.BanMembers);
+  return (
+    member.permissions.has(PermissionsBitField.Flags.ModerateMembers) ||
+    member.permissions.has(PermissionsBitField.Flags.BanMembers)
+  );
 }
 
 export type CommandPermissionLevel = 'everyone' | 'moderator' | 'admin';
@@ -70,11 +84,7 @@ export function memberMeetsLevel(member: GuildMember, cfg: GuildConfigDoc, level
  * Returns an error message, or null when the action is allowed. A target that is not in the
  * server (e.g. ban by ID) is allowed.
  */
-export function checkModerationTarget(
-  actor: GuildMember,
-  target: GuildMember | null,
-  targetId: string
-): string | null {
+export function checkModerationTarget(actor: GuildMember, target: GuildMember | null, targetId: string): string | null {
   const guild = actor.guild;
   if (targetId === actor.id) return 'You cannot use this on yourself.';
   if (targetId === guild.ownerId) return 'You cannot moderate the server owner.';
@@ -92,7 +102,10 @@ export function checkModerationTarget(
 
 export function parseSnowflake(arg: string | undefined): string | null {
   if (!arg) return null;
-  const cleaned = arg.replace(/^<[@#][!&]?/, '').replace(/>$/, '').trim();
+  const cleaned = arg
+    .replace(/^<[@#][!&]?/, '')
+    .replace(/>$/, '')
+    .trim();
   return /^\d{17,21}$/.test(cleaned) ? cleaned : null;
 }
 

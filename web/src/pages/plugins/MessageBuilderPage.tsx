@@ -94,10 +94,14 @@ export function MessageBuilderPage() {
               <div className="flex items-center justify-between gap-2">
                 <Card.Title className="text-base truncate">{m.name}</Card.Title>
                 <Chip size="sm" color={m.hasUnpublishedChanges ? 'warning' : 'success'} variant="soft">
-                  <Chip.Label>{m.publishedMessageId ? (m.hasUnpublishedChanges ? 'Unpublished Edits' : 'Live') : 'Draft'}</Chip.Label>
+                  <Chip.Label>
+                    {m.publishedMessageId ? (m.hasUnpublishedChanges ? 'Unpublished Edits' : 'Live') : 'Draft'}
+                  </Chip.Label>
                 </Chip>
               </div>
-              <Card.Description className="text-xs capitalize">Mode: {m.payload.mode.replace('_', ' ')}</Card.Description>
+              <Card.Description className="text-xs capitalize">
+                Mode: {m.payload.mode.replace('_', ' ')}
+              </Card.Description>
             </Card.Header>
             <Card.Footer className="flex justify-end gap-1.5">
               <Button size="sm" variant="primary" onPress={() => m._id && void publish(m._id)}>
@@ -126,25 +130,41 @@ export function MessageBuilderPage() {
       <Modal.Backdrop isOpen={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} isDismissable>
         <Modal.Container size="lg" className="max-w-5xl">
           <Modal.Dialog>
-            <Modal.Header><Modal.Heading>Message Builder Studio</Modal.Heading></Modal.Header>
+            <Modal.Header>
+              <Modal.Heading>Message Builder Studio</Modal.Heading>
+            </Modal.Header>
             {editing && (
               <Modal.Body className="space-y-4 max-h-[75vh] overflow-y-auto">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label>Template Name (max 100)</Label>
-                    <Input maxLength={100} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+                    <Input
+                      maxLength={100}
+                      value={editing.name}
+                      onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label>Target Discord Channel</Label>
-                    <SingleChannelPicker value={editing.channelId} onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })} />
+                    <SingleChannelPicker
+                      value={editing.channelId}
+                      onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })}
+                    />
                   </div>
                 </div>
-                <UnifiedMessageEditor value={editing.payload} onChange={(payload) => setEditing({ ...editing, payload })} />
+                <UnifiedMessageEditor
+                  value={editing.payload}
+                  onChange={(payload) => setEditing({ ...editing, payload })}
+                />
               </Modal.Body>
             )}
             <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>Cancel</Button>
-              <Button variant="primary" size="sm" onPress={() => void saveMsg()}>Save Draft</Button>
+              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => void saveMsg()}>
+                Save Draft
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

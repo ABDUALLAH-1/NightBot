@@ -14,7 +14,11 @@ function renderInlineSegments(text: string): React.ReactNode[] {
     }
     const tok = m[0];
     if (tok.startsWith('**') && tok.endsWith('**')) {
-      nodes.push(<strong key={keyIdx++} className="font-semibold">{tok.slice(2, -2)}</strong>);
+      nodes.push(
+        <strong key={keyIdx++} className="font-semibold">
+          {tok.slice(2, -2)}
+        </strong>
+      );
     } else if (tok.startsWith('`') && tok.endsWith('`')) {
       nodes.push(
         <code key={keyIdx++} className="rounded bg-black/25 px-1 py-0.5 font-mono text-[0.85em]">
@@ -42,7 +46,11 @@ function renderInlineSegments(text: string): React.ReactNode[] {
     } else if (tok.startsWith('__') && tok.endsWith('__')) {
       nodes.push(<u key={keyIdx++}>{tok.slice(2, -2)}</u>);
     } else if (tok.startsWith('~~') && tok.endsWith('~~')) {
-      nodes.push(<del key={keyIdx++} className="opacity-70">{tok.slice(2, -2)}</del>);
+      nodes.push(
+        <del key={keyIdx++} className="opacity-70">
+          {tok.slice(2, -2)}
+        </del>
+      );
     } else if (tok.startsWith('*') && tok.endsWith('*')) {
       nodes.push(<em key={keyIdx++}>{tok.slice(1, -1)}</em>);
     } else {
@@ -63,13 +71,25 @@ export function DiscordMarkdown({ text }: { text: string }) {
     <div className="space-y-1 text-sm leading-relaxed break-words">
       {lines.map((line, i) => {
         if (line.startsWith('### ')) {
-          return <h4 key={i} className="text-sm font-bold">{renderInlineSegments(line.slice(4))}</h4>;
+          return (
+            <h4 key={i} className="text-sm font-bold">
+              {renderInlineSegments(line.slice(4))}
+            </h4>
+          );
         }
         if (line.startsWith('## ')) {
-          return <h3 key={i} className="text-base font-bold">{renderInlineSegments(line.slice(3))}</h3>;
+          return (
+            <h3 key={i} className="text-base font-bold">
+              {renderInlineSegments(line.slice(3))}
+            </h3>
+          );
         }
         if (line.startsWith('# ')) {
-          return <h2 key={i} className="text-lg font-bold">{renderInlineSegments(line.slice(2))}</h2>;
+          return (
+            <h2 key={i} className="text-lg font-bold">
+              {renderInlineSegments(line.slice(2))}
+            </h2>
+          );
         }
         if (!line.trim()) return <div key={i} className="h-2" />;
         return <p key={i}>{renderInlineSegments(line)}</p>;

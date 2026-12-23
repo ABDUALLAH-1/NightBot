@@ -13,7 +13,10 @@ export const EmbedPayloadSchema = z.object({
   title: z.string().max(DISCORD_LIMITS.EMBED_MAX_TITLE).optional(),
   titleUrl: urlString.optional(),
   description: z.string().max(DISCORD_LIMITS.EMBED_MAX_DESCRIPTION).optional(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
   authorName: z.string().max(DISCORD_LIMITS.EMBED_MAX_AUTHOR_NAME).optional(),
   authorUrl: urlString.optional(),
   authorIconUrl: urlString.optional(),
@@ -100,7 +103,10 @@ export const ComponentsV2BlockSchema = z.discriminatedUnion('type', [
   ComponentsV2ButtonRowSchema,
   z.object({
     type: z.literal('container'),
-    accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    accentColor: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .optional(),
     spoiler: z.boolean().optional(),
     items: z.array(InnerBlockSchema),
   }),
@@ -144,7 +150,11 @@ export const GuildCoreSettingsSchema = z.object({
 });
 
 export const CustomCommandSchema = z.object({
-  name: z.string().min(1).max(32).regex(/^[a-z0-9_-]+$/i),
+  name: z
+    .string()
+    .min(1)
+    .max(32)
+    .regex(/^[a-z0-9_-]+$/i),
   description: z.string().max(200).default(''),
   usages: z.array(z.string()).default([]),
   examples: z.array(z.string()).default([]),
@@ -409,7 +419,10 @@ export const BanAppealConfigSchema = z.object({
       title: z.string().max(200).optional(),
       description: z.string().max(2000).optional(),
       submitLabel: z.string().max(80).optional(),
-      accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      accentColor: z
+        .string()
+        .regex(/^#[0-9a-fA-F]{6}$/)
+        .optional(),
     })
     .default({}),
   questions: z

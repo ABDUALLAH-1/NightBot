@@ -93,13 +93,7 @@ export function TopNavbar({
             <span className="text-xs font-semibold">{lang === 'en' ? 'AR' : 'EN'}</span>
           </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            isIconOnly
-            onPress={toggleTheme}
-            aria-label={t('nav.theme')}
-          >
+          <Button variant="ghost" size="sm" isIconOnly onPress={toggleTheme} aria-label={t('nav.theme')}>
             {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-accent" />}
           </Button>
 
@@ -117,9 +111,7 @@ export function TopNavbar({
                     <User className="h-4 w-4" />
                   </span>
                 )}
-                <span className="hidden sm:inline max-w-[8rem] truncate font-medium">
-                  {user.globalName}
-                </span>
+                <span className="hidden sm:inline max-w-[8rem] truncate font-medium">{user.globalName}</span>
               </button>
 
               {userMenuOpen && (

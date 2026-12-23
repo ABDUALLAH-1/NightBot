@@ -21,11 +21,7 @@ import {
   type UnifiedCommandContext,
 } from './helpers.js';
 import { executeInfoCommand } from './info.js';
-import {
-  executeModerationCommand,
-  extractModerationFlags,
-  resolveTargetFromMessageOrArg,
-} from './moderation.js';
+import { executeModerationCommand, extractModerationFlags, resolveTargetFromMessageOrArg } from './moderation.js';
 import { executeRobloxCommand } from './roblox.js';
 import { buildSlashArgs, slashOptionsFor, suggestDurations, type SlashValues } from './slashOptions.js';
 import { executeUtilityCommand } from './utility.js';
@@ -62,7 +58,8 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   const override = config.commands?.[canonicalName];
   const isAdmin = isMemberAdmin(member);
   const isMod = isMemberMod(member, config);
-  const parentId = ctx.sourceMessage && 'parentId' in ctx.sourceMessage.channel ? ctx.sourceMessage.channel.parentId : null;
+  const parentId =
+    ctx.sourceMessage && 'parentId' in ctx.sourceMessage.channel ? ctx.sourceMessage.channel.parentId : null;
 
   const permCheck = checkCommandPermission({
     isBuiltIn: true,
@@ -112,7 +109,9 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
     kind: 'command',
     actorId: ctx.authorId,
     actorTag: ctx.authorTag,
-    summary: `/${canonicalName} ${ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`.trim().slice(0, 120),
+    summary: `/${canonicalName} ${ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`
+      .trim()
+      .slice(0, 120),
     dangerous: meta?.category === 'moderation' || meta?.category === 'admin',
   });
 
@@ -182,7 +181,7 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
       args: rawArgs.split(/\s+/).filter(Boolean),
       config: cfg,
       repliedMessageAuthorId: message.reference?.messageId
-        ? (await message.fetchReference().catch(() => null))?.author.id ?? null
+        ? ((await message.fetchReference().catch(() => null))?.author.id ?? null)
         : null,
       reply: sendReply,
       sourceMessage: message,
@@ -272,9 +271,7 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
   const handled = await executeBuiltInCommand(ctx);
   if (!responded) {
     // Never leave "NightBot is thinking…" hanging.
-    await interaction
-      .editReply({ content: handled ? 'Done.' : 'This command is not available.' })
-      .catch(() => null);
+    await interaction.editReply({ content: handled ? 'Done.' : 'This command is not available.' }).catch(() => null);
   }
 }
 

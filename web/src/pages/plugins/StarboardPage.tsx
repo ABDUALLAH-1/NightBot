@@ -70,25 +70,60 @@ export function StarboardPage() {
 
               <div>
                 <Label>Ignored Channels</Label>
-                <MultiChannelPicker values={data.ignoredChannels} onChange={(ignoredChannels) => setData({ ...data, ignoredChannels })} />
+                <MultiChannelPicker
+                  values={data.ignoredChannels}
+                  onChange={(ignoredChannels) => setData({ ...data, ignoredChannels })}
+                />
               </div>
               <div>
                 <Label>Ignored Roles</Label>
-                <MultiRolePicker values={data.ignoredRoles} onChange={(ignoredRoles) => setData({ ...data, ignoredRoles })} />
+                <MultiRolePicker
+                  values={data.ignoredRoles}
+                  onChange={(ignoredRoles) => setData({ ...data, ignoredRoles })}
+                />
               </div>
 
               <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2 border-t border-separator pt-3">
-                <Switch isSelected={data.allowSelfStar} onChange={(allowSelfStar) => setData({ ...data, allowSelfStar })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Authors to Star Own Messages</Switch.Content>
+                <Switch
+                  isSelected={data.allowSelfStar}
+                  onChange={(allowSelfStar) => setData({ ...data, allowSelfStar })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Allow Authors to Star Own Messages
+                  </Switch.Content>
                 </Switch>
-                <Switch isSelected={data.showAttachments} onChange={(showAttachments) => setData({ ...data, showAttachments })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Include Image Attachments (NSFW protected)</Switch.Content>
+                <Switch
+                  isSelected={data.showAttachments}
+                  onChange={(showAttachments) => setData({ ...data, showAttachments })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Include Image Attachments (NSFW protected)
+                  </Switch.Content>
                 </Switch>
-                <Switch isSelected={data.showReplyContext} onChange={(showReplyContext) => setData({ ...data, showReplyContext })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Show Reply Context Quote</Switch.Content>
+                <Switch
+                  isSelected={data.showReplyContext}
+                  onChange={(showReplyContext) => setData({ ...data, showReplyContext })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Show Reply Context Quote
+                  </Switch.Content>
                 </Switch>
                 <Switch isSelected={data.showNickname} onChange={(showNickname) => setData({ ...data, showNickname })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Show Server Nickname Instead of Username</Switch.Content>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Show Server Nickname Instead of Username
+                  </Switch.Content>
                 </Switch>
               </div>
             </Card.Content>

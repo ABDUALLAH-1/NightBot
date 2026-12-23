@@ -221,9 +221,13 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const body = req.body;
       if (!isPlainObject(body)) return badRequest(reply, 'VALIDATION_ERROR', 'Request body must be an object.');
       if (isBodyTooLarge(body)) return badRequest(reply, 'BODY_TOO_LARGE', 'These settings are too large.');
-      if (containsMongoOperators(body)) return badRequest(reply, 'VALIDATION_ERROR', 'Field names may not start with "$".');
+      if (containsMongoOperators(body))
+        return badRequest(reply, 'VALIDATION_ERROR', 'Field names may not start with "$".');
 
-      const existing = ((req.guildConfig as unknown as Record<string, unknown>)[section] ?? {}) as Record<string, unknown>;
+      const existing = ((req.guildConfig as unknown as Record<string, unknown>)[section] ?? {}) as Record<
+        string,
+        unknown
+      >;
       const defaults = (sectionDefaults()[section] ?? {}) as Record<string, unknown>;
       const shapeError = validateSectionPatch({ ...defaults, ...existing }, body);
       if (shapeError) return reply.code(400).send(shapeError);
@@ -353,7 +357,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     { preHandler: [requireGuildRbac(discordClient, 'custom-commands', 'create')] },
     async (req, reply) => {
       const { code } = (req.body ?? {}) as { code?: unknown };
-      if (typeof code !== 'string' || !code.trim() || code.length > 64) return reply.code(400).send({ error: 'MISSING_CODE' });
+      if (typeof code !== 'string' || !code.trim() || code.length > 64)
+        return reply.code(400).send({ error: 'MISSING_CODE' });
       const payload = await resolveCommandExport(code.trim());
       if (!payload) return reply.code(404).send({ error: 'EXPORT_NOT_FOUND' });
       return { template: payload };
@@ -410,7 +415,11 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       if (data.responseChannelId && !isGuildChannel(req.guildActor!.guild, data.responseChannelId)) {
         return badRequest(reply, 'INVALID_CHANNEL', 'Response channel must be a channel in this server.');
       }
-      const updated = await AutoReplyModel.findOneAndUpdate({ _id: id, guildId }, { $set: data }, { returnDocument: 'after' }).lean();
+      const updated = await AutoReplyModel.findOneAndUpdate(
+        { _id: id, guildId },
+        { $set: data },
+        { returnDocument: 'after' }
+      ).lean();
       if (!updated) return reply.code(404).send({ error: 'NOT_FOUND' });
       await log(req, `Edited auto reply "${parsed.data.name}"`);
       return { item: updated };
@@ -723,7 +732,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const { guildId, caseNum } = req.params as { guildId: string; caseNum: string };
       const num = Number(caseNum);
       const { reason } = (req.body ?? {}) as { reason?: unknown };
-      if (!Number.isInteger(num) || num < 1) return badRequest(reply, 'INVALID_CASE', 'Case number must be a positive whole number.');
+      if (!Number.isInteger(num) || num < 1)
+        return badRequest(reply, 'INVALID_CASE', 'Case number must be a positive whole number.');
       if (typeof reason !== 'string' || !reason.trim() || reason.length > 1024) {
         return badRequest(reply, 'VALIDATION_ERROR', 'Reason must be 1-1024 characters.');
       }
@@ -740,7 +750,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     async (req, reply) => {
       const { guildId, caseNum } = req.params as { guildId: string; caseNum: string };
       const num = Number(caseNum);
-      if (!Number.isInteger(num) || num < 1) return badRequest(reply, 'INVALID_CASE', 'Case number must be a positive whole number.');
+      if (!Number.isInteger(num) || num < 1)
+        return badRequest(reply, 'INVALID_CASE', 'Case number must be a positive whole number.');
       const item = await voidModCase(guildId, num, req.authUser!.userId);
       if (!item) return reply.code(404).send({ error: 'NOT_FOUND' });
       await log(req, `Voided case #${num}`, true);
@@ -784,7 +795,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const created = await SuggestionColumnModel.create({
         guildId,
         name: name.trim(),
-        autoMoveActionId: typeof autoMoveActionId === 'string' && autoMoveActionId ? autoMoveActionId.slice(0, 64) : null,
+        autoMoveActionId:
+          typeof autoMoveActionId === 'string' && autoMoveActionId ? autoMoveActionId.slice(0, 64) : null,
         order: count,
       });
       return { column: created.toObject() };
@@ -810,14 +822,16 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const { guildId, id } = req.params as { guildId: string; id: string };
       const { columnId, order, status } = (req.body ?? {}) as { columnId?: unknown; order?: unknown; status?: unknown };
       if (columnId !== null && columnId !== undefined) {
-        if (typeof columnId !== 'string') return badRequest(reply, 'VALIDATION_ERROR', 'columnId must be a string or null.');
+        if (typeof columnId !== 'string')
+          return badRequest(reply, 'VALIDATION_ERROR', 'columnId must be a string or null.');
         const exists = await SuggestionColumnModel.exists({ _id: columnId, guildId });
         if (!exists) return badRequest(reply, 'INVALID_COLUMN', 'That column does not exist on this board.');
       }
       const setPayload: Record<string, unknown> = {};
       if (columnId !== undefined) setPayload.columnId = columnId;
       if (order !== undefined) {
-        if (typeof order !== 'number' || !Number.isFinite(order)) return badRequest(reply, 'VALIDATION_ERROR', 'order must be a number.');
+        if (typeof order !== 'number' || !Number.isFinite(order))
+          return badRequest(reply, 'VALIDATION_ERROR', 'order must be a number.');
         setPayload.order = order;
       }
       if (status !== undefined) {
@@ -917,7 +931,11 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     const pending = getPendingVerify(req.authUser!.userId);
     if (!pending) return reply.code(400).send({ error: 'NO_PENDING_VERIFICATION' });
     const profile = await lookupRobloxUserByUsername(pending.robloxUsername);
-    if (!profile || profile.id !== pending.robloxUserId || !bioContainsVerificationCode(profile.description, pending.code)) {
+    if (
+      !profile ||
+      profile.id !== pending.robloxUserId ||
+      !bioContainsVerificationCode(profile.description, pending.code)
+    ) {
       return reply.code(400).send({ error: 'CODE_NOT_FOUND_IN_BIO', code: pending.code });
     }
     pendingWebVerify.delete(req.authUser!.userId);

@@ -1,10 +1,6 @@
 import type { FormValidationRule } from '@nightbot/shared';
 
-export function validateFormAnswer(
-  answer: string,
-  rule: FormValidationRule,
-  param?: string
-): boolean {
+export function validateFormAnswer(answer: string, rule: FormValidationRule, param?: string): boolean {
   const val = String(answer ?? '').trim();
   switch (rule) {
     case 'none':
@@ -68,12 +64,13 @@ export function scoreFormQuiz(
     const rawAns = answers[q.id];
     const given = Array.isArray(rawAns)
       ? rawAns.map((s) => String(s).trim().toLowerCase()).sort()
-      : [String(rawAns ?? '').trim().toLowerCase()];
+      : [
+          String(rawAns ?? '')
+            .trim()
+            .toLowerCase(),
+        ];
 
-    if (
-      given.length === expected.length &&
-      expected.every((val, idx) => val === given[idx])
-    ) {
+    if (given.length === expected.length && expected.every((val, idx) => val === given[idx])) {
       score += pts;
     }
   }
@@ -98,11 +95,7 @@ export function checkAppealEligibility(params: {
 }): {
   eligible: boolean;
   reasonCode?:
-    | 'BLOCKED_BAN_REASON'
-    | 'TEMP_BAN_NOT_ALLOWED'
-    | 'TEMP_BAN_TOO_SHORT'
-    | 'ALREADY_APPEALED'
-    | 'COOLDOWN_ACTIVE';
+    'BLOCKED_BAN_REASON' | 'TEMP_BAN_NOT_ALLOWED' | 'TEMP_BAN_TOO_SHORT' | 'ALREADY_APPEALED' | 'COOLDOWN_ACTIVE';
   message?: string;
 } {
   const lowerReason = (params.banReason || '').toLowerCase();
@@ -125,10 +118,7 @@ export function checkAppealEligibility(params: {
         message: 'Temporary bans cannot be appealed on this server.',
       };
     }
-    if (
-      params.banDurationDays !== null &&
-      params.banDurationDays < params.minTempBanDays
-    ) {
+    if (params.banDurationDays !== null && params.banDurationDays < params.minTempBanDays) {
       return {
         eligible: false,
         reasonCode: 'TEMP_BAN_TOO_SHORT',
@@ -146,9 +136,7 @@ export function checkAppealEligibility(params: {
   }
 
   if (params.cooldownDays > 0 && params.previousAppeals.length > 0) {
-    const latestMs = Math.max(
-      ...params.previousAppeals.map((a) => new Date(a.createdAt).getTime())
-    );
+    const latestMs = Math.max(...params.previousAppeals.map((a) => new Date(a.createdAt).getTime()));
     const waitMs = params.cooldownDays * 86_400_000;
     if (Date.now() - latestMs < waitMs) {
       return {

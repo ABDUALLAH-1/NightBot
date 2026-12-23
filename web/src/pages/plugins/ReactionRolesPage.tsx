@@ -31,7 +31,9 @@ const EMPTY_PANEL: PanelDoc = {
       {
         type: 'container',
         accentColor: '#006fee',
-        items: [{ type: 'text_display', content: '## Choose Your Server Roles\nClick a button below to toggle your roles.' }],
+        items: [
+          { type: 'text_display', content: '## Choose Your Server Roles\nClick a button below to toggle your roles.' },
+        ],
       },
     ],
   },
@@ -125,7 +127,9 @@ export function ReactionRolesPage() {
       <Modal.Backdrop isOpen={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} isDismissable>
         <Modal.Container size="lg" className="max-w-5xl">
           <Modal.Dialog>
-            <Modal.Header><Modal.Heading>Reaction Roles Panel</Modal.Heading></Modal.Header>
+            <Modal.Header>
+              <Modal.Heading>Reaction Roles Panel</Modal.Heading>
+            </Modal.Header>
             {editing && (
               <Modal.Body className="space-y-4 max-h-[75vh] overflow-y-auto">
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -137,7 +141,9 @@ export function ReactionRolesPage() {
                     <Label>Mode</Label>
                     <select
                       value={editing.creationType}
-                      onChange={(e) => setEditing({ ...editing, creationType: e.target.value as PanelDoc['creationType'] })}
+                      onChange={(e) =>
+                        setEditing({ ...editing, creationType: e.target.value as PanelDoc['creationType'] })
+                      }
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
                       <option value="buttons">Buttons</option>
@@ -147,7 +153,10 @@ export function ReactionRolesPage() {
                   </div>
                   <div>
                     <Label>Target Channel</Label>
-                    <SingleChannelPicker value={editing.channelId} onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })} />
+                    <SingleChannelPicker
+                      value={editing.channelId}
+                      onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })}
+                    />
                   </div>
                 </div>
 
@@ -157,7 +166,12 @@ export function ReactionRolesPage() {
                     <Button
                       size="sm"
                       variant="secondary"
-                      onPress={() => setEditing({ ...editing, roles: [...editing.roles, { roleId: '', emoji: '⭐', mode: 'toggle' }] })}
+                      onPress={() =>
+                        setEditing({
+                          ...editing,
+                          roles: [...editing.roles, { roleId: '', emoji: '⭐', mode: 'toggle' }],
+                        })
+                      }
                     >
                       + Add Role Mapping
                     </Button>
@@ -194,17 +208,30 @@ export function ReactionRolesPage() {
                         <option value="remove_only">Remove Only</option>
                         <option value="permanent">Permanent</option>
                       </select>
-                      <Button size="sm" variant="ghost" onPress={() => setEditing({ ...editing, roles: editing.roles.filter((_, i) => i !== idx) })}>Remove</Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => setEditing({ ...editing, roles: editing.roles.filter((_, i) => i !== idx) })}
+                      >
+                        Remove
+                      </Button>
                     </div>
                   ))}
                 </div>
 
-                <UnifiedMessageEditor value={editing.message} onChange={(message) => setEditing({ ...editing, message })} />
+                <UnifiedMessageEditor
+                  value={editing.message}
+                  onChange={(message) => setEditing({ ...editing, message })}
+                />
               </Modal.Body>
             )}
             <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>Cancel</Button>
-              <Button variant="primary" size="sm" onPress={() => void savePanel()}>Save Panel</Button>
+              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => void savePanel()}>
+                Save Panel
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

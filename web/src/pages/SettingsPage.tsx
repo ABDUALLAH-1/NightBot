@@ -41,8 +41,7 @@ export function SettingsPage() {
   }, [guildId]);
 
   const dirty =
-    JSON.stringify(core) !== JSON.stringify(savedCore) ||
-    JSON.stringify(rbac) !== JSON.stringify(savedRbac);
+    JSON.stringify(core) !== JSON.stringify(savedCore) || JSON.stringify(rbac) !== JSON.stringify(savedRbac);
 
   const handleSave = async () => {
     if (!guildId || !core || !rbac) return;
@@ -124,31 +123,71 @@ export function SettingsPage() {
                 </div>
 
                 <div className="space-y-3 pt-2">
-                  <Switch isSelected={core.enablePrefixCommands} onChange={(v) => setCore({ ...core, enablePrefixCommands: v })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Enable Prefix Commands</Switch.Content>
+                  <Switch
+                    isSelected={core.enablePrefixCommands}
+                    onChange={(v) => setCore({ ...core, enablePrefixCommands: v })}
+                  >
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Enable Prefix Commands
+                    </Switch.Content>
                   </Switch>
                   <Switch isSelected={core.restrictToMods} onChange={(v) => setCore({ ...core, restrictToMods: v })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Restrict All Bot Commands to Mods/Admins</Switch.Content>
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Restrict All Bot Commands to Mods/Admins
+                    </Switch.Content>
                   </Switch>
-                  <Switch isSelected={core.restrictSayToMods} onChange={(v) => setCore({ ...core, restrictSayToMods: v })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Restrict /say Command to Mods/Admins</Switch.Content>
+                  <Switch
+                    isSelected={core.restrictSayToMods}
+                    onChange={(v) => setCore({ ...core, restrictSayToMods: v })}
+                  >
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Restrict /say Command to Mods/Admins
+                    </Switch.Content>
                   </Switch>
                   <Switch isSelected={core.useDiscordReply} onChange={(v) => setCore({ ...core, useDiscordReply: v })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Use Native Discord Reply for Responses</Switch.Content>
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Use Native Discord Reply for Responses
+                    </Switch.Content>
                   </Switch>
-                  <Switch isSelected={core.respondWithEmbeds} onChange={(v) => setCore({ ...core, respondWithEmbeds: v })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Respond Using Styled Embeds by Default</Switch.Content>
+                  <Switch
+                    isSelected={core.respondWithEmbeds}
+                    onChange={(v) => setCore({ ...core, respondWithEmbeds: v })}
+                  >
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Respond Using Styled Embeds by Default
+                    </Switch.Content>
                   </Switch>
                 </div>
 
                 <div className="space-y-1.5">
                   <Label>Globally Ignored Channels</Label>
-                  <MultiChannelPicker values={core.ignoredChannels} onChange={(ignoredChannels) => setCore({ ...core, ignoredChannels })} />
+                  <MultiChannelPicker
+                    values={core.ignoredChannels}
+                    onChange={(ignoredChannels) => setCore({ ...core, ignoredChannels })}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
                   <Label>Globally Ignored Roles</Label>
-                  <MultiRolePicker values={core.ignoredRoles} onChange={(ignoredRoles) => setCore({ ...core, ignoredRoles })} />
+                  <MultiRolePicker
+                    values={core.ignoredRoles}
+                    onChange={(ignoredRoles) => setCore({ ...core, ignoredRoles })}
+                  />
                 </div>
               </Card.Content>
             </Card>
@@ -170,7 +209,9 @@ export function SettingsPage() {
                   <Input
                     value={core.botProfile.avatarUrl}
                     placeholder="https://..."
-                    onChange={(e) => setCore({ ...core, botProfile: { ...core.botProfile, avatarUrl: e.target.value } })}
+                    onChange={(e) =>
+                      setCore({ ...core, botProfile: { ...core.botProfile, avatarUrl: e.target.value } })
+                    }
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -178,7 +219,9 @@ export function SettingsPage() {
                   <Input
                     value={core.botProfile.bannerUrl}
                     placeholder="https://..."
-                    onChange={(e) => setCore({ ...core, botProfile: { ...core.botProfile, bannerUrl: e.target.value } })}
+                    onChange={(e) =>
+                      setCore({ ...core, botProfile: { ...core.botProfile, bannerUrl: e.target.value } })
+                    }
                   />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
@@ -202,11 +245,13 @@ export function SettingsPage() {
                   <Card.Title>Role-Based Dashboard Access</Card.Title>
                 </div>
                 {guildSummary?.guild.isOwner && (
-                  <Switch
-                    isSelected={rbac.lockToOwnerOnly}
-                    onChange={(v) => setRbac({ ...rbac, lockToOwnerOnly: v })}
-                  >
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Lock Dashboard to Server Owner Only</Switch.Content>
+                  <Switch isSelected={rbac.lockToOwnerOnly} onChange={(v) => setRbac({ ...rbac, lockToOwnerOnly: v })}>
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Lock Dashboard to Server Owner Only
+                    </Switch.Content>
                   </Switch>
                 )}
               </Card.Header>
@@ -224,14 +269,21 @@ export function SettingsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label>Add Role Rule ({rbac.entries.length}/50)</Label>
                     <div className="w-64">
-                      <SingleRolePicker value={undefined} onChange={addRbacEntry} placeholder="+ Add role RBAC entry..." />
+                      <SingleRolePicker
+                        value={undefined}
+                        onChange={addRbacEntry}
+                        placeholder="+ Add role RBAC entry..."
+                      />
                     </div>
                   </div>
 
                   {rbac.entries.map((entry, idx) => {
                     const roleName = guildSummary?.roles.find((r) => r.id === entry.targetId)?.name ?? entry.targetId;
                     return (
-                      <div key={entry.id} className="rounded-xl border border-border bg-surface-secondary/40 p-4 space-y-3">
+                      <div
+                        key={entry.id}
+                        className="rounded-xl border border-border bg-surface-secondary/40 p-4 space-y-3"
+                      >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Chip size="sm" color="accent" variant="soft">
@@ -254,7 +306,10 @@ export function SettingsPage() {
                           {DASHBOARD_PAGE_KEYS.map((pageKey) => {
                             const cur = entry.pages[pageKey] ?? {};
                             return (
-                              <div key={pageKey} className="rounded-lg border border-border bg-surface p-2 text-xs space-y-1.5">
+                              <div
+                                key={pageKey}
+                                className="rounded-lg border border-border bg-surface p-2 text-xs space-y-1.5"
+                              >
                                 <div className="font-semibold capitalize text-accent">{pageKey.replace('-', ' ')}</div>
                                 <div className="flex flex-wrap gap-2">
                                   {(['view', 'create', 'edit', 'delete'] as const).map((act) => (

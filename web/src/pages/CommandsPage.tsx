@@ -45,7 +45,14 @@ export function CommandsPage() {
   }, [guildId]);
 
   const counts = useMemo(() => {
-    const map: Record<string, number> = { all: commands.length, information: 0, moderation: 0, admin: 0, roblox: 0, utility: 0 };
+    const map: Record<string, number> = {
+      all: commands.length,
+      information: 0,
+      moderation: 0,
+      admin: 0,
+      roblox: 0,
+      utility: 0,
+    };
     for (const c of commands) map[c.meta.category] = (map[c.meta.category] ?? 0) + 1;
     return map;
   }, [commands]);
@@ -108,8 +115,12 @@ export function CommandsPage() {
               <Terminal className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-2xl font-bold">{t('nav.commands')} ({commands.length})</h1>
-              <p className="text-sm text-muted">Configure per-command permissions, aliases (max 10), ignored channels, or bulk-edit commands.</p>
+              <h1 className="text-2xl font-bold">
+                {t('nav.commands')} ({commands.length})
+              </h1>
+              <p className="text-sm text-muted">
+                Configure per-command permissions, aliases (max 10), ignored channels, or bulk-edit commands.
+              </p>
             </div>
           </div>
 
@@ -122,14 +133,16 @@ export function CommandsPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {([
-              ['all', `All (${counts.all})`],
-              ['information', `Info (${counts.information})`],
-              ['moderation', `Mod (${counts.moderation})`],
-              ['admin', `Admin (${counts.admin})`],
-              ['roblox', `Roblox (${counts.roblox})`],
-              ['utility', `Utility (${counts.utility})`],
-            ] as const).map(([key, label]) => (
+            {(
+              [
+                ['all', `All (${counts.all})`],
+                ['information', `Info (${counts.information})`],
+                ['moderation', `Mod (${counts.moderation})`],
+                ['admin', `Admin (${counts.admin})`],
+                ['roblox', `Roblox (${counts.roblox})`],
+                ['utility', `Utility (${counts.utility})`],
+              ] as const
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -192,7 +205,11 @@ export function CommandsPage() {
                         isSelected={entry.override.enabled}
                         onChange={(v) => void toggleQuick(entry, v)}
                       >
-                        <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
                       </Switch>
                     )}
                   </Card.Header>
@@ -201,7 +218,11 @@ export function CommandsPage() {
                     <Chip size="sm" variant="soft" color="default">
                       <Chip.Label className="capitalize">{entry.meta.category}</Chip.Label>
                     </Chip>
-                    <Button variant="outline" size="sm" onPress={() => setEditing(JSON.parse(JSON.stringify(entry)) as CommandEntry)}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => setEditing(JSON.parse(JSON.stringify(entry)) as CommandEntry)}
+                    >
                       <SlidersHorizontal className="h-3.5 w-3.5 me-1" />
                       Permissions
                     </Button>
@@ -227,7 +248,12 @@ export function CommandsPage() {
                     isSelected={editing.override.enabled}
                     onChange={(enabled) => setEditing({ ...editing, override: { ...editing.override, enabled } })}
                   >
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Command Enabled</Switch.Content>
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Command Enabled
+                    </Switch.Content>
                   </Switch>
                 )}
 
@@ -246,28 +272,36 @@ export function CommandsPage() {
                     <Label>Required Roles</Label>
                     <MultiRolePicker
                       values={editing.override.requiredRoles}
-                      onChange={(requiredRoles) => setEditing({ ...editing, override: { ...editing.override, requiredRoles } })}
+                      onChange={(requiredRoles) =>
+                        setEditing({ ...editing, override: { ...editing.override, requiredRoles } })
+                      }
                     />
                   </div>
                   <div className="space-y-1.5">
                     <Label>Ignored Roles</Label>
                     <MultiRolePicker
                       values={editing.override.ignoredRoles}
-                      onChange={(ignoredRoles) => setEditing({ ...editing, override: { ...editing.override, ignoredRoles } })}
+                      onChange={(ignoredRoles) =>
+                        setEditing({ ...editing, override: { ...editing.override, ignoredRoles } })
+                      }
                     />
                   </div>
                   <div className="space-y-1.5">
                     <Label>Required Channels</Label>
                     <MultiChannelPicker
                       values={editing.override.requiredChannels}
-                      onChange={(requiredChannels) => setEditing({ ...editing, override: { ...editing.override, requiredChannels } })}
+                      onChange={(requiredChannels) =>
+                        setEditing({ ...editing, override: { ...editing.override, requiredChannels } })
+                      }
                     />
                   </div>
                   <div className="space-y-1.5">
                     <Label>Ignored Channels</Label>
                     <MultiChannelPicker
                       values={editing.override.ignoredChannels}
-                      onChange={(ignoredChannels) => setEditing({ ...editing, override: { ...editing.override, ignoredChannels } })}
+                      onChange={(ignoredChannels) =>
+                        setEditing({ ...editing, override: { ...editing.override, ignoredChannels } })
+                      }
                     />
                   </div>
                 </div>
@@ -276,14 +310,20 @@ export function CommandsPage() {
                   <Label>No-Permission Message (Optional)</Label>
                   <Input
                     value={editing.override.noPermissionMessage ?? ''}
-                    onChange={(e) => setEditing({ ...editing, override: { ...editing.override, noPermissionMessage: e.target.value } })}
+                    onChange={(e) =>
+                      setEditing({ ...editing, override: { ...editing.override, noPermissionMessage: e.target.value } })
+                    }
                   />
                 </div>
               </Modal.Body>
             )}
             <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>{t('common.cancel')}</Button>
-              <Button variant="primary" size="sm" onPress={() => void saveCommand()}>{t('common.save')}</Button>
+              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => void saveCommand()}>
+                {t('common.save')}
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>
@@ -298,7 +338,12 @@ export function CommandsPage() {
             </Modal.Header>
             <Modal.Body className="space-y-4">
               <Switch isSelected={bulkEnabled} onChange={setBulkEnabled}>
-                <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Set Enabled State</Switch.Content>
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                  Set Enabled State
+                </Switch.Content>
               </Switch>
               <div className="space-y-1.5">
                 <Label>Set Required Roles (Optional)</Label>
@@ -306,8 +351,12 @@ export function CommandsPage() {
               </div>
             </Modal.Body>
             <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={() => setBulkOpen(false)}>{t('common.cancel')}</Button>
-              <Button variant="primary" size="sm" onPress={() => void applyBulk()}>{t('common.save')}</Button>
+              <Button variant="ghost" size="sm" onPress={() => setBulkOpen(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => void applyBulk()}>
+                {t('common.save')}
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

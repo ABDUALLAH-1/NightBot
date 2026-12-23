@@ -9,7 +9,10 @@ import { buildNightEmbed, isMemberAdmin, resolveGuildMember, type UnifiedCommand
 
 const ROBLOX_COMMANDS = new Set(['getroles', 'update', 'verify']);
 
-const pendingVerifications = new Map<string, { robloxUserId: number; robloxUsername: string; createdAtMs: number | null; code: string }>();
+const pendingVerifications = new Map<
+  string,
+  { robloxUserId: number; robloxUsername: string; createdAtMs: number | null; code: string }
+>();
 
 export async function executeRobloxCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, args, guild, member, config } = ctx;
@@ -105,7 +108,9 @@ export async function executeRobloxCommand(ctx: UnifiedCommandContext): Promise<
       }
 
       if (!rbxName) {
-        await ctx.reply('Usage: `verify <robloxUsername>` — then run `verify` again once your code is in your Roblox bio.');
+        await ctx.reply(
+          'Usage: `verify <robloxUsername>` — then run `verify` again once your code is in your Roblox bio.'
+        );
         return true;
       }
 

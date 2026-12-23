@@ -23,11 +23,7 @@ export async function cacheMessageSnapshot(message: Message): Promise<void> {
   ).catch(() => null);
 }
 
-function resolveLogChannelId(
-  cfg: GuildConfigDoc,
-  eventKey: LoggingEventKey,
-  sourceChannelId?: string
-): string | null {
+function resolveLogChannelId(cfg: GuildConfigDoc, eventKey: LoggingEventKey, sourceChannelId?: string): string | null {
   const log = cfg.logging;
   const evCfg = log.events?.[eventKey];
   if (!evCfg || !evCfg.enabled) return null;
@@ -90,20 +86,17 @@ export async function emitGuildLog(params: {
 
   const colorHex =
     evCfg.colorMode === 'random'
-      ? `#${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0')}`
+      ? `#${Math.floor(Math.random() * 0xffffff)
+          .toString(16)
+          .padStart(6, '0')}`
       : evCfg.colorMode === 'specific' && evCfg.embedColor
         ? evCfg.embedColor
         : '#3b82f6';
 
-  await (ch as TextChannel)
-    .send({ embeds: [buildNightEmbed(title, description, colorHex)], files })
-    .catch(() => null);
+  await (ch as TextChannel).send({ embeds: [buildNightEmbed(title, description, colorHex)], files }).catch(() => null);
 }
 
-export async function handleLoggedMessageDelete(
-  message: Message | PartialMessage,
-  cfg: GuildConfigDoc
-): Promise<void> {
+export async function handleLoggedMessageDelete(message: Message | PartialMessage, cfg: GuildConfigDoc): Promise<void> {
   if (!message.guild || message.author?.bot) return;
   const cached = await MessageCacheModel.findById(message.id).lean<{
     authorId?: string;

@@ -4,37 +4,75 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 const LandingPage = lazy(() => import('./pages/LandingPage.js').then((m) => ({ default: m.LandingPage })));
 const ServersPage = lazy(() => import('./pages/ServersPage.js').then((m) => ({ default: m.ServersPage })));
 const DocsPage = lazy(() => import('./pages/DocsPage.js').then((m) => ({ default: m.DocsPage })));
-const AccountRobloxPage = lazy(() => import('./pages/AccountRobloxPage.js').then((m) => ({ default: m.AccountRobloxPage })));
+const AccountRobloxPage = lazy(() =>
+  import('./pages/AccountRobloxPage.js').then((m) => ({ default: m.AccountRobloxPage }))
+);
 const PublicFormPage = lazy(() => import('./pages/PublicFormPage.js').then((m) => ({ default: m.PublicFormPage })));
-const PublicBanAppealPage = lazy(() => import('./pages/PublicBanAppealPage.js').then((m) => ({ default: m.PublicBanAppealPage })));
+const PublicBanAppealPage = lazy(() =>
+  import('./pages/PublicBanAppealPage.js').then((m) => ({ default: m.PublicBanAppealPage }))
+);
 const DashboardHome = lazy(() => import('./pages/DashboardHome.js').then((m) => ({ default: m.DashboardHome })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.js').then((m) => ({ default: m.SettingsPage })));
 const CommandsPage = lazy(() => import('./pages/CommandsPage.js').then((m) => ({ default: m.CommandsPage })));
 const UsageLogsPage = lazy(() => import('./pages/UsageLogsPage.js').then((m) => ({ default: m.UsageLogsPage })));
 
 const AutomodPage = lazy(() => import('./pages/plugins/AutomodPage.js').then((m) => ({ default: m.AutomodPage })));
-const AutoPunishPage = lazy(() => import('./pages/plugins/AutoPunishPage.js').then((m) => ({ default: m.AutoPunishPage })));
-const AutoReplyPage = lazy(() => import('./pages/plugins/AutoReplyPage.js').then((m) => ({ default: m.AutoReplyPage })));
-const AutoSlowmodePage = lazy(() => import('./pages/plugins/AutoSlowmodePage.js').then((m) => ({ default: m.AutoSlowmodePage })));
-const BanAppealPage = lazy(() => import('./pages/plugins/BanAppealPage.js').then((m) => ({ default: m.BanAppealPage })));
-const CustomCommandsPage = lazy(() => import('./pages/plugins/CustomCommandsPage.js').then((m) => ({ default: m.CustomCommandsPage })));
-const FormsListPage = lazy(() => import('./pages/plugins/FormsListPage.js').then((m) => ({ default: m.FormsListPage })));
-const FormEditorPage = lazy(() => import('./pages/plugins/FormEditorPage.js').then((m) => ({ default: m.FormEditorPage })));
-const FormReviewPage = lazy(() => import('./pages/plugins/FormReviewPage.js').then((m) => ({ default: m.FormReviewPage })));
+const AutoPunishPage = lazy(() =>
+  import('./pages/plugins/AutoPunishPage.js').then((m) => ({ default: m.AutoPunishPage }))
+);
+const AutoReplyPage = lazy(() =>
+  import('./pages/plugins/AutoReplyPage.js').then((m) => ({ default: m.AutoReplyPage }))
+);
+const AutoSlowmodePage = lazy(() =>
+  import('./pages/plugins/AutoSlowmodePage.js').then((m) => ({ default: m.AutoSlowmodePage }))
+);
+const BanAppealPage = lazy(() =>
+  import('./pages/plugins/BanAppealPage.js').then((m) => ({ default: m.BanAppealPage }))
+);
+const CustomCommandsPage = lazy(() =>
+  import('./pages/plugins/CustomCommandsPage.js').then((m) => ({ default: m.CustomCommandsPage }))
+);
+const FormsListPage = lazy(() =>
+  import('./pages/plugins/FormsListPage.js').then((m) => ({ default: m.FormsListPage }))
+);
+const FormEditorPage = lazy(() =>
+  import('./pages/plugins/FormEditorPage.js').then((m) => ({ default: m.FormEditorPage }))
+);
+const FormReviewPage = lazy(() =>
+  import('./pages/plugins/FormReviewPage.js').then((m) => ({ default: m.FormReviewPage }))
+);
 const LoggingPage = lazy(() => import('./pages/plugins/LoggingPage.js').then((m) => ({ default: m.LoggingPage })));
-const MessageBuilderPage = lazy(() => import('./pages/plugins/MessageBuilderPage.js').then((m) => ({ default: m.MessageBuilderPage })));
-const ModerationPage = lazy(() => import('./pages/plugins/ModerationPage.js').then((m) => ({ default: m.ModerationPage })));
-const ReactionRolesPage = lazy(() => import('./pages/plugins/ReactionRolesPage.js').then((m) => ({ default: m.ReactionRolesPage })));
-const RecurringRemindersPage = lazy(() => import('./pages/plugins/RecurringRemindersPage.js').then((m) => ({ default: m.RecurringRemindersPage })));
+const MessageBuilderPage = lazy(() =>
+  import('./pages/plugins/MessageBuilderPage.js').then((m) => ({ default: m.MessageBuilderPage }))
+);
+const ModerationPage = lazy(() =>
+  import('./pages/plugins/ModerationPage.js').then((m) => ({ default: m.ModerationPage }))
+);
+const ReactionRolesPage = lazy(() =>
+  import('./pages/plugins/ReactionRolesPage.js').then((m) => ({ default: m.ReactionRolesPage }))
+);
+const RecurringRemindersPage = lazy(() =>
+  import('./pages/plugins/RecurringRemindersPage.js').then((m) => ({ default: m.RecurringRemindersPage }))
+);
 const ReportPage = lazy(() => import('./pages/plugins/ReportPage.js').then((m) => ({ default: m.ReportPage })));
 const RobloxPage = lazy(() => import('./pages/plugins/RobloxPage.js').then((m) => ({ default: m.RobloxPage })));
-const StarboardPage = lazy(() => import('./pages/plugins/StarboardPage.js').then((m) => ({ default: m.StarboardPage })));
-const SuggestionsPage = lazy(() => import('./pages/plugins/SuggestionsPage.js').then((m) => ({ default: m.SuggestionsPage })));
+const StarboardPage = lazy(() =>
+  import('./pages/plugins/StarboardPage.js').then((m) => ({ default: m.StarboardPage }))
+);
+const SuggestionsPage = lazy(() =>
+  import('./pages/plugins/SuggestionsPage.js').then((m) => ({ default: m.SuggestionsPage }))
+);
 const WelcomePage = lazy(() => import('./pages/plugins/WelcomePage.js').then((m) => ({ default: m.WelcomePage })));
 
 export function App() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted">Loading NightBot...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted">
+          Loading NightBot...
+        </div>
+      }
+    >
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/servers" element={<ServersPage />} />

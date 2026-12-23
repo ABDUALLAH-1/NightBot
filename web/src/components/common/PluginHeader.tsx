@@ -7,13 +7,7 @@ import { apiFetch } from '../../lib/api.js';
 import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
 
-export function PluginHeader({
-  pluginId,
-  extraActions,
-}: {
-  pluginId: PluginId;
-  extraActions?: React.ReactNode;
-}) {
+export function PluginHeader({ pluginId, extraActions }: { pluginId: PluginId; extraActions?: React.ReactNode }) {
   const { activeGuildId, guildSummary, refreshGuildSummary, hasPagePerm } = useAuth();
   const { t } = useTranslation();
   const [toggling, setToggling] = useState(false);
@@ -30,9 +24,7 @@ export function PluginHeader({
         method: 'PATCH',
         body: JSON.stringify({ enabled: next }),
       });
-      toast.success(
-        `${meta?.defaultName ?? pluginId} ${next ? t('common.enabled') : t('common.disabled')}`
-      );
+      toast.success(`${meta?.defaultName ?? pluginId} ${next ? t('common.enabled') : t('common.disabled')}`);
       await refreshGuildSummary();
     } finally {
       setToggling(false);

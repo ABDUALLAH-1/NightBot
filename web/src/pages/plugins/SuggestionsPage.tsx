@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import {
+  DndContext,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
 import { Button, Card, Chip, Input, Label, Switch, Tabs, toast } from '@heroui/react';
 import { GripVertical, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import type { SuggestionsConfig } from '@nightbot/shared';
@@ -44,11 +52,7 @@ function SuggestionCard({
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined;
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className="rounded-xl border border-border bg-surface p-3 shadow-sm space-y-2"
-    >
+    <div ref={setNodeRef} style={style} className="rounded-xl border border-border bg-surface p-3 shadow-sm space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-mono text-accent">
           <button
@@ -184,9 +188,7 @@ export function SuggestionsPage() {
 
   const moveSuggestion = async (id: string, columnId: string, status: string) => {
     if (!guildId) return;
-    setSuggestions((prev) =>
-      prev.map((s) => (s._id === id ? { ...s, columnId, status } : s))
-    );
+    setSuggestions((prev) => prev.map((s) => (s._id === id ? { ...s, columnId, status } : s)));
     await apiFetch(`/api/v1/guilds/${guildId}/suggestions/${id}/move`, {
       method: 'PATCH',
       body: JSON.stringify({ columnId, status }),
@@ -220,8 +222,14 @@ export function SuggestionsPage() {
       <Tabs defaultSelectedKey="board" className="space-y-4 pb-20">
         <Tabs.ListContainer>
           <Tabs.List>
-            <Tabs.Tab id="board">{t('suggestions.boardTitle')}<Tabs.Indicator /></Tabs.Tab>
-            <Tabs.Tab id="config">Plugin Configuration<Tabs.Indicator /></Tabs.Tab>
+            <Tabs.Tab id="board">
+              {t('suggestions.boardTitle')}
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="config">
+              Plugin Configuration
+              <Tabs.Indicator />
+            </Tabs.Tab>
           </Tabs.List>
         </Tabs.ListContainer>
 
@@ -241,9 +249,7 @@ export function SuggestionsPage() {
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
             <div className="flex gap-4 overflow-x-auto pb-4">
               {columns.map((col, idx) => {
-                const colItems = suggestions.filter(
-                  (s) => s.columnId === col._id || (!s.columnId && idx === 0)
-                );
+                const colItems = suggestions.filter((s) => s.columnId === col._id || (!s.columnId && idx === 0));
                 return (
                   <KanbanColumn
                     key={col._id}
@@ -274,11 +280,17 @@ export function SuggestionsPage() {
                 <Card.Content className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label>Suggestions Channel</Label>
-                    <SingleChannelPicker value={data.channelId} onChange={(channelId) => setData({ ...data, channelId })} />
+                    <SingleChannelPicker
+                      value={data.channelId}
+                      onChange={(channelId) => setData({ ...data, channelId })}
+                    />
                   </div>
                   <div>
                     <Label>Manager Roles</Label>
-                    <MultiRolePicker values={data.managerRoles} onChange={(managerRoles) => setData({ ...data, managerRoles })} />
+                    <MultiRolePicker
+                      values={data.managerRoles}
+                      onChange={(managerRoles) => setData({ ...data, managerRoles })}
+                    />
                   </div>
                   <div>
                     <Label>Submission Style</Label>
@@ -292,8 +304,16 @@ export function SuggestionsPage() {
                     </select>
                   </div>
                   <div className="flex items-end pb-1">
-                    <Switch isSelected={data.allowMemberVoting} onChange={(allowMemberVoting) => setData({ ...data, allowMemberVoting })}>
-                      <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Upvote / Downvote Buttons</Switch.Content>
+                    <Switch
+                      isSelected={data.allowMemberVoting}
+                      onChange={(allowMemberVoting) => setData({ ...data, allowMemberVoting })}
+                    >
+                      <Switch.Content>
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                        Allow Upvote / Downvote Buttons
+                      </Switch.Content>
                     </Switch>
                   </div>
 

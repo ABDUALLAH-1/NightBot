@@ -62,9 +62,11 @@ export async function registerSettingsRoutes(app: FastifyInstance, discordClient
         nextCore.botProfile.bio !== prevProfile.bio;
       if (profileChanged) {
         const result = await applyBotGuildProfile(discordClient, guildId, {
-          avatarUrl: nextCore.botProfile.avatarUrl !== prevProfile.avatarUrl ? nextCore.botProfile.avatarUrl ?? '' : undefined,
-          bannerUrl: nextCore.botProfile.bannerUrl !== prevProfile.bannerUrl ? nextCore.botProfile.bannerUrl ?? '' : undefined,
-          bio: nextCore.botProfile.bio !== prevProfile.bio ? nextCore.botProfile.bio ?? '' : undefined,
+          avatarUrl:
+            nextCore.botProfile.avatarUrl !== prevProfile.avatarUrl ? (nextCore.botProfile.avatarUrl ?? '') : undefined,
+          bannerUrl:
+            nextCore.botProfile.bannerUrl !== prevProfile.bannerUrl ? (nextCore.botProfile.bannerUrl ?? '') : undefined,
+          bio: nextCore.botProfile.bio !== prevProfile.bio ? (nextCore.botProfile.bio ?? '') : undefined,
         });
         profileWarnings.push(...result.warnings);
       }
@@ -113,7 +115,9 @@ export async function registerSettingsRoutes(app: FastifyInstance, discordClient
           (entry.targetType !== 'user' && entry.targetType !== 'role') ||
           !isSnowflake(entry.targetId) ||
           (entry.pages !== undefined && !isPlainObject(entry.pages)) ||
-          (entry.syncedToEntryId !== undefined && entry.syncedToEntryId !== null && typeof entry.syncedToEntryId !== 'string')
+          (entry.syncedToEntryId !== undefined &&
+            entry.syncedToEntryId !== null &&
+            typeof entry.syncedToEntryId !== 'string')
         ) {
           return reply.code(400).send({ error: 'VALIDATION_ERROR', message: 'Invalid permission entry.' });
         }
@@ -217,17 +221,18 @@ export async function registerSettingsRoutes(app: FastifyInstance, discordClient
     async (req, reply) => {
       const { guildId } = req.params as { guildId: string };
       const rawBody = (req.body ?? {}) as Record<string, unknown>;
-      const { commandNames, enabled, requiredRoles, ignoredRoles, requiredChannels, ignoredChannels } =
-        rawBody as {
-          commandNames: string[];
-          enabled?: boolean;
-          requiredRoles?: string[];
-          ignoredRoles?: string[];
-          requiredChannels?: string[];
-          ignoredChannels?: string[];
-        };
+      const { commandNames, enabled, requiredRoles, ignoredRoles, requiredChannels, ignoredChannels } = rawBody as {
+        commandNames: string[];
+        enabled?: boolean;
+        requiredRoles?: string[];
+        ignoredRoles?: string[];
+        requiredChannels?: string[];
+        ignoredChannels?: string[];
+      };
       if (!isStringArray(commandNames, 200)) {
-        return reply.code(400).send({ error: 'VALIDATION_ERROR', message: 'commandNames must be a list of command names.' });
+        return reply
+          .code(400)
+          .send({ error: 'VALIDATION_ERROR', message: 'commandNames must be a list of command names.' });
       }
       const problem = checkOverrideBody(rawBody);
       if (problem) return reply.code(400).send({ error: 'VALIDATION_ERROR', message: problem });

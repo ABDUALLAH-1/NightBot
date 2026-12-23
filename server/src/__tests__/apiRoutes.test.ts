@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  validateFormAnswer,
-  scoreFormQuiz,
-  checkAppealEligibility,
-} from '../api/routes/portalHelpers.js';
+import { validateFormAnswer, scoreFormQuiz, checkAppealEligibility } from '../api/routes/portalHelpers.js';
 
 describe('API Portal helpers (Forms & Ban Appeal)', () => {
   it('validates all 16 form answer validation types and length bounds', () => {

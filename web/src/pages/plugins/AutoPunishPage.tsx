@@ -85,7 +85,10 @@ export function AutoPunishPage() {
             </Card.Header>
             <Card.Content className="space-y-3">
               {data.rules.map((r, idx) => (
-                <div key={r.id} className="grid gap-3 sm:grid-cols-5 rounded-xl border border-border bg-surface-secondary/40 p-3 items-end">
+                <div
+                  key={r.id}
+                  className="grid gap-3 sm:grid-cols-5 rounded-xl border border-border bg-surface-secondary/40 p-3 items-end"
+                >
                   {data.mode === 'thresholds' && (
                     <div>
                       <Label>Track Action</Label>

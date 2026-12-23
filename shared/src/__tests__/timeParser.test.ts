@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  parseDuration,
-  formatDurationHuman,
-  COMMAND_DURATION_BOUNDS,
-} from '../utils/timeParser.js';
+import { parseDuration, formatDurationHuman, COMMAND_DURATION_BOUNDS } from '../utils/timeParser.js';
 
 describe('parseDuration', () => {
   it('parses multi-unit durations with commas and trailing reason text', () => {

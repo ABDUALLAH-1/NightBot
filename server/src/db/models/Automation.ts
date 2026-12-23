@@ -22,8 +22,7 @@ const customCommandSchema = new Schema(
   { timestamps: true, collection: 'custom_commands' }
 );
 customCommandSchema.index({ guildId: 1, name: 1 }, { unique: true });
-export const CustomCommandModel =
-  mongoose.models.CustomCommand || mongoose.model('CustomCommand', customCommandSchema);
+export const CustomCommandModel = mongoose.models.CustomCommand || mongoose.model('CustomCommand', customCommandSchema);
 
 const commandCategorySchema = new Schema(
   {
@@ -44,8 +43,7 @@ const commandExportSchema = new Schema(
   },
   { timestamps: true, collection: 'command_exports' }
 );
-export const CommandExportModel =
-  mongoose.models.CommandExport || mongoose.model('CommandExport', commandExportSchema);
+export const CommandExportModel = mongoose.models.CommandExport || mongoose.model('CommandExport', commandExportSchema);
 
 const autoReplySchema = new Schema(
   {
@@ -65,8 +63,7 @@ const autoReplySchema = new Schema(
   },
   { timestamps: true, collection: 'auto_replies' }
 );
-export const AutoReplyModel =
-  mongoose.models.AutoReply || mongoose.model('AutoReply', autoReplySchema);
+export const AutoReplyModel = mongoose.models.AutoReply || mongoose.model('AutoReply', autoReplySchema);
 
 const reactionRolePanelSchema = new Schema(
   {
@@ -101,8 +98,7 @@ const savedMessageSchema = new Schema(
   { timestamps: true, collection: 'saved_messages' }
 );
 savedMessageSchema.index({ guildId: 1, name: 1 }, { unique: true });
-export const SavedMessageModel =
-  mongoose.models.SavedMessage || mongoose.model('SavedMessage', savedMessageSchema);
+export const SavedMessageModel = mongoose.models.SavedMessage || mongoose.model('SavedMessage', savedMessageSchema);
 
 const recurringReminderSchema = new Schema(
   {

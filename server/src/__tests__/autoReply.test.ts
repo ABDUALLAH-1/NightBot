@@ -39,8 +39,16 @@ describe('AutoReply matcher', () => {
     };
 
     expect(matchesAutoReplyRule(rule, { eventType: 'boost' })).toBe(true);
-    expect(matchesAutoReplyRule(rule, { eventType: 'message', content: 'open.spotify.com/track/123', hasSpotifyInvite: true })).toBe(true);
-    expect(matchesAutoReplyRule(rule, { eventType: 'message', content: '<:wave:999888777>', customEmojiIds: ['999888777'] })).toBe(true);
+    expect(
+      matchesAutoReplyRule(rule, {
+        eventType: 'message',
+        content: 'open.spotify.com/track/123',
+        hasSpotifyInvite: true,
+      })
+    ).toBe(true);
+    expect(
+      matchesAutoReplyRule(rule, { eventType: 'message', content: '<:wave:999888777>', customEmojiIds: ['999888777'] })
+    ).toBe(true);
     expect(matchesAutoReplyRule(rule, { eventType: 'message', content: 'plain text', customEmojiIds: [] })).toBe(false);
   });
 });

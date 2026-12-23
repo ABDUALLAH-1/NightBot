@@ -23,19 +23,31 @@ export function ReportPage() {
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>Report Queue Channel</Label>
-                <SingleChannelPicker value={data.queueChannelId} onChange={(queueChannelId) => setData({ ...data, queueChannelId })} />
+                <SingleChannelPicker
+                  value={data.queueChannelId}
+                  onChange={(queueChannelId) => setData({ ...data, queueChannelId })}
+                />
               </div>
               <div>
                 <Label>Notify Roles on Queued Reports</Label>
-                <MultiRolePicker values={data.notifyRoles} onChange={(notifyRoles) => setData({ ...data, notifyRoles })} />
+                <MultiRolePicker
+                  values={data.notifyRoles}
+                  onChange={(notifyRoles) => setData({ ...data, notifyRoles })}
+                />
               </div>
               <div>
                 <Label>Blocked Roles (Cannot Report)</Label>
-                <MultiRolePicker values={data.blockedRoles} onChange={(blockedRoles) => setData({ ...data, blockedRoles })} />
+                <MultiRolePicker
+                  values={data.blockedRoles}
+                  onChange={(blockedRoles) => setData({ ...data, blockedRoles })}
+                />
               </div>
               <div>
                 <Label>Exempt Roles (Cannot Be Reported)</Label>
-                <MultiRolePicker values={data.exemptRoles} onChange={(exemptRoles) => setData({ ...data, exemptRoles })} />
+                <MultiRolePicker
+                  values={data.exemptRoles}
+                  onChange={(exemptRoles) => setData({ ...data, exemptRoles })}
+                />
               </div>
 
               <div>
@@ -58,24 +70,59 @@ export function ReportPage() {
               </div>
 
               <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2 border-t border-separator pt-3">
-                <Switch isSelected={data.requireMultipleReports} onChange={(requireMultipleReports) => setData({ ...data, requireMultipleReports })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Require Multiple Distinct Reports Before Queueing</Switch.Content>
+                <Switch
+                  isSelected={data.requireMultipleReports}
+                  onChange={(requireMultipleReports) => setData({ ...data, requireMultipleReports })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Require Multiple Distinct Reports Before Queueing
+                  </Switch.Content>
                 </Switch>
-                <Switch isSelected={data.autoDeleteEnabled} onChange={(autoDeleteEnabled) => setData({ ...data, autoDeleteEnabled })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Auto-Delete Reported Messages Over Threshold</Switch.Content>
+                <Switch
+                  isSelected={data.autoDeleteEnabled}
+                  onChange={(autoDeleteEnabled) => setData({ ...data, autoDeleteEnabled })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Auto-Delete Reported Messages Over Threshold
+                  </Switch.Content>
                 </Switch>
-                <Switch isSelected={data.allowAnonymous} onChange={(allowAnonymous) => setData({ ...data, allowAnonymous })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Allow Anonymous Reports</Switch.Content>
+                <Switch
+                  isSelected={data.allowAnonymous}
+                  onChange={(allowAnonymous) => setData({ ...data, allowAnonymous })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Allow Anonymous Reports
+                  </Switch.Content>
                 </Switch>
-                <Switch isSelected={data.notifyReportersOnReview} onChange={(notifyReportersOnReview) => setData({ ...data, notifyReportersOnReview })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>DM Reporters When Resolved/Discarded</Switch.Content>
+                <Switch
+                  isSelected={data.notifyReportersOnReview}
+                  onChange={(notifyReportersOnReview) => setData({ ...data, notifyReportersOnReview })}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    DM Reporters When Resolved/Discarded
+                  </Switch.Content>
                 </Switch>
               </div>
 
               <div className="sm:col-span-2 space-y-3 border-t border-separator pt-3">
                 <div>
                   <Label>Preset Message Report Reasons</Label>
-                  <TagInput values={data.messageReasons} onChange={(messageReasons) => setData({ ...data, messageReasons })} />
+                  <TagInput
+                    values={data.messageReasons}
+                    onChange={(messageReasons) => setData({ ...data, messageReasons })}
+                  />
                 </div>
                 <div>
                   <Label>Preset User Report Reasons</Label>

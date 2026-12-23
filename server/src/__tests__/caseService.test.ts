@@ -14,10 +14,38 @@ describe('CaseService helpers', () => {
 
   it('computes moderator leaderboard and per-action counts including automatic flags', () => {
     const stats = computeModStatsSummary([
-      { caseNumber: 1, action: 'warn', moderatorId: 'm1', automatic: false, voided: false, createdAt: new Date('2026-01-01') },
-      { caseNumber: 2, action: 'mute', moderatorId: 'm1', automatic: true, voided: false, createdAt: new Date('2026-01-02') },
-      { caseNumber: 3, action: 'ban', moderatorId: 'm2', automatic: false, voided: false, createdAt: new Date('2026-01-03') },
-      { caseNumber: 4, action: 'warn', moderatorId: 'm1', automatic: false, voided: true, createdAt: new Date('2026-01-04') },
+      {
+        caseNumber: 1,
+        action: 'warn',
+        moderatorId: 'm1',
+        automatic: false,
+        voided: false,
+        createdAt: new Date('2026-01-01'),
+      },
+      {
+        caseNumber: 2,
+        action: 'mute',
+        moderatorId: 'm1',
+        automatic: true,
+        voided: false,
+        createdAt: new Date('2026-01-02'),
+      },
+      {
+        caseNumber: 3,
+        action: 'ban',
+        moderatorId: 'm2',
+        automatic: false,
+        voided: false,
+        createdAt: new Date('2026-01-03'),
+      },
+      {
+        caseNumber: 4,
+        action: 'warn',
+        moderatorId: 'm1',
+        automatic: false,
+        voided: true,
+        createdAt: new Date('2026-01-04'),
+      },
     ]);
 
     expect(stats.totalActiveCases).toBe(3);

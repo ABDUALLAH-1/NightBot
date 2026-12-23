@@ -139,7 +139,13 @@ export class TaskScheduler {
         } else if (task.kind === 'temp_lock_expire' && task.guildId && task.channelId) {
           const guild = await this.client.guilds.fetch(task.guildId).catch(() => null);
           const ch = guild ? await guild.channels.fetch(task.channelId).catch(() => null) : null;
-          if (ch && 'permissionOverwrites' in ch && ch.isTextBased() && !ch.isDMBased() && ch.guildId === task.guildId) {
+          if (
+            ch &&
+            'permissionOverwrites' in ch &&
+            ch.isTextBased() &&
+            !ch.isDMBased() &&
+            ch.guildId === task.guildId
+          ) {
             const targetOverwriteId = (task.payload as { roleId?: string })?.roleId || guild?.id;
             if (targetOverwriteId) {
               await (ch as TextChannel).permissionOverwrites.edit(targetOverwriteId, {
@@ -154,9 +160,7 @@ export class TaskScheduler {
           const messageUrl = (task.payload as { messageUrl?: string })?.messageUrl;
           if (user) {
             await user
-              .send(
-                `⏰ **Reminder:** ${reminderText}${messageUrl ? `\nJump to message: ${messageUrl}` : ''}`
-              )
+              .send(`⏰ **Reminder:** ${reminderText}${messageUrl ? `\nJump to message: ${messageUrl}` : ''}`)
               .catch(() => null);
           }
           task.status = 'done';

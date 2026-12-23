@@ -3,12 +3,7 @@ import type { TextChannel } from 'discord.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
 import { handleSuggestionSubmission } from '../plugins/suggestions.js';
 import { handleReportSubmission } from '../plugins/reports.js';
-import {
-  buildNightEmbed,
-  parseSnowflake,
-  resolveGuildMember,
-  type UnifiedCommandContext,
-} from './helpers.js';
+import { buildNightEmbed, parseSnowflake, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
 
 export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, args, guild, member } = ctx;

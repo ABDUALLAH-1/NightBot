@@ -53,8 +53,14 @@ export function UsageLogsPage() {
         >
           <Tabs.ListContainer>
             <Tabs.List>
-              <Tabs.Tab id="dashboard">Dashboard Logs<Tabs.Indicator /></Tabs.Tab>
-              <Tabs.Tab id="command">Command Logs<Tabs.Indicator /></Tabs.Tab>
+              <Tabs.Tab id="dashboard">
+                Dashboard Logs
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="command">
+                Command Logs
+                <Tabs.Indicator />
+              </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
         </Tabs>
@@ -93,9 +99,7 @@ export function UsageLogsPage() {
               {
                 key: 'time',
                 header: 'Time',
-                render: (row) => (
-                  <span className="text-xs text-muted">{new Date(row.createdAt).toLocaleString()}</span>
-                ),
+                render: (row) => <span className="text-xs text-muted">{new Date(row.createdAt).toLocaleString()}</span>,
               },
             ]}
           />

@@ -94,17 +94,22 @@ export function CustomCommandsPage() {
 
   const exportCmd = async (id: string) => {
     if (!guildId) return;
-    const res = await apiFetch<{ code: string }>(`/api/v1/guilds/${guildId}/custom-commands/${id}/export`, { method: 'POST' });
+    const res = await apiFetch<{ code: string }>(`/api/v1/guilds/${guildId}/custom-commands/${id}/export`, {
+      method: 'POST',
+    });
     await navigator.clipboard.writeText(res.code).catch(() => null);
     toast.success(`Share code copied: ${res.code}`);
   };
 
   const doImport = async () => {
     if (!guildId || !importCode.trim()) return;
-    const res = await apiFetch<{ template: Partial<CustomCmdDoc> }>(`/api/v1/guilds/${guildId}/custom-commands/import`, {
-      method: 'POST',
-      body: JSON.stringify({ code: importCode.trim() }),
-    });
+    const res = await apiFetch<{ template: Partial<CustomCmdDoc> }>(
+      `/api/v1/guilds/${guildId}/custom-commands/import`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ code: importCode.trim() }),
+      }
+    );
     setImportOpen(false);
     setImportCode('');
     setEditing({ ...EMPTY_CMD, ...res.template, _id: undefined });
@@ -139,7 +144,13 @@ export function CustomCommandsPage() {
               <p className="text-xs text-muted">{cmd.description || 'Custom server command'}</p>
             </Card.Header>
             <Card.Footer className="flex justify-end gap-1.5 pt-2">
-              <Button size="sm" variant="ghost" isIconOnly aria-label="Export Code" onPress={() => cmd._id && void exportCmd(cmd._id)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                isIconOnly
+                aria-label="Export Code"
+                onPress={() => cmd._id && void exportCmd(cmd._id)}
+              >
                 <Download className="h-3.5 w-3.5" />
               </Button>
               <Button size="sm" variant="outline" onPress={() => setEditing(JSON.parse(JSON.stringify(cmd)))}>
@@ -168,12 +179,17 @@ export function CustomCommandsPage() {
                     <Input
                       value={editing.name}
                       placeholder="rules"
-                      onChange={(e) => setEditing({ ...editing, name: e.target.value.toLowerCase().replace(/\s+/g, '') })}
+                      onChange={(e) =>
+                        setEditing({ ...editing, name: e.target.value.toLowerCase().replace(/\s+/g, '') })
+                      }
                     />
                   </div>
                   <div>
                     <Label>Description</Label>
-                    <Input value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
+                    <Input
+                      value={editing.description}
+                      onChange={(e) => setEditing({ ...editing, description: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label>Cooldown (Seconds)</Label>
@@ -181,14 +197,24 @@ export function CustomCommandsPage() {
                       type="number"
                       min={0}
                       value={String(editing.cooldown.seconds)}
-                      onChange={(e) => setEditing({ ...editing, cooldown: { ...editing.cooldown, seconds: Number(e.target.value) || 0 } })}
+                      onChange={(e) =>
+                        setEditing({
+                          ...editing,
+                          cooldown: { ...editing.cooldown, seconds: Number(e.target.value) || 0 },
+                        })
+                      }
                     />
                   </div>
                   <div>
                     <Label>Cooldown Scope</Label>
                     <select
                       value={editing.cooldown.type}
-                      onChange={(e) => setEditing({ ...editing, cooldown: { ...editing.cooldown, type: e.target.value as 'user' | 'server' } })}
+                      onChange={(e) =>
+                        setEditing({
+                          ...editing,
+                          cooldown: { ...editing.cooldown, type: e.target.value as 'user' | 'server' },
+                        })
+                      }
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
                       <option value="user">Per User</option>
@@ -199,13 +225,34 @@ export function CustomCommandsPage() {
 
                 <div className="flex flex-wrap gap-4">
                   <Switch isSelected={editing.enabled} onChange={(enabled) => setEditing({ ...editing, enabled })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Enabled</Switch.Content>
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Enabled
+                    </Switch.Content>
                   </Switch>
-                  <Switch isSelected={editing.deleteTrigger} onChange={(deleteTrigger) => setEditing({ ...editing, deleteTrigger })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Delete Trigger Message</Switch.Content>
+                  <Switch
+                    isSelected={editing.deleteTrigger}
+                    onChange={(deleteTrigger) => setEditing({ ...editing, deleteTrigger })}
+                  >
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Delete Trigger Message
+                    </Switch.Content>
                   </Switch>
-                  <Switch isSelected={editing.suppressCommandOutput} onChange={(suppressCommandOutput) => setEditing({ ...editing, suppressCommandOutput })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Silent Execution ({'{c!...}'} only)</Switch.Content>
+                  <Switch
+                    isSelected={editing.suppressCommandOutput}
+                    onChange={(suppressCommandOutput) => setEditing({ ...editing, suppressCommandOutput })}
+                  >
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Silent Execution ({'{c!...}'} only)
+                    </Switch.Content>
                   </Switch>
                 </div>
 
@@ -221,31 +268,44 @@ export function CustomCommandsPage() {
                     <Label>Required Roles (Never bypassed)</Label>
                     <MultiRolePicker
                       values={editing.permissions.requiredRoles}
-                      onChange={(requiredRoles) => setEditing({ ...editing, permissions: { ...editing.permissions, requiredRoles } })}
+                      onChange={(requiredRoles) =>
+                        setEditing({ ...editing, permissions: { ...editing.permissions, requiredRoles } })
+                      }
                     />
                   </div>
                   <div>
                     <Label>Ignored Roles</Label>
                     <MultiRolePicker
                       values={editing.permissions.ignoredRoles}
-                      onChange={(ignoredRoles) => setEditing({ ...editing, permissions: { ...editing.permissions, ignoredRoles } })}
+                      onChange={(ignoredRoles) =>
+                        setEditing({ ...editing, permissions: { ...editing.permissions, ignoredRoles } })
+                      }
                     />
                   </div>
                   <div>
                     <Label>Required Channels</Label>
                     <MultiChannelPicker
                       values={editing.permissions.requiredChannels}
-                      onChange={(requiredChannels) => setEditing({ ...editing, permissions: { ...editing.permissions, requiredChannels } })}
+                      onChange={(requiredChannels) =>
+                        setEditing({ ...editing, permissions: { ...editing.permissions, requiredChannels } })
+                      }
                     />
                   </div>
                 </div>
 
-                <UnifiedMessageEditor value={editing.response} onChange={(response) => setEditing({ ...editing, response })} />
+                <UnifiedMessageEditor
+                  value={editing.response}
+                  onChange={(response) => setEditing({ ...editing, response })}
+                />
               </Modal.Body>
             )}
             <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>Cancel</Button>
-              <Button variant="primary" size="sm" onPress={() => void saveCmd()}>Save Command</Button>
+              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => void saveCmd()}>
+                Save Command
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>
@@ -255,14 +315,25 @@ export function CustomCommandsPage() {
       <Modal.Backdrop isOpen={importOpen} onOpenChange={setImportOpen} isDismissable>
         <Modal.Container size="sm">
           <Modal.Dialog>
-            <Modal.Header><Modal.Heading>Import Shared Command</Modal.Heading></Modal.Header>
+            <Modal.Header>
+              <Modal.Heading>Import Shared Command</Modal.Heading>
+            </Modal.Header>
             <Modal.Body className="space-y-2">
               <Label>NightBot Share Code</Label>
-              <TextArea rows={2} value={importCode} onChange={(e) => setImportCode(e.target.value)} placeholder="nb_a1b2c3d4e5" />
+              <TextArea
+                rows={2}
+                value={importCode}
+                onChange={(e) => setImportCode(e.target.value)}
+                placeholder="nb_a1b2c3d4e5"
+              />
             </Modal.Body>
             <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={() => setImportOpen(false)}>Cancel</Button>
-              <Button variant="primary" size="sm" onPress={() => void doImport()}>Load Template</Button>
+              <Button variant="ghost" size="sm" onPress={() => setImportOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => void doImport()}>
+                Load Template
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

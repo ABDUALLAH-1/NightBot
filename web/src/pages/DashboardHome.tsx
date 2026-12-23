@@ -41,7 +41,8 @@ export function DashboardHome() {
               <div>
                 <h1 className="text-2xl font-bold">{guildSummary.guild.name}</h1>
                 <p className="text-sm text-muted">
-                  Prefix: <code className="text-accent">{guildSummary.core.prefix}</code> • Boost Level {guildSummary.guild.premiumTier}
+                  Prefix: <code className="text-accent">{guildSummary.core.prefix}</code> • Boost Level{' '}
+                  {guildSummary.guild.premiumTier}
                 </p>
               </div>
             </div>
@@ -51,9 +52,24 @@ export function DashboardHome() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { label: t('overview.members'), val: guildSummary.guild.memberCount, icon: Users, color: 'text-accent' },
-              { label: t('overview.activeCases'), val: guildSummary.stats.activeCases, icon: Activity, color: 'text-accent' },
-              { label: t('overview.openSuggestions'), val: guildSummary.stats.openSuggestions, icon: Lightbulb, color: 'text-emerald-400' },
-              { label: t('overview.pendingAppeals'), val: guildSummary.stats.pendingAppeals, icon: Gavel, color: 'text-amber-400' },
+              {
+                label: t('overview.activeCases'),
+                val: guildSummary.stats.activeCases,
+                icon: Activity,
+                color: 'text-accent',
+              },
+              {
+                label: t('overview.openSuggestions'),
+                val: guildSummary.stats.openSuggestions,
+                icon: Lightbulb,
+                color: 'text-emerald-400',
+              },
+              {
+                label: t('overview.pendingAppeals'),
+                val: guildSummary.stats.pendingAppeals,
+                icon: Gavel,
+                color: 'text-amber-400',
+              },
             ].map((kpi) => (
               <Card key={kpi.label} className="nb-glow-card">
                 <Card.Content className="flex items-center justify-between p-4">
@@ -79,7 +95,8 @@ export function DashboardHome() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {PLUGINS_REGISTRY.map((plugin) => {
                 const isEnabled = Boolean(guildSummary.enabledPlugins?.[plugin.id]);
-                const path = plugin.id === 'settings' ? `/dashboard/${guildId}/settings` : `/dashboard/${guildId}/${plugin.slug}`;
+                const path =
+                  plugin.id === 'settings' ? `/dashboard/${guildId}/settings` : `/dashboard/${guildId}/${plugin.slug}`;
                 return (
                   <Card key={plugin.id} className="nb-glow-card flex flex-col justify-between">
                     <Card.Header className="flex flex-row items-start justify-between gap-2 pb-2">
@@ -94,8 +111,16 @@ export function DashboardHome() {
                         </div>
                       </div>
                       {plugin.id !== 'settings' && hasPagePerm('overview', 'edit') && (
-                        <Switch aria-label={plugin.defaultName} isSelected={isEnabled} onChange={(v) => void togglePlugin(plugin.id, v)}>
-                          <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
+                        <Switch
+                          aria-label={plugin.defaultName}
+                          isSelected={isEnabled}
+                          onChange={(v) => void togglePlugin(plugin.id, v)}
+                        >
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
                         </Switch>
                       )}
                     </Card.Header>

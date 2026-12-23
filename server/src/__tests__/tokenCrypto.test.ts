@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserSessionModel } from '../db/models/System.js';
-import {
-  decryptToken,
-  encryptStoredSessionTokens,
-  encryptToken,
-  isEncryptedToken,
-} from '../services/tokenCrypto.js';
+import { decryptToken, encryptStoredSessionTokens, encryptToken, isEncryptedToken } from '../services/tokenCrypto.js';
 import { resolveOptionalAuthUser } from '../api/middleware/auth.js';
 
 const SECRET_A = 'a'.repeat(48);
@@ -57,10 +52,14 @@ describe('OAuth token encryption', () => {
     const findById = vi.spyOn(UserSessionModel, 'findById');
     const req = { cookies: { nb_session: 'sess-1' }, headers: {} } as never;
 
-    findById.mockReturnValue({ lean: async () => ({ ...session, accessToken: encryptToken('tok', 'sess-1') }) } as never);
+    findById.mockReturnValue({
+      lean: async () => ({ ...session, accessToken: encryptToken('tok', 'sess-1') }),
+    } as never);
     expect((await resolveOptionalAuthUser(req))?.accessToken).toBe('tok');
 
-    findById.mockReturnValue({ lean: async () => ({ ...session, accessToken: encryptToken('tok', 'other') }) } as never);
+    findById.mockReturnValue({
+      lean: async () => ({ ...session, accessToken: encryptToken('tok', 'other') }),
+    } as never);
     expect(await resolveOptionalAuthUser(req)).toBeUndefined();
   });
 

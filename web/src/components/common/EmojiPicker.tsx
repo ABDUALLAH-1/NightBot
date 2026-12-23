@@ -3,7 +3,26 @@ import { Button, Input } from '@heroui/react';
 import { Smile } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';
 
-const UNICODE_PRESETS = ['✅', '❌', '⭐', '🌙', '🔥', '🛡️', '⚠️', '📌', '🎉', '❤️', '👍', '👎', '💡', '🚀', '💎', '🔒', '📝', '🤖'];
+const UNICODE_PRESETS = [
+  '✅',
+  '❌',
+  '⭐',
+  '🌙',
+  '🔥',
+  '🛡️',
+  '⚠️',
+  '📌',
+  '🎉',
+  '❤️',
+  '👍',
+  '👎',
+  '💡',
+  '🚀',
+  '💎',
+  '🔒',
+  '📝',
+  '🤖',
+];
 
 export function EmojiPicker({
   value,
@@ -18,9 +37,7 @@ export function EmojiPicker({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
 
-  const customEmojis = (guildSummary?.emojis ?? []).filter((e) =>
-    e.name.toLowerCase().includes(q.toLowerCase())
-  );
+  const customEmojis = (guildSummary?.emojis ?? []).filter((e) => e.name.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <div className="relative">

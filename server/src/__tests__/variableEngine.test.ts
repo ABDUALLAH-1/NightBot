@@ -136,9 +136,7 @@ describe('VariableEngine', () => {
       'Hi {user} ({user.username}/{user.nick}) in {channel.name} — {server.name} #{server.membersSuffix}',
       createBaseCtx()
     );
-    expect(res.text).toBe(
-      'Hi <@282586181856657409> (el10/Captain) in commands — NightGuild #21st'
-    );
+    expect(res.text).toBe('Hi <@282586181856657409> (el10/Captain) in commands — NightGuild #21st');
   });
 
   it('resolves argument variables, joined {N+}, role variables, and {splitArgsWithPipe}', async () => {
@@ -176,11 +174,7 @@ describe('VariableEngine', () => {
     expect(timeRes.text).toBe('<t:1766923200:F>');
 
     const adv = await resolveVariables(
-      [
-        '{pick1:kick {2+}}',
-        '{pick2:warn {2+}}',
-        '{c!{pick{1}}}',
-      ].join('\n'),
+      ['{pick1:kick {2+}}', '{pick2:warn {2+}}', '{c!{pick{1}}}'].join('\n'),
       createBaseCtx({ rawArgsString: '2 @bob spamming' })
     );
     expect(adv.nestedCommands).toEqual(['warn @bob spamming']);

@@ -1,4 +1,11 @@
-import { PermissionsBitField, SnowflakeUtil, type Client, type Guild, type GuildMember, type TextChannel } from 'discord.js';
+import {
+  PermissionsBitField,
+  SnowflakeUtil,
+  type Client,
+  type Guild,
+  type GuildMember,
+  type TextChannel,
+} from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { FormSchema, type FormValidationRule } from '@nightbot/shared';
 import { FormModel, FormResponseModel } from '../../db/models/Community.js';
@@ -48,7 +55,9 @@ export function toPublicQuestions(questions: unknown[], showPointValues: boolean
 export function sanitizeAnswers(
   questions: FormQuestionLite[],
   raw: unknown
-): { answers: Record<string, string | string[]> } | { error: string; questionId?: string; title?: string; rule?: string } {
+):
+  | { answers: Record<string, string | string[]> }
+  | { error: string; questionId?: string; title?: string; rule?: string } {
   if (raw !== undefined && !isPlainObject(raw)) return { error: 'INVALID_ANSWERS' };
   const input = (raw ?? {}) as Record<string, unknown>;
   if (jsonSize(input) > MAX_ANSWERS_BYTES) return { error: 'ANSWERS_TOO_LARGE' };
@@ -120,7 +129,10 @@ async function applyFormActions(params: {
       const ch = await guild.channels.fetch(act.channelId).catch(() => null);
       if (ch && ch.isTextBased() && !ch.isDMBased() && ch.guildId === guild.id) {
         await (ch as TextChannel)
-          .send({ content: fillTemplate(act.message, vars).slice(0, 2000), allowedMentions: { users: [params.respondentId] } })
+          .send({
+            content: fillTemplate(act.message, vars).slice(0, 2000),
+            allowedMentions: { users: [params.respondentId] },
+          })
           .catch(() => null);
       }
     } else if (type === 'send_dm' && act.message && params.dmConsent) {
@@ -138,12 +150,19 @@ function validateFormRefs(req: FastifyRequest, reply: FastifyReply, data: Record
   const guild = req.guildActor!.guild;
   const sub = (data.submissionSettings ?? {}) as { channelId?: string | null };
   if (sub.channelId && !isGuildChannel(guild, sub.channelId)) {
-    void reply.code(400).send({ error: 'INVALID_CHANNEL', message: 'The log channel must be a channel in this server.' });
+    void reply
+      .code(400)
+      .send({ error: 'INVALID_CHANNEL', message: 'The log channel must be a channel in this server.' });
     return false;
   }
-  for (const act of [...((data.approvalActions as FormAction[]) ?? []), ...((data.rejectionActions as FormAction[]) ?? [])]) {
+  for (const act of [
+    ...((data.approvalActions as FormAction[]) ?? []),
+    ...((data.rejectionActions as FormAction[]) ?? []),
+  ]) {
     if (act.channelId && !isGuildChannel(guild, act.channelId)) {
-      void reply.code(400).send({ error: 'INVALID_CHANNEL', message: 'Action channels must be channels in this server.' });
+      void reply
+        .code(400)
+        .send({ error: 'INVALID_CHANNEL', message: 'Action channels must be channels in this server.' });
       return false;
     }
   }
@@ -194,7 +213,11 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       const parsed = FormSchema.safeParse(req.body);
       if (!parsed.success) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
       if (!validateFormRefs(req, reply, parsed.data as Record<string, unknown>)) return;
-      const updated = await FormModel.findOneAndUpdate({ _id: formId, guildId }, { $set: parsed.data }, { returnDocument: 'after' }).lean();
+      const updated = await FormModel.findOneAndUpdate(
+        { _id: formId, guildId },
+        { $set: parsed.data },
+        { returnDocument: 'after' }
+      ).lean();
       if (!updated) return reply.code(404).send({ error: 'NOT_FOUND' });
       await recordUsageLog({
         guildId,
@@ -248,17 +271,21 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       const { guildId, formId, resId } = req.params as { guildId: string; formId: string; resId: string };
       const { decision, comment } = (req.body ?? {}) as { decision?: unknown; comment?: unknown };
       if (decision !== 'approved' && decision !== 'rejected') {
-        return reply.code(400).send({ error: 'VALIDATION_ERROR', message: 'decision must be "approved" or "rejected".' });
+        return reply
+          .code(400)
+          .send({ error: 'VALIDATION_ERROR', message: 'decision must be "approved" or "rejected".' });
       }
       const cleanComment = typeof comment === 'string' ? comment.slice(0, 1000) : '';
 
       const [form, response] = await Promise.all([
-        FormModel.findOne({ _id: formId, guildId }).lean<Record<string, unknown> & { name: string } | null>(),
+        FormModel.findOne({ _id: formId, guildId }).lean<(Record<string, unknown> & { name: string }) | null>(),
         FormResponseModel.findOne({ _id: resId, formId, guildId }),
       ]);
       if (!form || !response) return reply.code(404).send({ error: 'NOT_FOUND' });
       if (response.status !== 'pending') {
-        return reply.code(409).send({ error: 'ALREADY_REVIEWED', message: `This response was already ${response.status}.` });
+        return reply
+          .code(409)
+          .send({ error: 'ALREADY_REVIEWED', message: `This response was already ${response.status}.` });
       }
 
       response.status = decision;
@@ -271,7 +298,8 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       const guild = discordClient.guilds.cache.get(guildId);
       if (guild && response.respondentId && response.respondentId !== 'anonymous' && !response.isTest) {
         const member = await guild.members.fetch(response.respondentId).catch(() => null);
-        const actions = ((decision === 'approved' ? form.approvalActions : form.rejectionActions) ?? []) as FormAction[];
+        const actions = ((decision === 'approved' ? form.approvalActions : form.rejectionActions) ??
+          []) as FormAction[];
         const dmSent = await applyFormActions({
           guild,
           member,
@@ -306,7 +334,7 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
   // Public Form Portal
   app.get('/api/v1/portal/forms/:formId', async (req, reply) => {
     const { formId } = req.params as { formId: string };
-    const form = await FormModel.findById(formId).lean<Record<string, unknown> & { guildId: string } | null>();
+    const form = await FormModel.findById(formId).lean<(Record<string, unknown> & { guildId: string }) | null>();
     if (!form) return reply.code(404).send({ error: 'FORM_NOT_FOUND' });
     const guild = discordClient.guilds.cache.get(form.guildId);
     const user = await resolveOptionalAuthUser(req);
@@ -352,7 +380,11 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
     const guild = discordClient.guilds.cache.get(form.guildId);
     const respSettings = (form.responseSettings ?? {}) as Record<string, unknown>;
     const subSettings = (form.submissionSettings ?? {}) as Record<string, unknown>;
-    const autoClose = (form.autoClose ?? {}) as { enabled?: boolean; closeAt?: string | null; maxResponses?: number | null };
+    const autoClose = (form.autoClose ?? {}) as {
+      enabled?: boolean;
+      closeAt?: string | null;
+      maxResponses?: number | null;
+    };
 
     // Test submissions are only for people who can edit this form.
     let isTest = false;
@@ -360,14 +392,20 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       if (!user || !guild) return reply.code(403).send({ error: 'TEST_NOT_ALLOWED' });
       const actor = await resolveGuildActor(guild, user.userId);
       const cfg = await getGuildConfig(form.guildId);
-      if (!actorCan(cfg, actor, user.userId, 'forms', 'edit')) return reply.code(403).send({ error: 'TEST_NOT_ALLOWED' });
+      if (!actorCan(cfg, actor, user.userId, 'forms', 'edit'))
+        return reply.code(403).send({ error: 'TEST_NOT_ALLOWED' });
       isTest = true;
     }
 
     if (!isTest) {
       const closeAtMs = autoClose.enabled && autoClose.closeAt ? Date.parse(autoClose.closeAt) : NaN;
       if (!form.isOpen || (Number.isFinite(closeAtMs) && Date.now() >= closeAtMs)) {
-        return reply.code(403).send({ error: 'FORM_CLOSED', message: String(subSettings.closedMessage ?? 'This form is currently closed.') });
+        return reply
+          .code(403)
+          .send({
+            error: 'FORM_CLOSED',
+            message: String(subSettings.closedMessage ?? 'This form is currently closed.'),
+          });
       }
       // Legacy docs used submissionSettings.requireDiscordLogin; the current schema uses responseSettings.allowAnonymous.
       const loginRequired = subSettings.requireDiscordLogin === false ? false : respSettings.allowAnonymous !== true;
@@ -376,29 +414,54 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       if (user) {
         if (respSettings.serverMembersOnly !== false || Number(respSettings.minMemberAgeDays ?? 0) > 0) {
           const member = guild ? await guild.members.fetch(user.userId).catch(() => null) : null;
-          if (!member) return reply.code(403).send({ error: 'NOT_A_MEMBER', message: 'Only members of this server can submit this form.' });
+          if (!member)
+            return reply
+              .code(403)
+              .send({ error: 'NOT_A_MEMBER', message: 'Only members of this server can submit this form.' });
           const minMemberDays = Number(respSettings.minMemberAgeDays ?? 0);
-          if (minMemberDays > 0 && member.joinedTimestamp && Date.now() - member.joinedTimestamp < minMemberDays * 86_400_000) {
-            return reply.code(403).send({ error: 'MEMBER_TOO_NEW', message: `You must be in the server for ${minMemberDays} day(s) first.` });
+          if (
+            minMemberDays > 0 &&
+            member.joinedTimestamp &&
+            Date.now() - member.joinedTimestamp < minMemberDays * 86_400_000
+          ) {
+            return reply
+              .code(403)
+              .send({
+                error: 'MEMBER_TOO_NEW',
+                message: `You must be in the server for ${minMemberDays} day(s) first.`,
+              });
           }
         }
         const minAccountDays = Number(respSettings.minAccountAgeDays ?? 0);
         if (minAccountDays > 0) {
           const createdMs = Number(SnowflakeUtil.timestampFrom(user.userId));
           if (Date.now() - createdMs < minAccountDays * 86_400_000) {
-            return reply.code(403).send({ error: 'ACCOUNT_TOO_NEW', message: `Your Discord account must be ${minAccountDays} day(s) old.` });
+            return reply
+              .code(403)
+              .send({
+                error: 'ACCOUNT_TOO_NEW',
+                message: `Your Discord account must be ${minAccountDays} day(s) old.`,
+              });
           }
         }
         if (respSettings.onePerMember === true || Number(respSettings.cooldownDays ?? 0) > 0) {
-          const last = await FormResponseModel.findOne({ formId: String(form._id), respondentId: user.userId, isTest: false })
+          const last = await FormResponseModel.findOne({
+            formId: String(form._id),
+            respondentId: user.userId,
+            isTest: false,
+          })
             .sort({ createdAt: -1 })
             .lean<{ createdAt: Date } | null>();
           if (last && respSettings.onePerMember === true) {
-            return reply.code(409).send({ error: 'ALREADY_SUBMITTED', message: 'You have already submitted this form.' });
+            return reply
+              .code(409)
+              .send({ error: 'ALREADY_SUBMITTED', message: 'You have already submitted this form.' });
           }
           const cooldownDays = Number(respSettings.cooldownDays ?? 0);
           if (last && cooldownDays > 0 && Date.now() - new Date(last.createdAt).getTime() < cooldownDays * 86_400_000) {
-            return reply.code(429).send({ error: 'COOLDOWN_ACTIVE', message: `Please wait ${cooldownDays} day(s) between submissions.` });
+            return reply
+              .code(429)
+              .send({ error: 'COOLDOWN_ACTIVE', message: `Please wait ${cooldownDays} day(s) between submissions.` });
           }
         }
       }

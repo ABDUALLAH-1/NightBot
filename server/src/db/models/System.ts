@@ -20,8 +20,7 @@ const scheduledTaskSchema = new Schema(
   },
   { timestamps: true, collection: 'scheduled_tasks' }
 );
-export const ScheduledTaskModel =
-  mongoose.models.ScheduledTask || mongoose.model('ScheduledTask', scheduledTaskSchema);
+export const ScheduledTaskModel = mongoose.models.ScheduledTask || mongoose.model('ScheduledTask', scheduledTaskSchema);
 
 const usageLogSchema = new Schema(
   {
@@ -57,8 +56,7 @@ const messageCacheSchema = new Schema(
   { collection: 'message_cache' }
 );
 messageCacheSchema.index({ createdAt: 1 }, { expireAfterSeconds: DISCORD_LIMITS.MESSAGE_CACHE_TTL_SECONDS });
-export const MessageCacheModel =
-  mongoose.models.MessageCache || mongoose.model('MessageCache', messageCacheSchema);
+export const MessageCacheModel = mongoose.models.MessageCache || mongoose.model('MessageCache', messageCacheSchema);
 
 const userSessionSchema = new Schema(
   {
@@ -75,8 +73,7 @@ const userSessionSchema = new Schema(
   { timestamps: true, collection: 'user_sessions' }
 );
 userSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-export const UserSessionModel =
-  mongoose.models.UserSession || mongoose.model('UserSession', userSessionSchema);
+export const UserSessionModel = mongoose.models.UserSession || mongoose.model('UserSession', userSessionSchema);
 
 const userPreferenceSchema = new Schema(
   {

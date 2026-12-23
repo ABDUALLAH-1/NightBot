@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PLUGINS_REGISTRY, DASHBOARD_PAGE_KEYS } from '../constants/plugins.js';
-import {
-  BUILT_IN_COMMANDS,
-  CONTEXT_MENU_COMMANDS,
-  FUN_COMMANDS,
-} from '../constants/commands.js';
+import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS, FUN_COMMANDS } from '../constants/commands.js';
 import { DISCORD_LIMITS } from '../constants/limits.js';
 
 describe('NightBot shared catalog parity', () => {

@@ -31,7 +31,11 @@ export function PublicFormPage() {
     apiFetch<PublicFormPayload>(`/api/v1/portal/forms/${formId}`, { silent: true })
       .then(setData)
       .catch((err: ApiError) =>
-        setLoadError(err.status === 404 ? 'This form does not exist or was removed.' : 'This form could not be loaded. Please try again later.')
+        setLoadError(
+          err.status === 404
+            ? 'This form does not exist or was removed.'
+            : 'This form could not be loaded. Please try again later.'
+        )
       );
   }, [formId]);
 
@@ -65,9 +69,7 @@ export function PublicFormPage() {
         ) : (
           <Card className="nb-glow-card">
             <Card.Header className="border-b border-separator pb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-accent">
-                {data.form.guildName}
-              </div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-accent">{data.form.guildName}</div>
               <Card.Title className="text-2xl">{data.form.name}</Card.Title>
               <Card.Description>{data.form.description}</Card.Description>
             </Card.Header>

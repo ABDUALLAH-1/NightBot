@@ -18,12 +18,7 @@ export type PluginId =
   | 'suggestions'
   | 'welcome';
 
-export type DashboardPageKey =
-  | 'overview'
-  | 'settings'
-  | 'commands'
-  | 'usage-logs'
-  | Exclude<PluginId, 'settings'>;
+export type DashboardPageKey = 'overview' | 'settings' | 'commands' | 'usage-logs' | Exclude<PluginId, 'settings'>;
 
 export type RbacAction = 'view' | 'create' | 'edit' | 'delete';
 

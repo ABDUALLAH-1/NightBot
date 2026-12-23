@@ -88,9 +88,7 @@ export function AutoReplyPage() {
                   <Chip.Label>{item.triggers.length} trigger(s)</Chip.Label>
                 </Chip>
               </div>
-              <Card.Description className="text-xs capitalize">
-                Response: {item.responseType}
-              </Card.Description>
+              <Card.Description className="text-xs capitalize">Response: {item.responseType}</Card.Description>
             </Card.Header>
             <Card.Footer className="flex justify-end gap-2">
               <Button size="sm" variant="outline" onPress={() => setEditing(JSON.parse(JSON.stringify(item)))}>
@@ -116,16 +114,27 @@ export function AutoReplyPage() {
       <Modal.Backdrop isOpen={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} isDismissable>
         <Modal.Container size="lg" className="max-w-5xl">
           <Modal.Dialog>
-            <Modal.Header><Modal.Heading>Auto Reply Rule</Modal.Heading></Modal.Header>
+            <Modal.Header>
+              <Modal.Heading>Auto Reply Rule</Modal.Heading>
+            </Modal.Header>
             {editing && (
               <Modal.Body className="space-y-4 max-h-[75vh] overflow-y-auto">
                 <div className="grid gap-3 sm:grid-cols-2 items-center">
                   <div>
                     <Label>Rule Name</Label>
-                    <Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="Boost Thanks" />
+                    <Input
+                      value={editing.name}
+                      onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                      placeholder="Boost Thanks"
+                    />
                   </div>
                   <Switch isSelected={editing.enabled} onChange={(enabled) => setEditing({ ...editing, enabled })}>
-                    <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Enabled</Switch.Content>
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      Enabled
+                    </Switch.Content>
                   </Switch>
                 </div>
 
@@ -196,7 +205,15 @@ export function AutoReplyPage() {
                           Wildcard
                         </label>
                         {editing.triggers.length > 1 && (
-                          <Button size="sm" variant="ghost" onPress={() => setEditing({ ...editing, triggers: editing.triggers.filter((_, i) => i !== idx) })}>×</Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onPress={() =>
+                              setEditing({ ...editing, triggers: editing.triggers.filter((_, i) => i !== idx) })
+                            }
+                          >
+                            ×
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -204,8 +221,20 @@ export function AutoReplyPage() {
                 </div>
 
                 <div className="flex gap-2">
-                  <Button size="sm" variant={editing.responseType === 'message' ? 'primary' : 'outline'} onPress={() => setEditing({ ...editing, responseType: 'message' })}>Send Message</Button>
-                  <Button size="sm" variant={editing.responseType === 'reaction' ? 'primary' : 'outline'} onPress={() => setEditing({ ...editing, responseType: 'reaction' })}>Add Reactions (max 10)</Button>
+                  <Button
+                    size="sm"
+                    variant={editing.responseType === 'message' ? 'primary' : 'outline'}
+                    onPress={() => setEditing({ ...editing, responseType: 'message' })}
+                  >
+                    Send Message
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={editing.responseType === 'reaction' ? 'primary' : 'outline'}
+                    onPress={() => setEditing({ ...editing, responseType: 'reaction' })}
+                  >
+                    Add Reactions (max 10)
+                  </Button>
                 </div>
 
                 {editing.responseType === 'reaction' ? (
@@ -221,7 +250,14 @@ export function AutoReplyPage() {
                       {editing.reactions.map((em, i) => (
                         <Chip key={i} size="sm" variant="soft" color="accent">
                           <Chip.Label>{em}</Chip.Label>
-                          <button type="button" onClick={() => setEditing({ ...editing, reactions: editing.reactions.filter((_, j) => j !== i) })}>×</button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditing({ ...editing, reactions: editing.reactions.filter((_, j) => j !== i) })
+                            }
+                          >
+                            ×
+                          </button>
                         </Chip>
                       ))}
                     </div>
@@ -235,8 +271,12 @@ export function AutoReplyPage() {
               </Modal.Body>
             )}
             <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>Cancel</Button>
-              <Button variant="primary" size="sm" onPress={() => void saveRule()}>Save Rule</Button>
+              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => void saveRule()}>
+                Save Rule
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

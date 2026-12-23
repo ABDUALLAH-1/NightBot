@@ -52,7 +52,13 @@ export function SingleRolePicker({
 
       {open && (
         <div className="absolute z-40 mt-1 w-full min-w-[14rem] rounded-xl border border-border bg-overlay p-2 shadow-xl">
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('common.search')} className="mb-2" autoFocus />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t('common.search')}
+            className="mb-2"
+            autoFocus
+          />
           <div className="max-h-56 overflow-y-auto space-y-0.5">
             {filtered.map((role) => (
               <button
@@ -116,7 +122,9 @@ export function MultiRolePicker({
         className="w-full justify-between font-normal"
         onPress={() => setOpen((o) => !o)}
       >
-        <span>{placeholder || t('common.selectRoles')} ({values.length})</span>
+        <span>
+          {placeholder || t('common.selectRoles')} ({values.length})
+        </span>
         <ChevronDown className="h-3.5 w-3.5 text-muted" />
       </Button>
 
@@ -142,7 +150,13 @@ export function MultiRolePicker({
 
       {open && (
         <div className="absolute z-40 mt-1 w-full min-w-[14rem] rounded-xl border border-border bg-overlay p-2 shadow-xl">
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('common.search')} className="mb-2" autoFocus />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t('common.search')}
+            className="mb-2"
+            autoFocus
+          />
           <div className="max-h-56 overflow-y-auto space-y-0.5">
             {filtered.map((role) => {
               const checked = values.includes(role.id);

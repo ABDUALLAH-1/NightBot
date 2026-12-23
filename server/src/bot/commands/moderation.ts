@@ -1,10 +1,5 @@
 import crypto from 'node:crypto';
-import {
-  COMMAND_DURATION_BOUNDS,
-  formatDurationHuman,
-  parseDuration,
-  type DurationBounds,
-} from '@nightbot/shared';
+import { COMMAND_DURATION_BOUNDS, formatDurationHuman, parseDuration, type DurationBounds } from '@nightbot/shared';
 import type { Message, TextChannel } from 'discord.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
@@ -240,7 +235,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       await runAutoPunishHook(ctx, targetRes.targetUserId);
       const caseTxt = config.moderation.showCaseNumberOnConfirmation ? ` (Case #${created.caseNumber})` : '';
       const rsnTxt = config.moderation.showReasonOnConfirmation ? ` — ${reason}` : '';
-      await ctx.reply({ content: `Warned <@${targetRes.targetUserId}>${caseTxt}${rsnTxt}.`, silent: silent || config.moderation.silentOnSuccess });
+      await ctx.reply({
+        content: `Warned <@${targetRes.targetUserId}>${caseTxt}${rsnTxt}.`,
+        silent: silent || config.moderation.silentOnSuccess,
+      });
       return true;
     }
 
@@ -272,7 +270,11 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         await ctx.reply('NightBot cannot mute this member due to role hierarchy or missing permissions.');
         return true;
       }
-      const parsed = parseLeadingDurationAndReason(targetRes.remainingArgs, COMMAND_DURATION_BOUNDS.mute, ctx.explicitDuration);
+      const parsed = parseLeadingDurationAndReason(
+        targetRes.remainingArgs,
+        COMMAND_DURATION_BOUNDS.mute,
+        ctx.explicitDuration
+      );
       if (parsed.error) {
         await ctx.reply(parsed.error);
         return true;
@@ -349,7 +351,12 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         if (config.moderation.mutedRoleId && member.roles.cache.has(config.moderation.mutedRoleId)) {
           await member.roles.remove(config.moderation.mutedRoleId, reason).catch(() => null);
         }
-        const lastMute = await ModCaseModel.findOne({ guildId: guild.id, targetId: member.id, action: 'mute', active: true }).sort({ caseNumber: -1 });
+        const lastMute = await ModCaseModel.findOne({
+          guildId: guild.id,
+          targetId: member.id,
+          action: 'mute',
+          active: true,
+        }).sort({ caseNumber: -1 });
         if (lastMute?.savedRoles?.length) {
           await member.roles.add(lastMute.savedRoles.filter((r: string) => guild.roles.cache.has(r))).catch(() => null);
           lastMute.active = false;
@@ -364,7 +371,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         reason,
       });
       await sendModLogEntry(ctx, created.caseNumber, 'unmute', targetRes.targetUserId, reason, null);
-      await ctx.reply({ content: `Unmuted <@${targetRes.targetUserId}> (Case #${created.caseNumber}).`, silent: silent || config.moderation.silentOnSuccess });
+      await ctx.reply({
+        content: `Unmuted <@${targetRes.targetUserId}> (Case #${created.caseNumber}).`,
+        silent: silent || config.moderation.silentOnSuccess,
+      });
       return true;
     }
 
@@ -397,7 +407,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         points: config.autoPunish.pointValues.kick,
       });
       await sendModLogEntry(ctx, created.caseNumber, 'kick', member.id, reason, null);
-      await ctx.reply({ content: `Kicked **${member.user.username}** (Case #${created.caseNumber}).`, silent: silent || config.moderation.silentOnSuccess });
+      await ctx.reply({
+        content: `Kicked **${member.user.username}** (Case #${created.caseNumber}).`,
+        silent: silent || config.moderation.silentOnSuccess,
+      });
       return true;
     }
 
@@ -421,14 +434,16 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         }
       }
       const rest = tokens.slice(1).join(' ');
-      const parsed = commandName === 'ban'
-        ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.ban, ctx.explicitDuration)
-        : { durationMs: null, reasonText: rest };
+      const parsed =
+        commandName === 'ban'
+          ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.ban, ctx.explicitDuration)
+          : { durationMs: null, reasonText: rest };
       if (parsed.error) {
         await ctx.reply(parsed.error);
         return true;
       }
-      const durationMs = parsed.durationMs ?? (commandName === 'ban' ? (config.moderation.defaultBanDurationMs ?? null) : null);
+      const durationMs =
+        parsed.durationMs ?? (commandName === 'ban' ? (config.moderation.defaultBanDurationMs ?? null) : null);
       const reason = resolvePresetReason(parsed.reasonText, config.moderation.presetReasons);
       await dmUserNotice(ctx, targetId, commandName === 'softban' ? 'Softban' : 'Ban', reason, durationMs, silent);
       await guild.members.ban(targetId, {
@@ -480,7 +495,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         reason,
       });
       await sendModLogEntry(ctx, created.caseNumber, 'unban', targetId, reason, null);
-      await ctx.reply({ content: `Unbanned <@${targetId}> (Case #${created.caseNumber}).`, silent: silent || config.moderation.silentOnSuccess });
+      await ctx.reply({
+        content: `Unbanned <@${targetId}> (Case #${created.caseNumber}).`,
+        silent: silent || config.moderation.silentOnSuccess,
+      });
       return true;
     }
 
@@ -495,9 +513,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       }
       const restStart = firstId && guild.channels.cache.has(firstId) ? 1 : 0;
       const rest = tokens.slice(restStart).join(' ');
-      const parsed = commandName === 'lock'
-        ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.lock, ctx.explicitDuration)
-        : { durationMs: null, reasonText: rest };
+      const parsed =
+        commandName === 'lock'
+          ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.lock, ctx.explicitDuration)
+          : { durationMs: null, reasonText: rest };
       if (parsed.error) {
         await ctx.reply(parsed.error);
         return true;
@@ -523,14 +542,20 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
     }
 
     case 'locked': {
-      const locks = await ScheduledTaskModel.find({ guildId: guild.id, kind: 'temp_lock_expire', status: 'pending' }).lean();
+      const locks = await ScheduledTaskModel.find({
+        guildId: guild.id,
+        kind: 'temp_lock_expire',
+        status: 'pending',
+      }).lean();
       if (locks.length === 0) {
         await ctx.reply('No channels currently have active timed locks.');
       } else {
         await ctx.reply({
           embed: buildNightEmbed(
             'Locked Channels',
-            locks.map((l) => `<#${l.channelId}> — unlocks <t:${Math.floor(new Date(l.executeAt).getTime() / 1000)}:R>`).join('\n')
+            locks
+              .map((l) => `<#${l.channelId}> — unlocks <t:${Math.floor(new Date(l.executeAt).getTime() / 1000)}:R>`)
+              .join('\n')
           ),
         });
       }
@@ -550,10 +575,13 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         await ctx.reply(`Current slowmode in <#${ch.id}> is **${(ch as TextChannel).rateLimitPerUser}s**.`);
         return true;
       }
-      const sec = valArg.toLowerCase() === 'off' || valArg === '0' ? 0 : (() => {
-        const p = parseDuration(valArg, COMMAND_DURATION_BOUNDS.slowmode);
-        return p && !p.error ? Math.round(p.durationMs / 1000) : -1;
-      })();
+      const sec =
+        valArg.toLowerCase() === 'off' || valArg === '0'
+          ? 0
+          : (() => {
+              const p = parseDuration(valArg, COMMAND_DURATION_BOUNDS.slowmode);
+              return p && !p.error ? Math.round(p.durationMs / 1000) : -1;
+            })();
       if (sec < 0) {
         await ctx.reply('Slowmode must be `off` or between `0s` and `6h`.');
         return true;
@@ -570,7 +598,22 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       const sub = tokens[0]?.toLowerCase();
-      const filterSubs = ['bots', 'notbots', 'embeds', 'gifs', 'uploads', 'voice-notes', 'polls', 'stickers', 'system', 'reactions', 'contains', 'excludes', 'startswith', 'endswith'];
+      const filterSubs = [
+        'bots',
+        'notbots',
+        'embeds',
+        'gifs',
+        'uploads',
+        'voice-notes',
+        'polls',
+        'stickers',
+        'system',
+        'reactions',
+        'contains',
+        'excludes',
+        'startswith',
+        'endswith',
+      ];
       const hasSub = Boolean(sub && filterSubs.includes(sub));
       const argAfterSub = hasSub ? tokens[1] : tokens[0];
       const countMatch = /^\d+$/.test(argAfterSub ?? '') ? Math.min(100, Math.max(1, Number(argAfterSub))) : null;
@@ -583,8 +626,12 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const ownReplyId = await pendingReplyId(ctx);
       // One extra, because the command message (or NightBot's pending reply) is among the latest messages.
       const fetched = await (ch as TextChannel).messages.fetch({ limit: Math.min(100, (countMatch ?? 100) + 1) });
-      const cutoff = timeParsed && !timeParsed.error ? Date.now() - timeParsed.durationMs : Date.now() - 14 * 86_400_000;
-      const phrase = tokens.slice(hasSub ? 2 : 1).join(' ').toLowerCase();
+      const cutoff =
+        timeParsed && !timeParsed.error ? Date.now() - timeParsed.durationMs : Date.now() - 14 * 86_400_000;
+      const phrase = tokens
+        .slice(hasSub ? 2 : 1)
+        .join(' ')
+        .toLowerCase();
 
       const candidates = [...fetched.values()].filter((m: Message) => {
         if (m.id === ctx.sourceMessage?.id || m.id === ownReplyId) return false;
@@ -622,7 +669,9 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const botId = guild.client.user?.id;
       const ownReplyId = await pendingReplyId(ctx);
       const botMsgs = [...fetched.values()]
-        .filter((m) => m.author.id === botId && m.id !== ownReplyId && Date.now() - m.createdTimestamp < 14 * 86_400_000)
+        .filter(
+          (m) => m.author.id === botId && m.id !== ownReplyId && Date.now() - m.createdTimestamp < 14 * 86_400_000
+        )
         .slice(0, limit);
       const res = botMsgs.length > 0 ? await (ch as TextChannel).bulkDelete(botMsgs, true) : null;
       await ctx.reply(`Cleaned **${res?.size ?? 0}** NightBot message(s).`);
@@ -724,7 +773,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
     }
 
     case 'moderations': {
-      const active = await ModCaseModel.find({ guildId: guild.id, active: true, voided: false }).sort({ caseNumber: -1 }).limit(15).lean();
+      const active = await ModCaseModel.find({ guildId: guild.id, active: true, voided: false })
+        .sort({ caseNumber: -1 })
+        .limit(15)
+        .lean();
       if (active.length === 0) {
         await ctx.reply('No active moderation cases.');
         return true;
@@ -732,7 +784,9 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       await ctx.reply({
         embed: buildNightEmbed(
           `Active Moderations (${active.length})`,
-          active.map((c) => `**#${c.caseNumber}** ${c.action.toUpperCase()} — <@${c.targetId}> (${c.reason})`).join('\n')
+          active
+            .map((c) => `**#${c.caseNumber}** ${c.action.toUpperCase()} — <@${c.targetId}> (${c.reason})`)
+            .join('\n')
         ),
       });
       return true;
@@ -775,7 +829,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         } else {
           const target =
             noteRef === 'last'
-              ? await MemberNoteModel.findOneAndDelete({ guildId: guild.id, targetId: userId }, { sort: { createdAt: -1 } })
+              ? await MemberNoteModel.findOneAndDelete(
+                  { guildId: guild.id, targetId: userId },
+                  { sort: { createdAt: -1 } }
+                )
               : await MemberNoteModel.findOneAndDelete({ guildId: guild.id, targetId: userId, noteId: noteRef });
           await ctx.reply(target ? `Removed note \`${target.noteId}\`.` : 'Note not found.');
         }
@@ -821,7 +878,9 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       for (const c of cases) {
         pts += (config.autoPunish.pointValues as Record<string, number>)[c.action] ?? 0;
       }
-      await ctx.reply(`<@${userId}> currently holds **${pts}** Auto Punish points across **${cases.length}** active cases.`);
+      await ctx.reply(
+        `<@${userId}> currently holds **${pts}** Auto Punish points across **${cases.length}** active cases.`
+      );
       return true;
     }
 

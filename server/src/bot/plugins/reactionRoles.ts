@@ -1,4 +1,12 @@
-import { MessageFlags, PermissionsBitField, type ButtonInteraction, type Guild, type MessageReaction, type Role, type User } from 'discord.js';
+import {
+  MessageFlags,
+  PermissionsBitField,
+  type ButtonInteraction,
+  type Guild,
+  type MessageReaction,
+  type Role,
+  type User,
+} from 'discord.js';
 import { ReactionRolePanelModel } from '../../db/models/Automation.js';
 
 interface PanelRoleEntry {
@@ -40,8 +48,7 @@ function memberPassesPanelFilters(
 export async function handleReactionRoleButton(interaction: ButtonInteraction): Promise<void> {
   if (!interaction.guild) return;
   const roleId = interaction.customId.split(':')[1] ?? '';
-  const reply = (content: string) =>
-    interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => null);
+  const reply = (content: string) => interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => null);
 
   // The button must belong to a published panel that lists this role; a hand-made
   // "nb_rr:<roleId>" button on some other message is ignored.
@@ -91,11 +98,7 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
   }
 }
 
-export async function handleReactionRoleReaction(
-  reaction: MessageReaction,
-  user: User,
-  add: boolean
-): Promise<void> {
+export async function handleReactionRoleReaction(reaction: MessageReaction, user: User, add: boolean): Promise<void> {
   const guild = reaction.message.guild;
   if (user.bot || !guild) return;
   const panel = await ReactionRolePanelModel.findOne({

@@ -33,7 +33,10 @@ function fakeMember(opts: { id: string; admin?: boolean; modPerm?: boolean; role
         Boolean(opts.admin) || (Boolean(opts.modPerm) && (flag === 1n << 40n || flag === 1n << 2n)),
     },
     roles: {
-      cache: { has: (r: string) => (opts.roleIds ?? []).includes(r), keys: () => (opts.roleIds ?? [])[Symbol.iterator]() },
+      cache: {
+        has: (r: string) => (opts.roleIds ?? []).includes(r),
+        keys: () => (opts.roleIds ?? [])[Symbol.iterator](),
+      },
       highest: { position: opts.top ?? 1 },
     },
   } as never;
@@ -113,16 +116,27 @@ describe('request body validation', () => {
 
   it('role safety blocks admin roles and roles above a non-admin editor', () => {
     const roles = new Map<string, unknown>([
-      ['100000000000000001', { id: '100000000000000001', name: 'Admin', position: 3, permissions: { has: () => true } }],
-      ['100000000000000002', { id: '100000000000000002', name: 'Helper', position: 8, permissions: { has: () => false } }],
-      ['100000000000000003', { id: '100000000000000003', name: 'Member', position: 2, permissions: { has: () => false } }],
+      [
+        '100000000000000001',
+        { id: '100000000000000001', name: 'Admin', position: 3, permissions: { has: () => true } },
+      ],
+      [
+        '100000000000000002',
+        { id: '100000000000000002', name: 'Helper', position: 8, permissions: { has: () => false } },
+      ],
+      [
+        '100000000000000003',
+        { id: '100000000000000003', name: 'Member', position: 2, permissions: { has: () => false } },
+      ],
     ]);
     const guild = { id: GUILD_ID, roles: { cache: roles } } as never;
     const editor = { isOwner: false, isAdminOrManageGuild: false, highestRolePosition: 5 };
     expect(findRoleSafetyViolation(guild, editor, ['100000000000000001'])?.code).toBe('ROLE_SAFETY_ADMIN_ESCALATION');
     expect(findRoleSafetyViolation(guild, editor, ['100000000000000002'])?.code).toBe('ACTOR_ROLE_TOO_LOW');
     expect(findRoleSafetyViolation(guild, editor, ['100000000000000003'])).toBeNull();
-    expect(findRoleSafetyViolation(guild, { ...editor, isAdminOrManageGuild: true }, ['100000000000000001'])).toBeNull();
+    expect(
+      findRoleSafetyViolation(guild, { ...editor, isAdminOrManageGuild: true }, ['100000000000000001'])
+    ).toBeNull();
   });
 
   it('section patches only accept known keys with the right JSON type', () => {
@@ -144,10 +158,14 @@ describe('request body validation', () => {
 
 describe('public form portal', () => {
   it('never exposes quiz answers', () => {
-    const out = toPublicQuestions([{ id: 'q1', title: 'Color', points: 5, correctAnswers: ['Blue'] }], true) as Array<Record<string, unknown>>;
+    const out = toPublicQuestions([{ id: 'q1', title: 'Color', points: 5, correctAnswers: ['Blue'] }], true) as Array<
+      Record<string, unknown>
+    >;
     expect(out[0]).not.toHaveProperty('correctAnswers');
     expect(out[0]!.points).toBe(5);
-    const hidden = toPublicQuestions([{ id: 'q1', points: 5, correctAnswers: ['Blue'] }], false) as Array<Record<string, unknown>>;
+    const hidden = toPublicQuestions([{ id: 'q1', points: 5, correctAnswers: ['Blue'] }], false) as Array<
+      Record<string, unknown>
+    >;
     expect(hidden[0]).not.toHaveProperty('points');
   });
 
@@ -177,7 +195,10 @@ describe('runtime hardening', () => {
   it('prunes stale automod tracking entries', () => {
     const now = 1_000_000_000;
     const state = {
-      userMessageTimestamps: new Map([['old', [now - 20 * 60_000]], ['new', [now - 1000]]]),
+      userMessageTimestamps: new Map([
+        ['old', [now - 20 * 60_000]],
+        ['new', [now - 1000]],
+      ]),
       recentChannelMessages: new Map([['c', [{ authorId: 'a', normalized: 'x', ts: now - 20 * 60_000 }]]]),
     };
     pruneAutomodState(state, now);

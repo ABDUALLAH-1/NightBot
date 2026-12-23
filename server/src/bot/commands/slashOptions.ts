@@ -55,7 +55,12 @@ export const SERVER_CHANNEL_TYPES = [
 ] as const;
 
 // ---- option builders ----
-const user = (description: string, required = true, name = 'user'): SlashOption => ({ name, description, type: 'user', required });
+const user = (description: string, required = true, name = 'user'): SlashOption => ({
+  name,
+  description,
+  type: 'user',
+  required,
+});
 const channel = (description: string): SlashOption => ({ name: 'channel', description, type: 'channel' });
 const role = (description: string): SlashOption => ({ name: 'role', description, type: 'role', required: true });
 const text = (name: string, description: string, required = false, max?: number): SlashOption => ({
@@ -135,7 +140,12 @@ const PURGE_FILTERS = [
   ...PURGE_TEXT_FILTERS,
 ];
 const CASE_ACTIONS = ['warn', 'mute', 'unmute', 'kick', 'softban', 'ban', 'unban', 'lock', 'unlock'];
-const caseNumber: SlashOption = { name: 'case', description: 'Case number (empty = latest case)', type: 'integer', min: 1 };
+const caseNumber: SlashOption = {
+  name: 'case',
+  description: 'Case number (empty = latest case)',
+  type: 'integer',
+  min: 1,
+};
 
 /**
  * Typed options per slash command. Only what the command handlers really support is listed;
@@ -159,7 +169,9 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   },
   case: { options: [caseNumber], toArgs: (v) => ({ args: [String(v.case ?? 'last')] }) },
   clean: {
-    options: [{ name: 'count', description: 'How many NightBot messages (default 25)', type: 'integer', min: 1, max: 100 }],
+    options: [
+      { name: 'count', description: 'How many NightBot messages (default 25)', type: 'integer', min: 1, max: 100 },
+    ],
     toArgs: pick('count'),
   },
   editcase: {
@@ -197,7 +209,11 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
       },
       edit: {
         description: 'Change an existing note',
-        options: [user('Member'), text('text', 'The new text', true, 1000), text('note', 'Note ID (empty = latest note)')],
+        options: [
+          user('Member'),
+          text('text', 'The new text', true, 1000),
+          text('note', 'Note ID (empty = latest note)'),
+        ],
         toArgs: (v) => ({ args: ['edit', String(v.user), String(v.note ?? 'last'), String(v.text)] }),
       },
       remove: {
@@ -301,9 +317,16 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     options: [user('Member to rename'), text('nickname', 'New nickname (empty = reset)', false, 32)],
     toArgs: pick('user', 'nickname'),
   },
-  prefix: { options: [text('new_prefix', 'New prefix (empty = show the current one)', false, 5)], toArgs: pick('new_prefix') },
+  prefix: {
+    options: [text('new_prefix', 'New prefix (empty = show the current one)', false, 5)],
+    toArgs: pick('new_prefix'),
+  },
   role: {
-    options: [user('Member'), role('Role'), choice('action', 'Default: add it, or remove it if they have it', ['add', 'remove'])],
+    options: [
+      user('Member'),
+      role('Role'),
+      choice('action', 'Default: add it, or remove it if they have it', ['add', 'remove']),
+    ],
     toArgs: pick('action', 'user', 'role'),
   },
   roles: { options: [text('query', 'Filter by role name')], toArgs: pick('query') },
@@ -343,7 +366,10 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
 
   // Utility
   avatar: {
-    options: [user('Whose avatar (default: yours)', false), { name: 'server', description: 'Show the server icon', type: 'boolean' }],
+    options: [
+      user('Whose avatar (default: yours)', false),
+      { name: 'server', description: 'Show the server icon', type: 'boolean' },
+    ],
     toArgs: (v) => (v.server ? { args: ['server'] } : pick('user')(v)),
   },
   emojis: { options: [text('query', 'Filter by emoji name')], toArgs: pick('query') },
@@ -416,19 +442,47 @@ export function buildSlashArgs(
   return result;
 }
 
-const COMMON_DURATIONS = ['5s', '10s', '30s', '1m', '5m', '10m', '30m', '1h', '2h', '6h', '12h', '1d', '3d', '7d', '14d', '30d', '90d', '1y'];
+const COMMON_DURATIONS = [
+  '5s',
+  '10s',
+  '30s',
+  '1m',
+  '5m',
+  '10m',
+  '30m',
+  '1h',
+  '2h',
+  '6h',
+  '12h',
+  '1d',
+  '3d',
+  '7d',
+  '14d',
+  '30d',
+  '90d',
+  '1y',
+];
 
 /** Autocomplete for a duration option: what was typed (if valid) first, then common values. */
-export function suggestDurations(typed: string, bounds: DurationBounds, allowOff = false): Array<{ name: string; value: string }> {
+export function suggestDurations(
+  typed: string,
+  bounds: DurationBounds,
+  allowOff = false
+): Array<{ name: string; value: string }> {
   const query = typed.trim().toLowerCase();
   const fits = (value: string) => {
     const parsed = parseDuration(value, bounds);
     return parsed && !parsed.error && !parsed.remainder ? parsed.durationMs : null;
   };
-  const candidates = [...(query && fits(query) !== null ? [query] : []), ...COMMON_DURATIONS.filter((d) => d.startsWith(query))];
+  const candidates = [
+    ...(query && fits(query) !== null ? [query] : []),
+    ...COMMON_DURATIONS.filter((d) => d.startsWith(query)),
+  ];
   const suggestions = [...new Set(candidates)].flatMap((value) => {
     const ms = fits(value);
-    return ms === null || value.length > 100 ? [] : [{ name: `${value} (${formatDurationHuman(ms)})`.slice(0, 100), value }];
+    return ms === null || value.length > 100
+      ? []
+      : [{ name: `${value} (${formatDurationHuman(ms)})`.slice(0, 100), value }];
   });
   if (allowOff && 'off'.startsWith(query)) suggestions.unshift({ name: 'off', value: 'off' });
   return suggestions.slice(0, 25);

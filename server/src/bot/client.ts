@@ -31,19 +31,18 @@ export function createDiscordClient(): Client {
       GatewayIntentBits.AutoModerationConfiguration,
       GatewayIntentBits.AutoModerationExecution,
     ],
-    partials: [
-      Partials.Message,
-      Partials.Channel,
-      Partials.Reaction,
-      Partials.GuildMember,
-      Partials.User,
-    ],
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.GuildMember, Partials.User],
   });
 }
 
 function addSlashOption(builder: SlashCommandBuilder | SlashCommandSubcommandBuilder, option: SlashOption): void {
-  const base = <T extends { setName(n: string): T; setDescription(d: string): T; setRequired(r: boolean): T }>(o: T): T =>
-    o.setName(option.name).setDescription(option.description).setRequired(option.required ?? false);
+  const base = <T extends { setName(n: string): T; setDescription(d: string): T; setRequired(r: boolean): T }>(
+    o: T
+  ): T =>
+    o
+      .setName(option.name)
+      .setDescription(option.description)
+      .setRequired(option.required ?? false);
 
   switch (option.type) {
     case 'user':
@@ -112,18 +111,15 @@ export function buildSlashCommandPayloads() {
       .setName(c.defaultName)
       .setType(c.type === 'user' ? ApplicationCommandType.User : ApplicationCommandType.Message)
       .setContexts(InteractionContextType.Guild);
-    if (MOD_CONTEXT_COMMANDS.has(c.defaultName)) builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
+    if (MOD_CONTEXT_COMMANDS.has(c.defaultName))
+      builder.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
     return builder.toJSON();
   });
 
   return [...slashDefs, ...ctxDefs];
 }
 
-export async function syncApplicationCommands(
-  token: string,
-  clientId: string,
-  guildId?: string
-): Promise<number> {
+export async function syncApplicationCommands(token: string, clientId: string, guildId?: string): Promise<number> {
   const rest = new REST({ version: '10' }).setToken(token);
   const body = buildSlashCommandPayloads();
   if (guildId) {

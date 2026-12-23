@@ -7,12 +7,7 @@ export class AutoSlowmodeController {
     return `${guildId}:${channelId}`;
   }
 
-  recordMessage(
-    guildId: string,
-    channelId: string,
-    exempt: boolean,
-    timestampMs: number = Date.now()
-  ): void {
+  recordMessage(guildId: string, channelId: string, exempt: boolean, timestampMs: number = Date.now()): void {
     if (exempt) return;
     const k = this.key(guildId, channelId);
     const list = this.timestamps.get(k) ?? [];
@@ -24,12 +19,7 @@ export class AutoSlowmodeController {
     this.timestamps.set(k, list);
   }
 
-  getRecentCount(
-    guildId: string,
-    channelId: string,
-    windowSeconds: number,
-    nowMs: number = Date.now()
-  ): number {
+  getRecentCount(guildId: string, channelId: string, windowSeconds: number, nowMs: number = Date.now()): number {
     const k = this.key(guildId, channelId);
     const cutoff = nowMs - windowSeconds * 1000;
     const pruned = (this.timestamps.get(k) ?? []).filter((t) => t >= cutoff && t <= nowMs);

@@ -23,9 +23,7 @@ export function FormReviewPage() {
 
   const load = async () => {
     if (!guildId || !formId) return;
-    const res = await apiFetch<{ responses: ResponseDoc[] }>(
-      `/api/v1/guilds/${guildId}/forms/${formId}/responses`
-    );
+    const res = await apiFetch<{ responses: ResponseDoc[] }>(`/api/v1/guilds/${guildId}/forms/${formId}/responses`);
     setResponses(res.responses);
   };
 
@@ -51,7 +49,9 @@ export function FormReviewPage() {
           <Card key={r._id} className="nb-glow-card">
             <Card.Header className="flex flex-wrap items-center justify-between gap-2 pb-2">
               <div>
-                <Card.Title className="text-base">{r.respondentTag} ({r.respondentId})</Card.Title>
+                <Card.Title className="text-base">
+                  {r.respondentTag} ({r.respondentId})
+                </Card.Title>
                 <Card.Description className="text-xs">
                   {new Date(r.createdAt).toLocaleString()}
                   {r.maxScore ? ` • Quiz Score: ${r.quizScore}/${r.maxScore}` : ''}

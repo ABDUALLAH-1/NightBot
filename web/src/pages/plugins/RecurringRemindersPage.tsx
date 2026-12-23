@@ -85,10 +85,14 @@ export function RecurringRemindersPage() {
               <div className="flex items-center justify-between gap-2">
                 <Card.Title className="text-base">{r.name}</Card.Title>
                 <Chip size="sm" color={r.enabled ? 'success' : 'default'} variant="soft">
-                  <Chip.Label>Every {r.intervalValue} {r.intervalUnit}</Chip.Label>
+                  <Chip.Label>
+                    Every {r.intervalValue} {r.intervalUnit}
+                  </Chip.Label>
                 </Chip>
               </div>
-              <Card.Description className="text-xs capitalize">Sticky mode: {r.autoDeleteMode.replace(/_/g, ' ')}</Card.Description>
+              <Card.Description className="text-xs capitalize">
+                Sticky mode: {r.autoDeleteMode.replace(/_/g, ' ')}
+              </Card.Description>
             </Card.Header>
             <Card.Footer className="flex justify-end gap-1.5">
               <Button size="sm" variant="outline" onPress={() => setEditing(JSON.parse(JSON.stringify(r)))}>
@@ -114,7 +118,9 @@ export function RecurringRemindersPage() {
       <Modal.Backdrop isOpen={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} isDismissable>
         <Modal.Container size="lg" className="max-w-5xl">
           <Modal.Dialog>
-            <Modal.Header><Modal.Heading>Recurring Reminder</Modal.Heading></Modal.Header>
+            <Modal.Header>
+              <Modal.Heading>Recurring Reminder</Modal.Heading>
+            </Modal.Header>
             {editing && (
               <Modal.Body className="space-y-4 max-h-[75vh] overflow-y-auto">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -124,7 +130,10 @@ export function RecurringRemindersPage() {
                   </div>
                   <div>
                     <Label>Channel</Label>
-                    <SingleChannelPicker value={editing.channelId} onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })} />
+                    <SingleChannelPicker
+                      value={editing.channelId}
+                      onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })}
+                    />
                   </div>
                   <div>
                     <Label>Interval</Label>
@@ -137,7 +146,9 @@ export function RecurringRemindersPage() {
                       />
                       <select
                         value={editing.intervalUnit}
-                        onChange={(e) => setEditing({ ...editing, intervalUnit: e.target.value as ReminderDoc['intervalUnit'] })}
+                        onChange={(e) =>
+                          setEditing({ ...editing, intervalUnit: e.target.value as ReminderDoc['intervalUnit'] })
+                        }
                         className="rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                       >
                         <option value="minutes">Minutes</option>
@@ -152,7 +163,9 @@ export function RecurringRemindersPage() {
                     <Label>Auto-Delete / Sticky Behavior</Label>
                     <select
                       value={editing.autoDeleteMode}
-                      onChange={(e) => setEditing({ ...editing, autoDeleteMode: e.target.value as ReminderDoc['autoDeleteMode'] })}
+                      onChange={(e) =>
+                        setEditing({ ...editing, autoDeleteMode: e.target.value as ReminderDoc['autoDeleteMode'] })
+                      }
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
                       <option value="none">Do Not Delete Previous</option>
@@ -191,15 +204,27 @@ export function RecurringRemindersPage() {
                 </div>
 
                 <Switch isSelected={editing.enabled} onChange={(enabled) => setEditing({ ...editing, enabled })}>
-                  <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control>Reminder Enabled</Switch.Content>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    Reminder Enabled
+                  </Switch.Content>
                 </Switch>
 
-                <UnifiedMessageEditor value={editing.payload} onChange={(payload) => setEditing({ ...editing, payload })} />
+                <UnifiedMessageEditor
+                  value={editing.payload}
+                  onChange={(payload) => setEditing({ ...editing, payload })}
+                />
               </Modal.Body>
             )}
             <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>Cancel</Button>
-              <Button variant="primary" size="sm" onPress={() => void saveReminder()}>Save Reminder</Button>
+              <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onPress={() => void saveReminder()}>
+                Save Reminder
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>
