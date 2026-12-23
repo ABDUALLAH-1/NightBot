@@ -110,11 +110,26 @@ export function npmInstall(root) {
 const dependenciesOf = (dir) => readJson(path.join(dir, 'release.json'), {}).dependencies ?? null;
 
 /** Moves the managed files out to outDir and the ones in inDir into place, undoing everything if a step fails. */
-function swap(root, inDir, outDir, install) {
+function swap(root, inDir, outDir, install, log) {
   const undo = [];
+  const leftovers = [];
   const move = (from, to) => {
-    fs.renameSync(from, to);
-    undo.unshift(() => fs.renameSync(to, from));
+    try {
+      fs.renameSync(from, to);
+      undo.unshift(() => fs.renameSync(to, from));
+    } catch (err) {
+      if (err.code !== 'EACCES' && err.code !== 'EPERM') throw err;
+      // Folders created through the hosting panel have another owner. They can be read and renamed in place,
+      // but not moved into another folder: copy them and put the original aside.
+      const aside = `${from}.replaced-${Date.now()}`;
+      fs.cpSync(from, to, { recursive: true });
+      fs.renameSync(from, aside);
+      leftovers.push(aside);
+      undo.unshift(() => {
+        fs.renameSync(aside, from);
+        fs.rmSync(to, { recursive: true, force: true });
+      });
+    }
   };
   const dependenciesChanged = dependenciesOf(root) === null || dependenciesOf(root) !== dependenciesOf(inDir);
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -128,6 +143,13 @@ function swap(root, inDir, outDir, install) {
   } catch (err) {
     for (const step of undo) step();
     throw err;
+  }
+  for (const aside of leftovers) {
+    try {
+      fs.rmSync(aside, { recursive: true, force: true });
+    } catch {
+      log(`[Deploy] Not needed any more, delete it in the hosting panel: ${path.basename(aside)}`);
+    }
   }
 }
 
@@ -152,7 +174,7 @@ export function rollBackIfFailing(root, { install = npmInstall, log = console.lo
     return false;
   }
   log(`[Deploy] ${state.tag} failed to start ${state.failedStarts} times, going back to ${state.previous}`);
-  swap(root, previousDir, path.join(root, 'backups', state.tag), install);
+  swap(root, previousDir, path.join(root, 'backups', state.tag), install, log);
   fs.rmSync(previousDir, { recursive: true, force: true });
   writeState(root, {
     tag: state.previous,
@@ -177,7 +199,7 @@ export async function updateToLatest(root, { repo, token, apiBase, install = npm
     extractTarGz(await downloadAsset(release, token), staging);
     for (const name of MANAGED)
       if (!fs.existsSync(path.join(staging, name))) throw new Error(`Release is missing ${name}`);
-    swap(root, staging, path.join(root, 'backups', state.tag), install);
+    swap(root, staging, path.join(root, 'backups', state.tag), install, log);
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });
   }
