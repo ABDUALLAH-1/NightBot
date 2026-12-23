@@ -21,6 +21,11 @@ export interface UnifiedCommandContext {
   args: string[];
   config: GuildConfigDoc;
   repliedMessageAuthorId: string | null;
+  /**
+   * The duration option of a slash command (already validated), or null when it was left empty.
+   * Undefined for prefix commands, where the duration is part of the text.
+   */
+  explicitDuration?: string | null;
   reply: (payload: CommandReplyPayload | string) => Promise<void>;
   sourceMessage?: Message;
   interaction?: ChatInputCommandInteraction;

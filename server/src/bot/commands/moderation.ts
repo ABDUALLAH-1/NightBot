@@ -55,9 +55,14 @@ export function resolveTargetFromMessageOrArg(params: {
 
 function parseLeadingDurationAndReason(
   text: string,
-  bounds: DurationBounds
+  bounds: DurationBounds,
+  explicitDuration?: string | null
 ): { durationMs: number | null; reasonText: string; error?: string } {
   const trimmed = text.trim();
+  if (explicitDuration !== undefined) {
+    const parsed = explicitDuration ? parseDuration(explicitDuration, bounds) : null;
+    return { durationMs: parsed?.durationMs ?? null, reasonText: trimmed };
+  }
   if (!trimmed) return { durationMs: null, reasonText: '' };
 
   const parsed = parseDuration(trimmed, bounds);
@@ -70,6 +75,12 @@ function parseLeadingDurationAndReason(
     };
   }
   return { durationMs: parsed.durationMs, reasonText: parsed.remainder.trim() };
+}
+
+/** The "NightBot is thinking..." reply of a slash command, which purge and clean must not delete. */
+async function pendingReplyId(ctx: UnifiedCommandContext): Promise<string | null> {
+  const reply = await ctx.interaction?.fetchReply().catch(() => null);
+  return reply?.id ?? null;
 }
 
 async function runAutoPunishHook(ctx: UnifiedCommandContext, targetId: string) {
@@ -261,7 +272,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         await ctx.reply('NightBot cannot mute this member due to role hierarchy or missing permissions.');
         return true;
       }
-      const parsed = parseLeadingDurationAndReason(targetRes.remainingArgs, COMMAND_DURATION_BOUNDS.mute);
+      const parsed = parseLeadingDurationAndReason(targetRes.remainingArgs, COMMAND_DURATION_BOUNDS.mute, ctx.explicitDuration);
       if (parsed.error) {
         await ctx.reply(parsed.error);
         return true;
@@ -411,7 +422,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       }
       const rest = tokens.slice(1).join(' ');
       const parsed = commandName === 'ban'
-        ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.ban)
+        ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.ban, ctx.explicitDuration)
         : { durationMs: null, reasonText: rest };
       if (parsed.error) {
         await ctx.reply(parsed.error);
@@ -485,7 +496,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const restStart = firstId && guild.channels.cache.has(firstId) ? 1 : 0;
       const rest = tokens.slice(restStart).join(' ');
       const parsed = commandName === 'lock'
-        ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.lock)
+        ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.lock, ctx.explicitDuration)
         : { durationMs: null, reasonText: rest };
       if (parsed.error) {
         await ctx.reply(parsed.error);
@@ -534,7 +545,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         await ctx.reply('Cannot configure slowmode on this channel.');
         return true;
       }
-      const valArg = chId && guild.channels.cache.has(chId) ? tokens[1] : tokens[0];
+      const valArg = ctx.explicitDuration ?? (chId && guild.channels.cache.has(chId) ? tokens[1] : tokens[0]);
       if (!valArg) {
         await ctx.reply(`Current slowmode in <#${ch.id}> is **${(ch as TextChannel).rateLimitPerUser}s**.`);
         return true;
@@ -563,13 +574,20 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const hasSub = Boolean(sub && filterSubs.includes(sub));
       const argAfterSub = hasSub ? tokens[1] : tokens[0];
       const countMatch = /^\d+$/.test(argAfterSub ?? '') ? Math.min(100, Math.max(1, Number(argAfterSub))) : null;
-      const timeParsed = !countMatch && argAfterSub ? parseDuration(argAfterSub, COMMAND_DURATION_BOUNDS.purge) : null;
-      const fetched = await (ch as TextChannel).messages.fetch({ limit: countMatch ?? 100 });
+      const timeArg = ctx.explicitDuration ?? (countMatch ? null : argAfterSub);
+      const timeParsed = timeArg ? parseDuration(timeArg, COMMAND_DURATION_BOUNDS.purge) : null;
+      if (!countMatch && (!timeParsed || timeParsed.error)) {
+        await ctx.reply('Usage: `purge [filter] <count|time> [text]` (1-100 messages, or a time up to 14 days).');
+        return true;
+      }
+      const ownReplyId = await pendingReplyId(ctx);
+      // One extra, because the command message (or NightBot's pending reply) is among the latest messages.
+      const fetched = await (ch as TextChannel).messages.fetch({ limit: Math.min(100, (countMatch ?? 100) + 1) });
       const cutoff = timeParsed && !timeParsed.error ? Date.now() - timeParsed.durationMs : Date.now() - 14 * 86_400_000;
       const phrase = tokens.slice(hasSub ? 2 : 1).join(' ').toLowerCase();
 
       const candidates = [...fetched.values()].filter((m: Message) => {
-        if (m.id === ctx.sourceMessage?.id) return false;
+        if (m.id === ctx.sourceMessage?.id || m.id === ownReplyId) return false;
         if (!config.moderation.allowPurgePinned && m.pinned) return false;
         if (m.createdTimestamp < cutoff || Date.now() - m.createdTimestamp >= 14 * 86_400_000) return false;
         if (!hasSub) return true;
@@ -602,8 +620,9 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const limit = Math.min(100, Math.max(1, Number(tokens[0]) || 25));
       const fetched = await (ch as TextChannel).messages.fetch({ limit: 100 });
       const botId = guild.client.user?.id;
+      const ownReplyId = await pendingReplyId(ctx);
       const botMsgs = [...fetched.values()]
-        .filter((m) => m.author.id === botId && Date.now() - m.createdTimestamp < 14 * 86_400_000)
+        .filter((m) => m.author.id === botId && m.id !== ownReplyId && Date.now() - m.createdTimestamp < 14 * 86_400_000)
         .slice(0, limit);
       const res = botMsgs.length > 0 ? await (ch as TextChannel).bulkDelete(botMsgs, true) : null;
       await ctx.reply(`Cleaned **${res?.size ?? 0}** NightBot message(s).`);

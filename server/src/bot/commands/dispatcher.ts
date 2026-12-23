@@ -1,5 +1,6 @@
 import {
   MessageFlags,
+  type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   type Message,
   type TextChannel,
@@ -26,6 +27,7 @@ import {
   resolveTargetFromMessageOrArg,
 } from './moderation.js';
 import { executeRobloxCommand } from './roblox.js';
+import { buildSlashArgs, slashOptionsFor, suggestDurations, type SlashValues } from './slashOptions.js';
 import { executeUtilityCommand } from './utility.js';
 
 export { extractModerationFlags, resolveTargetFromMessageOrArg };
@@ -110,7 +112,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
     kind: 'command',
     actorId: ctx.authorId,
     actorTag: ctx.authorTag,
-    summary: `/${canonicalName} ${ctx.rawArgs}`.trim().slice(0, 120),
+    summary: `/${canonicalName} ${ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`.trim().slice(0, 120),
     dangerous: meta?.category === 'moderation' || meta?.category === 'admin',
   });
 
@@ -217,7 +219,17 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
   if (!member) return;
 
   const cfg = await getGuildConfig(interaction.guild.id);
-  const rawArgs = interaction.options.getString('input') ?? '';
+  const commandName = interaction.commandName.toLowerCase();
+  const subcommand = interaction.options.getSubcommand(false);
+  const values: SlashValues = {};
+  for (const option of slashOptionsFor(commandName, subcommand)) {
+    values[option.name] = interaction.options.get(option.name)?.value;
+  }
+  const built = buildSlashArgs(commandName, subcommand, values, interaction.channelId);
+  if (typeof built === 'string') {
+    await interaction.reply({ content: built, flags: MessageFlags.Ephemeral }).catch(() => null);
+    return;
+  }
 
   await interaction.deferReply().catch(() => null);
 
@@ -228,9 +240,10 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
     channelId: interaction.channelId,
     authorId: interaction.user.id,
     authorTag: interaction.user.username,
-    commandName: interaction.commandName.toLowerCase(),
-    rawArgs,
-    args: rawArgs.split(/\s+/).filter(Boolean),
+    commandName,
+    rawArgs: built.args.join(' '),
+    args: built.args,
+    explicitDuration: built.duration ?? null,
     config: cfg,
     repliedMessageAuthorId: null,
     interaction,
@@ -239,17 +252,18 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
       const body = p.embed
         ? { embeds: [p.embed], allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } }
         : { content: p.content || 'Done.', allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } };
-      if (p.ephemeral && !responded && (interaction.deferred || interaction.replied)) {
+      const isPrivate = p.ephemeral || p.silent;
+      if (isPrivate && !responded && (interaction.deferred || interaction.replied)) {
         // The defer was public; drop it and answer privately so ephemeral text is not shown to everyone.
         await interaction.deleteReply().catch(() => null);
         await interaction.followUp({ ...body, flags: MessageFlags.Ephemeral }).catch(() => null);
-      } else if (p.ephemeral && responded) {
+      } else if (isPrivate && responded) {
         await interaction.followUp({ ...body, flags: MessageFlags.Ephemeral }).catch(() => null);
       } else if (interaction.deferred || interaction.replied) {
         if (responded) await interaction.followUp(body).catch(() => null);
         else await interaction.editReply(body).catch(() => null);
       } else {
-        await interaction.reply({ ...body, flags: p.ephemeral ? MessageFlags.Ephemeral : undefined }).catch(() => null);
+        await interaction.reply({ ...body, flags: isPrivate ? MessageFlags.Ephemeral : undefined }).catch(() => null);
       }
       responded = true;
     },
@@ -262,4 +276,15 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
       .editReply({ content: handled ? 'Done.' : 'This command is not available.' })
       .catch(() => null);
   }
+}
+
+export async function handleSlashAutocomplete(interaction: AutocompleteInteraction): Promise<void> {
+  const focused = interaction.options.getFocused(true);
+  const option = slashOptionsFor(interaction.commandName, interaction.options.getSubcommand(false)).find(
+    (o) => o.name === focused.name
+  );
+  const suggestions = option?.duration
+    ? suggestDurations(focused.value, option.duration, interaction.commandName === 'slowmode')
+    : [];
+  await interaction.respond(suggestions).catch(() => null);
 }

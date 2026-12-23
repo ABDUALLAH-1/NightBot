@@ -3,7 +3,7 @@ import { AutomodInfractionModel } from '../db/models/Moderation.js';
 import { MessageCacheModel, ScheduledTaskModel } from '../db/models/System.js';
 import { createModCase } from '../services/caseService.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
-import { executeBuiltInCommand, handleChatInputCommand, handlePrefixMessage } from './commands/dispatcher.js';
+import { executeBuiltInCommand, handleChatInputCommand, handleSlashAutocomplete, handlePrefixMessage } from './commands/dispatcher.js';
 import { isMemberAdmin, isMemberMod, type CommandReplyPayload } from './commands/helpers.js';
 import { evaluateAutomodMessage, safeApplyTimeout, type AutomodRuntimeState } from './plugins/automodEngine.js';
 import { handleAutoReply } from './plugins/autoReply.js';
@@ -221,6 +221,8 @@ export function wireBotEvents(client: Client): void {
     try {
       if (interaction.isChatInputCommand()) {
         await handleChatInputCommand(interaction);
+      } else if (interaction.isAutocomplete()) {
+        await handleSlashAutocomplete(interaction);
       } else if (interaction.isButton()) {
         if (interaction.customId.startsWith('nb_rr:')) {
           await handleReactionRoleButton(interaction);

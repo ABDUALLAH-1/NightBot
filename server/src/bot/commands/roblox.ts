@@ -5,12 +5,15 @@ import {
   lookupRobloxUserByUsername,
   syncMemberRobloxRoles,
 } from '../../services/robloxService.js';
-import { buildNightEmbed, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
+import { buildNightEmbed, isMemberAdmin, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
+
+const ROBLOX_COMMANDS = new Set(['getroles', 'update', 'verify']);
 
 const pendingVerifications = new Map<string, { robloxUserId: number; robloxUsername: string; createdAtMs: number | null; code: string }>();
 
 export async function executeRobloxCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, args, guild, member, config } = ctx;
+  if (!ROBLOX_COMMANDS.has(commandName)) return false;
   if (!config.enabledPlugins?.roblox) {
     await ctx.reply('Roblox plugin is not enabled on this server.');
     return true;
@@ -45,6 +48,10 @@ export async function executeRobloxCommand(ctx: UnifiedCommandContext): Promise<
 
     case 'verify': {
       if (args[0]?.toLowerCase() === 'bypass') {
+        if (!isMemberAdmin(member)) {
+          await ctx.reply({ content: 'Only server administrators can verify other members.', ephemeral: true });
+          return true;
+        }
         const target = await resolveGuildMember(guild, args[1]);
         const rbxName = args[2];
         if (!target || !rbxName) {
