@@ -5,7 +5,7 @@ import {
   parseDuration,
   type DurationBounds,
 } from '@nightbot/shared';
-import type { GuildMember, Message, TextChannel } from 'discord.js';
+import type { Message, TextChannel } from 'discord.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
 import { evaluateAutoPunish } from '../../services/autoPunishService.js';

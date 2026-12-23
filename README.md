@@ -46,8 +46,10 @@ npm run dev:web      # dashboard on Vite
 ## Checks
 
 ```powershell
-npm run typecheck
+npm run typecheck      # builds shared/ first, so it also works on a fresh clone
 npm test
+npm run lint
+npm run format:check   # npm run format fixes it
 ```
 
 ## Build & deploy (Awtad)

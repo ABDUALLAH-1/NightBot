@@ -20,7 +20,7 @@ export async function apiFetch<T = unknown>(
   });
 
   const text = await res.text();
-  let data: unknown = {};
+  let data: unknown;
   try {
     data = text ? JSON.parse(text) : {};
   } catch {

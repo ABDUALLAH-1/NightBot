@@ -315,7 +315,7 @@ export function evaluateAutomodMessage(
         return hit('links', links, 'External links are not allowed', urls[0]);
       }
       for (const rawUrl of urls) {
-        let host = '';
+        let host: string;
         try {
           host = new URL(rawUrl).hostname;
         } catch {
