@@ -400,12 +400,10 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
     if (!isTest) {
       const closeAtMs = autoClose.enabled && autoClose.closeAt ? Date.parse(autoClose.closeAt) : NaN;
       if (!form.isOpen || (Number.isFinite(closeAtMs) && Date.now() >= closeAtMs)) {
-        return reply
-          .code(403)
-          .send({
-            error: 'FORM_CLOSED',
-            message: String(subSettings.closedMessage ?? 'This form is currently closed.'),
-          });
+        return reply.code(403).send({
+          error: 'FORM_CLOSED',
+          message: String(subSettings.closedMessage ?? 'This form is currently closed.'),
+        });
       }
       // Legacy docs used submissionSettings.requireDiscordLogin; the current schema uses responseSettings.allowAnonymous.
       const loginRequired = subSettings.requireDiscordLogin === false ? false : respSettings.allowAnonymous !== true;
@@ -424,24 +422,20 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
             member.joinedTimestamp &&
             Date.now() - member.joinedTimestamp < minMemberDays * 86_400_000
           ) {
-            return reply
-              .code(403)
-              .send({
-                error: 'MEMBER_TOO_NEW',
-                message: `You must be in the server for ${minMemberDays} day(s) first.`,
-              });
+            return reply.code(403).send({
+              error: 'MEMBER_TOO_NEW',
+              message: `You must be in the server for ${minMemberDays} day(s) first.`,
+            });
           }
         }
         const minAccountDays = Number(respSettings.minAccountAgeDays ?? 0);
         if (minAccountDays > 0) {
           const createdMs = Number(SnowflakeUtil.timestampFrom(user.userId));
           if (Date.now() - createdMs < minAccountDays * 86_400_000) {
-            return reply
-              .code(403)
-              .send({
-                error: 'ACCOUNT_TOO_NEW',
-                message: `Your Discord account must be ${minAccountDays} day(s) old.`,
-              });
+            return reply.code(403).send({
+              error: 'ACCOUNT_TOO_NEW',
+              message: `Your Discord account must be ${minAccountDays} day(s) old.`,
+            });
           }
         }
         if (respSettings.onePerMember === true || Number(respSettings.cooldownDays ?? 0) > 0) {

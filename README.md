@@ -52,15 +52,32 @@ npm run lint
 npm run format:check   # npm run format fixes it
 ```
 
-## Build & deploy (Awtad)
+## Deploy (Awtad)
 
-```powershell
-npm run build
-```
+Every push to `main` that passes CI publishes a GitHub Release with the compiled app
+(`nightbot-release.tar.gz`; no source and no `.env`). When the server starts, `deploy/start.mjs` installs the latest
+release if it is newer, then starts the bot. **So a deploy is: merge to `main`, wait for the release, restart the server.**
 
-Upload to the server root: `package.json`, `package-lock.json`, `server/dist`, `server/package.json`,
-`shared/dist`, `shared/package.json` and `web/dist`, then run `npm install --omit=dev` there and restart.
-The panel's startup command is `node .`, which runs `server/dist/index.js`.
+**One-time setup on the server**
+
+1. On GitHub, create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that can access only
+   this repository, with **Contents: Read-only**.
+2. Add `DEPLOY_GITHUB_TOKEN=<token>` to the server's `.env`.
+3. Upload `nightbot-release.tar.gz` from the latest release to the server root, extract it there, and restart.
+   The startup command stays `node .`.
+
+Without the token the server just runs the version it has, and step 3 is also how to deploy by hand
+(run `npm install --omit=dev` as well when dependencies changed).
+
+**Going back**
+
+- The replaced version is kept on the server in `backups/<release>/` (the last 3 are kept).
+- If a new version fails to start three times in a row, the previous one is restored automatically.
+- To go back yourself, delete the bad release on GitHub and restart: the latest remaining release is installed.
+
+Backups cover the app files only. Keep your own copy of `.env`; the bot's data lives in MongoDB.
+
+`npm run build && npm run package` makes the same archive locally in `release/`.
 
 ## Permissions model
 

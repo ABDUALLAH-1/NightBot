@@ -14,6 +14,7 @@
     "dev:web": "npm run --workspace=@nightbot/web dev",
     "build": "npm run --workspace=@nightbot/shared build && npm run --workspace=@nightbot/server build && npm run --workspace=@nightbot/web build",
     "build:prod": "npm run --workspace=@nightbot/shared build && npm run --workspace=@nightbot/server build",
+    "package": "node scripts/package-release.mjs",
     "start": "node server/dist/index.js",
     "typecheck": "npm run --workspace=@nightbot/shared build && npm run --workspace=@nightbot/server typecheck && npm run --workspace=@nightbot/web typecheck",
     "test": "vitest run",

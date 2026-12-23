@@ -31,11 +31,11 @@ Files: create `server/src/services/tokenCrypto.ts`; modify `api/routes/auth.ts`,
 - `encryptStoredSessionTokens(): Promise<number>` runs once at boot and upgrades legacy rows (access + refresh).
 - Unreadable token = not logged in (401 / `authenticated: false`).
 
-- [ ] Tests, implementation, wiring, commit
+- [x] Tests, implementation, wiring, commit
 
 ## Task 2: i18next 27 and react-i18next 18
 
-- [ ] Upgrade both, review the migration notes, `npm audit` reports 0, EN/AR checked in a browser, commit
+- [x] Upgrade both, review the migration notes, `npm audit` reports 0, EN/AR checked in a browser, commit
 
 ## Task 3: Typed slash command options
 
@@ -54,12 +54,12 @@ Files: create `server/src/bot/commands/slashOptions.ts`; modify `bot/client.ts`,
   - `purge` with an unreadable amount deletes up to 100 messages;
   - `verify bypass` has no admin check although it is documented as admin-only.
 
-- [ ] Tests, implementation, commit
+- [x] Tests, implementation, commit
 
 ## Task 4: Tooling
 
-- [ ] `npm run typecheck` builds `shared` first, so it passes on a fresh clone; README says so
-- [ ] ESLint (typescript-eslint, react-hooks) + Prettier matching the existing style; CI runs both; formatting is its own commit
+- [x] `npm run typecheck` builds `shared` first, so it passes on a fresh clone; README says so
+- [x] ESLint (typescript-eslint, react-hooks) + Prettier matching the existing style; CI runs both; formatting is its own commit
 
 ## Task 5: Releases, automatic deploy, rollback
 
@@ -71,8 +71,8 @@ test `deploy/__tests__/updater.test.ts`.
   after checking its SHA-256. Without the token it only starts the bot.
 - The replaced version is kept in `backups/<tag>/` (last 3). Three starts in a row that never get healthy restore it.
 
-- [ ] Tests, implementation, end-to-end run against a local fake GitHub, commit
+- [x] Tests, implementation, end-to-end run against a local fake GitHub, commit
 
 ## Task 6: Stale zip on the server
 
-- [ ] Inspect `server/dist/scheduler/nightbot-final-2026-12-16.zip`, then delete it if it only holds old build output
+- [x] Inspect `server/dist/scheduler/nightbot-final-2026-12-16.zip`, then delete it if it only holds old build output
