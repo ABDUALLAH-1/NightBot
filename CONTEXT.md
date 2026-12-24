@@ -23,3 +23,23 @@ _Avoid_: Locale, Bot Language
 **Honeypot Channel**:
 A trap channel that no real member has a reason to post in, so any account that posts there is treated as a spam or hacked account.
 _Avoid_: Trap, bait channel
+
+**Quarantine**:
+A reversible hold on a member: their roles are taken away and remembered, so they can do nothing until staff release them.
+_Avoid_: Mute, jail, ban
+
+**Server Backup**:
+A saved copy of how a Discord server is set up, used to rebuild it after damage. It has nothing to do with backups of NightBot itself.
+_Avoid_: Snapshot, bot backup
+
+**Ticket**:
+A private conversation between one member and staff, opened by the member and closed when it is solved.
+_Avoid_: Report, form response, Case
+
+**Transcript**:
+The written record of a closed Ticket, kept as a file in a Discord channel.
+_Avoid_: Ticket log
+
+**Image Card**:
+A picture NightBot draws for a member, such as a welcome card or a level card.
+_Avoid_: Banner, embed
