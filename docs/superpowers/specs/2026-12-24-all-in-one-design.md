@@ -1,0 +1,152 @@
+# NightBot all-in-one: plan
+
+**Date:** 2026-12-24
+**Status:** waiting for approval. Nothing here is built yet.
+**Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
+
+## Goal
+
+One bot that replaces the usual mix of ProBot, Sapphire, MEE6, Dyno, Wick and Honeypot. Everything stays free, in English and Arabic, for up to about 100 servers.
+
+**Done means:** every switch on the dashboard does what it says, the 11 new Plugins work, and Arabic covers both the dashboard and the bot's replies.
+
+**Not included:** music, AI, TikTok and Reddit alerts, gambling games, real-money payments, a drag-and-drop card editor, importing data from other bots.
+
+## Releases
+
+Each stage is one release, tested on the "NightBot Test" bot before it is merged to `main`. New Plugins are off by default.
+
+| Stage | Contents |
+|---|---|
+| 1A | Fix what is broken or unfinished |
+| 1B | Arabic everywhere |
+| 2 | Security, Join Verification, Server Backup |
+| 3 | Tickets |
+| 4 | Levels, Image Cards |
+| 5 | Giveaways, `/poll`, Birthdays, Invite Tracker |
+| 6 | Voice |
+| 7 | Social Alerts |
+| 8 | Small tools |
+| 9 | Economy |
+
+## Stage 1A: fixes
+
+**Settings shown today that do nothing**
+- Logging: channel, role and invite changes, member updates, member kicks (10 of the 21 events shown).
+- Automod: Ghost Mentions.
+- Welcome: the ban message.
+- Auto Reply: Message Pinned, Sticker and Image triggers are rejected on save, because the page and the validation use different names.
+- Suggestions: the form style.
+- Report: exempt roles, preset reasons.
+- Core Settings: respond with embeds. Starboard: reply context.
+
+**Unfinished settings with no dashboard control**
+- 16 more log events: server, emoji, sticker, scheduled event, Discord AutoMod rule, message publish, member prune and command logs.
+- About 20 settings, mainly suggestion form fields, custom report reasons, Roblox messages and logs, reaction role DMs and the default modlogs page.
+
+**Privacy**
+- Save message copies only in servers where Logging is on. Today every message is saved for 5 days everywhere.
+- Delete a server's data 30 days after it removes the bot, and cancel that if it returns. Removals that happen while the bot is offline are found at startup.
+
+**Watch out:** settings staff already switched on will start working at once. The release notes list every one.
+
+**Technical notes:** needs Discord's scheduled-events intent (not a privileged one). Kicks, prunes and "who did it" come from the audit log event. A test must fail if a dashboard setting has no code reading it, so this cannot happen again.
+
+## Stage 1B: Arabic
+
+- **Bot Language** per server, English by default. About 190 places in the bot send text and need to use it.
+- **Dashboard:** 18 of the 19 plugin page files and the Docs page have English-only settings text, as do the sidebar's plugin names and group titles.
+- **Commands:** slash commands stay in English. Common typed commands get ready-made Arabic names, such as `حظر` for ban.
+- A test must fail if a text exists in one language only.
+- An Arabic speaker (you) reviews the wording before release.
+
+## Stage 2: Security, Join Verification, Server Backup
+
+**Security**
+- **Raid:** 10 or more joins within 10 seconds. Kick the wave, alert staff, end after 10 quiet minutes, record it as one event.
+- **Anti-nuke:** watches deleting channels and roles, mass bans and kicks, and webhook changes. Going over the limit means Quarantine and an alert to the owner. Trusted Staff get higher limits. Only the owner is exempt and only the owner can change these settings.
+- **Honeypot Channel:** softban, with a DM explaining why. Staff are exempt.
+- **Quarantine:** `/quarantine` to add, release or list. Roles are remembered and given back on release.
+- Honeypot softbans and anti-nuke Quarantines create a Case. Raid kicks and failed Join Verification only go to the log channel.
+- The bot can only act on people below its own role, so the page and `/diagnose` warn when its role is too low.
+
+**Join Verification**
+- A button, or a captcha on the website using Cloudflare Turnstile (recommended). IP addresses are never stored.
+- Welcome messages, automatic roles and invite credit wait until the member passes.
+- Kicking people who never verify is optional and off by default.
+- `/verify` stays the Roblox Link command.
+
+**Server Backup**
+- Daily copy of roles, channels, permissions and server settings, keeping the last 7. No messages and no member roles.
+- Only the owner can restore. Restoring adds back what is missing and never deletes.
+
+## Stage 3: Tickets
+
+- Panels with buttons, several ticket types, up to 5 questions per type.
+- One private channel per Ticket. One open Ticket per member per type.
+- Staff can claim, add or remove people, and close.
+- The Transcript goes to a staff channel and to the member ([ADR 0001](../../adr/0001-ticket-transcripts-live-in-discord.md)).
+
+## Stage 4: Levels and Image Cards
+
+- 15 to 25 XP per message, at most once a minute. 10 XP per minute in voice, except when alone, muted or deafened.
+- Role rewards add up. XP is kept when a member leaves.
+- `/rank`, `/leaderboard`, and `/xp` for staff to give, set or reset.
+- Web leaderboard, off until staff turn it on.
+- One card system for Welcome and Levels: background, colours and text. It must draw Arabic names correctly.
+- Deleted messages and commands earn nothing.
+
+## Stage 5: Giveaways, polls, Birthdays, Invite Tracker
+
+- **Giveaways:** button entry; role, level or account-age requirements; bonus entries; reroll; winners who left are replaced.
+- **`/poll`:** Discord's own polls, up to 10 answers and 32 days.
+- **Birthdays:** day and month only, a message and an optional role for the day.
+- **Invite Tracker:** accounts under 7 days old count as fake; credit is removed if the person leaves; leaderboard.
+
+## Stage 6: Voice
+
+- Temporary channels with creator buttons: rename, limit, lock, hide, kick, hand over. Deleted when empty.
+- Live counter channels, updated every 10 minutes because Discord limits renames.
+
+## Stage 7: Social Alerts
+
+- YouTube, Twitch and Kick. Up to 10 accounts per server, each with its own message, channel and optional role ping.
+- Live messages are updated when the stream ends. Kick's live alerts are reported as unreliable, so the bot also checks on a timer.
+
+## Stage 8: Small tools
+
+- **Custom Commands:** typed, slash or both, up to 50 slash commands per server.
+- **Reaction Roles:** dropdown menus, pick one or several.
+- **Moderation:** auto-purge, hourly at most, skipping pinned messages and anything over 14 days old.
+- **Commands:** `/afk` (clears when you speak) and `/highlight` (10 keywords, by DM, only from channels you can see).
+
+## Stage 9: Economy
+
+- Coins per server, separate from XP: 100 a day, 1 to 3 per message once a minute, 50 per level.
+- Shop sells roles, permanent or for a set time.
+- Members can send Coins once their account is 7 days old. Staff can give and reset.
+
+## Rules for every stage
+
+- **Access:** the owner and Discord admins see new pages. Staff need to be given each page. Every action is checked on the server side, not only hidden on the page.
+- **Roles:** every feature that hands out roles uses the existing role safety check, so none can give Administrator or Manage Server.
+- **Limits:** 400 MB memory, 60% of one CPU core and a 512 MB shared database. XP and Coins are saved in batches, not on every message. Check memory after each release.
+- **Commands:** 70 of Discord's 100 slash commands are used. New ones are grouped so the total stays under 95.
+- **Arabic:** from Stage 2 on, a feature is not finished until its text exists in both languages.
+
+## Defaults chosen while writing this, not discussed before
+
+- Anti-nuke limit: 5 destructive actions in 60 seconds, 15 for Trusted Staff.
+- Staff who are given the Security page can change everything on it except anti-nuke.
+- XP needed for the next level: 5 x level² + 50 x level + 100 (the formula MEE6 reportedly uses).
+- XP and Coins are saved about every 30 seconds, so a crash can lose up to that much.
+
+## What the owner needs to provide
+
+| Before | Needed |
+|---|---|
+| Testing Stage 1A | A second Discord app, "NightBot Test", and a private test server |
+| Stage 2 | Free Cloudflare Turnstile keys |
+| Stage 7 | A Twitch app and a Kick app (YouTube needs nothing) |
+
+Keys go in the server's `.env`, never in chat or in the code.
