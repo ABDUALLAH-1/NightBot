@@ -2,6 +2,7 @@ import mongoose, { Schema, type HydratedDocument } from 'mongoose';
 import {
   NIGHTBOT_BRAND,
   PLUGINS_REGISTRY,
+  type AntiNukeConfig,
   type AutomodConfig,
   type AutomodFilterKey,
   type AutoPunishConfig,
@@ -10,11 +11,13 @@ import {
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
   type GuildCoreSettings,
+  type JoinVerificationConfig,
   type LoggingConfig,
   type ModerationConfig,
   type PluginId,
   type ReportConfig,
   type RobloxConfig,
+  type SecurityConfig,
   type StarboardConfig,
   type SuggestionsConfig,
   type WelcomeConfig,
@@ -103,6 +106,10 @@ export interface GuildConfigDoc {
   moderation: ModerationConfig;
   report: ReportConfig;
   roblox: RobloxConfig;
+  security: SecurityConfig;
+  /** Not part of `security`: only the server owner may change it (see routes/security.ts). */
+  antiNuke: AntiNukeConfig;
+  joinVerification: JoinVerificationConfig;
   starboard: StarboardConfig;
   suggestions: SuggestionsConfig;
   welcome: WelcomeConfig;
@@ -299,6 +306,36 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         binds: [],
       }),
     },
+    security: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        alertRoles: [],
+        raid: { enabled: true, joins: 10, windowSec: 10, quietMinutes: 10 },
+        honeypot: { enabled: false, channelId: null },
+      }),
+    },
+    antiNuke: {
+      type: Schema.Types.Mixed,
+      default: () => ({ enabled: false, limit: 5, trustedLimit: 15, windowSec: 60, trustedUsers: [] }),
+    },
+    joinVerification: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        method: 'button',
+        promptMessage: {
+          mode: 'embed',
+          allowMentions: false,
+          embed: {
+            title: 'Welcome! One quick check',
+            description: 'Press the button below to show that you are a real person and open **{server.name}**.',
+            color: '#3B82F6',
+          },
+        },
+        promptButtonLabel: 'I am a real person',
+        kickUnverified: false,
+        kickAfterHours: 24,
+      }),
+    },
     starboard: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -367,6 +404,23 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
 export type GuildConfigDocument = HydratedDocument<GuildConfigDoc>;
 export const GuildConfigModel =
   mongoose.models.GuildConfig || mongoose.model<GuildConfigDoc>('GuildConfig', guildConfigSchema);
+
+let defaults: Record<string, unknown> | null = null;
+
+/** Every section as a new server has it. */
+export function defaultSections(): Record<string, unknown> {
+  defaults ??= new GuildConfigModel({ _id: 'defaults' }).toObject() as Record<string, unknown>;
+  return defaults;
+}
+
+/** Servers saved before a section existed do not have it, so it is filled in with its defaults. */
+export function withDefaultSections(doc: GuildConfigDoc): GuildConfigDoc {
+  const complete = { ...doc } as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(defaultSections())) {
+    if (complete[key] === undefined || complete[key] === null) complete[key] = structuredClone(value);
+  }
+  return complete as unknown as GuildConfigDoc;
+}
 
 export async function allocateCaseNumber(guildId: string): Promise<number> {
   const updated = await GuildConfigModel.findByIdAndUpdate(

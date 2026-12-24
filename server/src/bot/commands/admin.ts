@@ -3,6 +3,8 @@ import { PLUGINS_REGISTRY, type AutomodFilterKey } from '@nightbot/shared';
 import { evaluateAutomodMessage, type AutomodRuntimeState } from '../plugins/automodEngine.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { assertRoleSafety } from '../../services/permissionService.js';
+import { securityHealth } from '../../services/securityHealth.js';
+import { countDestructiveAction } from '../plugins/antiNuke.js';
 import {
   buildNightEmbed,
   dashboardUrlForGuild,
@@ -64,16 +66,14 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
 
     case 'diagnose': {
       const me = guild.members.me;
-      const missing: string[] = [];
-      if (!me?.permissions.has(PermissionsBitField.Flags.ManageRoles)) missing.push(tr(config, 'Manage Roles'));
+      const health = securityHealth(guild);
+      const missing = health.missingPermissions.map((name) => tr(config, name));
       if (!me?.permissions.has(PermissionsBitField.Flags.ManageMessages)) missing.push(tr(config, 'Manage Messages'));
-      if (!me?.permissions.has(PermissionsBitField.Flags.ModerateMembers)) missing.push(tr(config, 'Timeout Members'));
-      if (!me?.permissions.has(PermissionsBitField.Flags.BanMembers)) missing.push(tr(config, 'Ban Members'));
       const enabledCount = Object.values(config.enabledPlugins ?? {}).filter(Boolean).length;
       await ctx.reply({
         embed: buildNightEmbed(
           tr(config, 'NightBot Diagnostics'),
-          tr(
+          `${tr(
             config,
             '**Bot Highest Role Position:** {botHighestPos}\n**Enabled Plugins:** {enabledCount}/{count}\n**Missing Core Permissions:** {value}',
             {
@@ -82,7 +82,15 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
               count: PLUGINS_REGISTRY.length,
               value: missing.length > 0 ? missing.join(', ') : tr(config, 'None (Healthy)'),
             }
-          )
+          )}${
+            health.rolesOutOfReach.length > 0
+              ? `\n${tr(
+                  config,
+                  '⚠️ **NightBot cannot stop people with these roles**, because they are not below its own: {roles}. Move the NightBot role to the top of the role list.',
+                  { roles: health.rolesOutOfReach.slice(0, 20).join(', ') }
+                )}`
+              : ''
+          }`
         ),
       });
       return true;
@@ -166,6 +174,7 @@ export async function executeAdminCommand(ctx: UnifiedCommandContext): Promise<b
       }
       const roleName = targetRole.name;
       await targetRole.delete(tr(config, 'Deleted by {user}', { user: ctx.authorTag }));
+      void countDestructiveAction(guild, member.id, 'role');
       await ctx.reply(tr(config, 'Deleted role **{roleName}**.', { roleName }));
       return true;
     }

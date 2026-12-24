@@ -470,6 +470,37 @@ export interface RobloxConfig {
   binds: RobloxBind[];
 }
 
+export interface SecurityConfig {
+  logChannelId?: string;
+  /** Pinged with every alert. */
+  alertRoles: string[];
+  /** A Raid is `joins` accounts within `windowSec` seconds; it ends `quietMinutes` after the last such wave. */
+  raid: { enabled: boolean; joins: number; windowSec: number; quietMinutes: number };
+  honeypot: { enabled: boolean; channelId: string | null };
+}
+
+/** Stored apart from the rest of Security, because only the server owner may change it. */
+export interface AntiNukeConfig {
+  enabled: boolean;
+  /** Destructive actions within `windowSec` seconds that lead to Quarantine. */
+  limit: number;
+  trustedLimit: number;
+  windowSec: number;
+  /** Trusted Staff, as user IDs. A role would let an admin add more people. */
+  trustedUsers: string[];
+}
+
+export interface JoinVerificationConfig {
+  method: 'button' | 'website';
+  channelId?: string;
+  verifiedRoleId?: string;
+  logChannelId?: string;
+  promptMessage: MessagePayload;
+  promptButtonLabel: string;
+  kickUnverified: boolean;
+  kickAfterHours: number;
+}
+
 export interface BanAppealQuestion {
   id: string;
   type:

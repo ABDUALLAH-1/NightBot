@@ -18,6 +18,7 @@ export const ARABIC_COMMAND_NAMES: Record<string, readonly string[]> = {
   mute: ['كتم', 'إسكات', 'اسكت', 'ميوت'],
   unmute: ['فك-الكتم', 'فك-كتم', 'فك-ميوت'],
   warn: ['تحذير', 'إنذار'],
+  quarantine: ['عزل'],
   purge: ['مسح', 'حذف'],
   clean: ['تنظيف'],
   lock: ['قفل'],

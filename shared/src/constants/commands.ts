@@ -98,7 +98,7 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['uptime'],
   },
 
-  // ======================== MODERATION (25) ========================
+  // ======================== MODERATION (26) ========================
   {
     name: 'ban',
     category: 'moderation',
@@ -304,6 +304,18 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     ],
     usages: ['purge <count|time>', 'purge <subcommand> <count> [phrase|user]'],
     examples: ['purge 20', 'purge 10m', 'purge bots 50', 'purge contains badlink 30'],
+  },
+  {
+    name: 'quarantine',
+    category: 'moderation',
+    description: 'Take away a member’s roles until staff release them, or list everyone held.',
+    defaultAliases: [],
+    defaultPermission: 'moderator',
+    canDisable: true,
+    pluginId: 'security',
+    subcommands: ['add', 'release', 'list'],
+    usages: ['quarantine <user> [reason]', 'quarantine release <user>', 'quarantine list'],
+    examples: ['quarantine @user hacked account', 'quarantine release @user', 'quarantine list'],
   },
   {
     name: 'slowmode',

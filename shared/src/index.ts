@@ -8,6 +8,7 @@ export * from './constants/forms.js';
 export * from './constants/logEvents.js';
 export * from './types/domain.js';
 export * from './schemas/config.js';
+export * from './schemas/security.js';
 export * from './utils/arabic.js';
 export * from './utils/timeParser.js';
 export * from './i18n/text.js';

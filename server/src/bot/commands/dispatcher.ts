@@ -29,6 +29,7 @@ import {
 import { executeInfoCommand } from './info.js';
 import { executeModerationCommand, extractModerationFlags, resolveTargetFromMessageOrArg } from './moderation.js';
 import { executeRobloxCommand } from './roblox.js';
+import { executeSecurityCommand } from './security.js';
 import { buildSlashArgs, slashOptionsFor, suggestDurations, type SlashValues } from './slashOptions.js';
 import { executeUtilityCommand } from './utility.js';
 import { tr } from '../../i18n/index.js';
@@ -136,6 +137,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
 
   if (await executeInfoCommand(ctx)) return true;
   if (await executeModerationCommand(ctx)) return true;
+  if (await executeSecurityCommand(ctx)) return true;
   if (await executeAdminCommand(ctx)) return true;
   if (await executeRobloxCommand(ctx)) return true;
   if (await executeUtilityCommand(ctx)) return true;

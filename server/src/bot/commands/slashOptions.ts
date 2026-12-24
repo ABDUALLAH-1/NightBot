@@ -139,7 +139,19 @@ const PURGE_FILTERS = [
   'reactions',
   ...PURGE_TEXT_FILTERS,
 ];
-const CASE_ACTIONS = ['warn', 'mute', 'unmute', 'kick', 'softban', 'ban', 'unban', 'lock', 'unlock'];
+const CASE_ACTIONS = [
+  'warn',
+  'mute',
+  'unmute',
+  'kick',
+  'softban',
+  'ban',
+  'unban',
+  'lock',
+  'unlock',
+  'quarantine',
+  'unquarantine',
+];
 const caseNumber: SlashOption = {
   name: 'case',
   description: 'Case number (empty = latest case)',
@@ -232,6 +244,21 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   notes: { options: [user('Member whose notes to show')], toArgs: pick('user') },
   points: { options: [user('Whose points to show (default: you)', false)], toArgs: pick('user') },
   presets: { options: [text('query', 'Search the preset reasons')], toArgs: pick('query') },
+  quarantine: {
+    subcommands: {
+      add: {
+        description: 'Take away a member’s roles and time them out until staff release them',
+        options: [user('Member to quarantine'), reason],
+        toArgs: (v) => ({ args: ['add', String(v.user), ...(v.reason ? [String(v.reason)] : [])] }),
+      },
+      release: {
+        description: 'Give a member their roles back',
+        options: [user('Member to release')],
+        toArgs: (v) => ({ args: ['release', String(v.user)] }),
+      },
+      list: { description: 'Show everyone who is in quarantine', toArgs: () => ({ args: ['list'] }) },
+    },
+  },
   purge: {
     options: [
       { name: 'count', description: 'How many messages (1-100)', type: 'integer', min: 1, max: 100 },

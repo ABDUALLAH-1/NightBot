@@ -21,6 +21,10 @@ export const DEFAULT_TEXTS = {
   'Excluded Roblox User Alert': 'تنبيه: حساب روبلوكس مستبعد',
   '{user} attempted to verify as excluded user {roblox.username} (`{roblox.id}`).':
     'محاولة توثيق من {user} بالحساب المستبعد {roblox.username} (`{roblox.id}`).',
+  'Welcome! One quick check': 'أهلًا بك! خطوة سريعة',
+  'Press the button below to show that you are a real person and open **{server.name}**.':
+    'اضغط على الزر أدناه لإثبات أنك شخص حقيقي والدخول إلى **{server.name}**.',
+  'I am a real person': 'أنا شخص حقيقي',
   'Submit a Suggestion': 'إرسال اقتراح',
   Suggestion: 'الاقتراح',
   'New Suggestion': 'اقتراح جديد',
@@ -35,6 +39,8 @@ export const DEFAULT_COLUMNS = ['Pending Review', 'Under Consideration', 'Planne
 const TO_ARABIC = new Map<string, string>(Object.entries(DEFAULT_TEXTS));
 const TO_ENGLISH = new Map<string, string>(Object.entries(DEFAULT_TEXTS).map(([en, ar]) => [ar, en]));
 
+type TranslatedSection = 'banAppeal' | 'joinVerification' | 'roblox' | 'suggestions';
+
 function replaceTexts<T>(value: T, words: Map<string, string>): T {
   if (typeof value === 'string') return (words.get(value) ?? value) as T;
   if (Array.isArray(value)) return value.map((item) => replaceTexts(item, words)) as T;
@@ -47,12 +53,12 @@ function replaceTexts<T>(value: T, words: Map<string, string>): T {
  * are translated, and anything staff wrote themselves stays exactly as it is.
  */
 export function translateDefaultTexts(
-  config: Pick<GuildConfigDoc, 'banAppeal' | 'roblox' | 'suggestions'>,
+  config: Pick<GuildConfigDoc, TranslatedSection>,
   to: Language
-): Partial<Pick<GuildConfigDoc, 'banAppeal' | 'roblox' | 'suggestions'>> {
+): Partial<Pick<GuildConfigDoc, TranslatedSection>> {
   const words = to === 'ar' ? TO_ARABIC : TO_ENGLISH;
-  const { banAppeal, roblox, suggestions } = config;
-  const next = replaceTexts({ banAppeal, roblox, suggestions }, words);
+  const { banAppeal, joinVerification, roblox, suggestions } = config;
+  const next = replaceTexts({ banAppeal, joinVerification, roblox, suggestions }, words);
   return Object.fromEntries(
     Object.entries(next).filter(
       ([key, section]) => JSON.stringify(section) !== JSON.stringify(config[key as keyof typeof next])

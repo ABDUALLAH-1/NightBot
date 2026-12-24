@@ -163,6 +163,14 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
       }
 
       const nextVal = typeof enabled === 'boolean' ? enabled : !req.guildConfig!.enabledPlugins[pluginId];
+      // Otherwise a hacked admin would simply switch the protection off first.
+      const { isOwner } = req.guildActor!;
+      if (pluginId === 'security' && !nextVal && req.guildConfig!.antiNuke.enabled && !isOwner) {
+        return reply.code(403).send({
+          error: 'OWNER_REQUIRED',
+          message: 'Anti-nuke is on, so only the owner of the Discord server can turn Security off.',
+        });
+      }
       const updated = await updateGuildConfig(guildId, {
         $set: { [`enabledPlugins.${pluginId}`]: nextVal },
       });

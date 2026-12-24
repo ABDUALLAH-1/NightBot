@@ -34,7 +34,21 @@ describe('Bot Language', () => {
     const SRC = path.resolve(import.meta.dirname, '..');
     expect(unwrappedBotTexts([path.join(SRC, 'bot'), path.join(SRC, 'scheduler')])).toEqual([]);
     const used = new Set([...allStrings(SRC), ...DEFAULT_COLUMNS]);
-    const actions = ['WARN', 'MUTE', 'UNMUTE', 'KICK', 'SOFTBAN', 'BAN', 'UNBAN', 'LOCK', 'UNLOCK', 'Yes', 'No'];
+    const actions = [
+      'WARN',
+      'MUTE',
+      'UNMUTE',
+      'KICK',
+      'SOFTBAN',
+      'BAN',
+      'UNBAN',
+      'LOCK',
+      'UNLOCK',
+      'QUARANTINE',
+      'UNQUARANTINE',
+      'Yes',
+      'No',
+    ];
     expect(Object.keys(BOT_ARABIC).filter((key) => !used.has(key) && !actions.includes(key))).toEqual([]);
   });
 

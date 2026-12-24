@@ -507,4 +507,93 @@ export const BOT_ARABIC = {
   Planned: 'مخطط له',
   Implemented: 'تم التنفيذ',
   'Duration (e.g. 1h or 7d)': 'المدة (مثال: 1h أو 7d)',
+  '⚠️ **NightBot cannot stop people with these roles**, because they are not below its own: {roles}. Move the NightBot role to the top of the role list.':
+    '⚠️ **لا يستطيع NightBot إيقاف أصحاب هذه الرتب** لأنها ليست تحت رتبته: {roles}. يرجى نقل رتبة NightBot إلى أعلى قائمة الرتب.',
+  'This member is in quarantine. Use `quarantine release` to let them out.':
+    'هذا العضو معزول. لإخراجه يرجى استخدام `quarantine release`.',
+  'A bot cannot be put in quarantine. Kick it instead.': 'لا يمكن عزل البوتات. يمكن طرد البوت بدلًا من ذلك.',
+  'This member is already in quarantine.': 'هذا العضو معزول من قبل.',
+  'NightBot cannot act on this member. Move the NightBot role above theirs and check its permissions.':
+    'لا يستطيع NightBot التعامل مع هذا العضو. يرجى نقل رتبة NightBot فوق رتبته والتأكد من الصلاحيات.',
+  'The Security plugin is off in this server.': 'إضافة الحماية معطلة في هذا السيرفر.',
+  '<@{user}> is in quarantine (Case #{number}). Their roles are saved for later.':
+    'تم عزل <@{user}> (حالة #{number}). رتبه محفوظة إلى حين إخراجه.',
+  '⚠️ They still have power, because NightBot cannot take away everything: {roles}. Remove that yourself.':
+    '⚠️ ما زالت لديه صلاحيات، لأن NightBot لا يستطيع إزالة كل شيء: {roles}. يرجى إزالتها يدويًا.',
+  'Released from quarantine': 'إخراج من العزل',
+  '<@{user}> was released and has their roles back.': 'تم إخراج <@{user}> من العزل وإعادة رتبه.',
+  '<@{user}> was released. They are not in the server, so their old roles are gone.':
+    'تم إخراج <@{user}> من العزل. ليس في السيرفر الآن، لذلك لن تعود رتبه القديمة.',
+  'This member is not in quarantine.': 'هذا العضو ليس معزولًا.',
+  'Anti-nuke stopped this member, so only the server owner can release them.':
+    'هذا العضو أوقفته الحماية من التخريب، لذلك لا يخرجه إلا مالك السيرفر.',
+  'They had the role **{name}**, which you cannot give. Ask someone with a higher role.':
+    'كانت لديه الرتبة **{name}**، وليست لديك صلاحية إعطائها. يرجى طلب ذلك من صاحب رتبة أعلى.',
+  'In quarantine ({count})': 'المعزولون ({count})',
+  'Nobody is in quarantine.': 'لا يوجد أحد في العزل.',
+  'Channels deleted: {count}': 'القنوات المحذوفة: {count}',
+  'Roles deleted: {count}': 'الرتب المحذوفة: {count}',
+  'Bans: {count}': 'مرات الحظر: {count}',
+  'Kicks: {count}': 'مرات الطرد: {count}',
+  'Webhook changes: {count}': 'تغييرات الويب هوك: {count}',
+  'They are not in the server any more.': 'لم يعد في السيرفر.',
+  'Anti-nuke': 'الحماية من التخريب',
+  'NightBot kicked this bot. Add it again only if you trust it.':
+    'طرد NightBot هذا البوت. لا تتم إعادته إلا إذا كان موثوقًا.',
+  'Anti-nuke: too many destructive actions': 'الحماية من التخريب: إجراءات مدمرة كثيرة',
+  'They are in quarantine (Case #{number}). Only the server owner can release them.':
+    'تم عزله (حالة #{number}). لا يخرجه إلا مالك السيرفر.',
+  'They were already in quarantine.': 'كان معزولًا من قبل.',
+  '**NightBot could not stop them**, because its role is not above theirs. Take away their roles yourself now, then move the NightBot role to the top of the role list.':
+    '**لم يتمكن NightBot من إيقافه** لأن رتبته ليست فوق رتبة هذا الشخص. يرجى إزالة رتبه يدويًا الآن، ثم نقل رتبة NightBot إلى أعلى قائمة الرتب.',
+  'Anti-nuke alarm in {server}': 'إنذار تخريب في {server}',
+  '<@{user}> (`{user}`) reached the limit: {total} destructive actions within {time}.':
+    'وصل <@{user}> (`{user}`) إلى الحد: {total} من الإجراءات المدمرة خلال {time}.',
+  'You were removed from **{server}** because your account wrote in a trap channel that real members never use.\n\nYour account may be hacked. Change your password, and remove apps you do not know in your Discord settings. After that you can join the server again.':
+    'تمت إزالتك من **{server}** لأن حسابك كتب في قناة فخ لا يستخدمها الأعضاء الحقيقيون أبدًا.\n\nقد يكون حسابك مخترقًا. يرجى تغيير كلمة المرور، وإزالة التطبيقات التي لا تعرفها من إعدادات ديسكورد. بعد ذلك يمكنك دخول السيرفر من جديد.',
+  'Wrote in the Honeypot Channel': 'كتب في القناة الفخ',
+  'Honeypot Channel caught an account': 'القناة الفخ كشفت حسابًا',
+  '**User:** <@{user}> ({username})': '**المستخدم:** <@{user}> ({username})',
+  'NightBot deleted their messages from the last day and removed them. They can join again.':
+    'حذف NightBot رسائل هذا الحساب من آخر يوم وأزاله من السيرفر. يمكنه الدخول من جديد.',
+  '**NightBot could not remove them.** Check that its role is above theirs and that it may ban members.':
+    '**لم يتمكن NightBot من إزالة هذا الحساب.** يرجى التأكد من أن رتبته فوق رتبة الحساب ومن صلاحية حظر الأعضاء.',
+  '⚠️ Do not write here': '⚠️ يرجى عدم الكتابة هنا',
+  'This channel catches hacked accounts. Anyone who writes here is removed from the server automatically.':
+    'هذه القناة تكشف الحسابات المخترقة. كل من يكتب هنا تتم إزالته من السيرفر تلقائيًا.',
+  'Did not pass Join Verification in time': 'لم يكمل التحقق عند الدخول في الوقت المحدد',
+  'Removed for not verifying': 'تمت الإزالة لعدم إكمال التحقق',
+  'Could not remove an unverified member': 'تعذرت إزالة عضو لم يكمل التحقق',
+  'Passed Join Verification': 'أكمل التحقق عند الدخول',
+  'Could not let a member in': 'تعذر إدخال أحد الأعضاء',
+  'Check that NightBot may manage roles.': 'يرجى التأكد من أن NightBot يستطيع إدارة الرتب.',
+  'I am a real person': 'أنا شخص حقيقي',
+  'The website check is not set up yet. Please tell the staff.': 'التحقق عبر الموقع غير جاهز بعد. يرجى إبلاغ الإدارة.',
+  'Open the check': 'فتح صفحة التحقق',
+  'Finish the check on our website. This link is only for you and works for 15 minutes.':
+    'يرجى إكمال التحقق في موقعنا. هذا الرابط لك وحدك وصالح لمدة 15 دقيقة.',
+  'You are in! Welcome to **{server}**.': 'تم إدخالك! أهلًا بك في **{server}**.',
+  'You already passed the check.': 'سبق أن أكملت التحقق.',
+  'Join Verification is off in this server.': 'التحقق عند الدخول معطل في هذا السيرفر.',
+  'NightBot could not give you the role. Please tell the staff.':
+    'لم يتمكن NightBot من إعطائك الرتبة. يرجى إبلاغ الإدارة.',
+  'Raid protection': 'الحماية من الغارات',
+  'Raid detected': 'تم اكتشاف غارة',
+  '{count} accounts joined within {seconds} seconds. NightBot removes them and everyone who joins until {minutes} minutes after the last wave. Real people can join again after that.':
+    'عدد الحسابات التي دخلت خلال {seconds} من الثواني: {count}. يزيلها NightBot مع كل من يدخل إلى أن تمر {minutes} من الدقائق على آخر موجة. يمكن للأعضاء الحقيقيين الدخول بعد ذلك.',
+  'Raid over': 'انتهت الغارة',
+  '**Removed accounts:** {count}': '**الحسابات التي تمت إزالتها:** {count}',
+  '**Could not be removed:** {count}. Check that NightBot may kick members.':
+    '**تعذرت إزالتها:** {count}. يرجى التأكد من أن NightBot يستطيع طرد الأعضاء.',
+  '**Started:** <t:{time}:f>': '**البداية:** <t:{time}:f>',
+  '**Last wave:** <t:{time}:f>': '**آخر موجة:** <t:{time}:f>',
+  Quarantine: 'عزل',
+  'Kick Members': 'طرد الأعضاء',
+  'Manage Channels': 'إدارة القنوات',
+  'View Audit Log': 'عرض سجل التدقيق',
+  'Server Backup restore': 'استعادة نسخة السيرفر الاحتياطية',
+  'Role order': 'ترتيب الرتب',
+  'Server settings': 'إعدادات السيرفر',
+  QUARANTINE: 'عزل',
+  UNQUARANTINE: 'إخراج من العزل',
 } as const satisfies Record<string, string>;

@@ -5,7 +5,15 @@ const scheduledTaskSchema = new Schema(
   {
     kind: {
       type: String,
-      enum: ['temp_ban_expire', 'temp_mute_expire', 'temp_lock_expire', 'personal_reminder', 'guild_data_delete'],
+      enum: [
+        'temp_ban_expire',
+        'temp_mute_expire',
+        'temp_lock_expire',
+        'personal_reminder',
+        'guild_data_delete',
+        'quarantine_renew',
+        'verification_kick',
+      ],
       required: true,
     },
     guildId: { type: String, default: null, index: true },

@@ -18,6 +18,8 @@ export interface AppEnv {
   mongodbDbName: string;
   mongodbDnsServers: string[];
   sessionSecret: string;
+  turnstileSiteKey: string;
+  turnstileSecretKey: string;
   robloxClientId: string;
   robloxClientSecret: string;
   robloxRedirectUri: string;
@@ -82,6 +84,8 @@ export function loadEnv(): AppEnv {
       .map((s) => s.trim())
       .filter(Boolean),
     sessionSecret: resolveSessionSecret(process.env.SESSION_SECRET, nodeEnv),
+    turnstileSiteKey: (process.env.TURNSTILE_SITE_KEY || '').trim(),
+    turnstileSecretKey: (process.env.TURNSTILE_SECRET_KEY || '').trim(),
     robloxClientId: process.env.ROBLOX_CLIENT_ID || '',
     robloxClientSecret: process.env.ROBLOX_CLIENT_SECRET || '',
     robloxRedirectUri: process.env.ROBLOX_REDIRECT_URI || `${publicUrl}/api/roblox/callback`,
@@ -94,6 +98,9 @@ export function loadEnv(): AppEnv {
   };
 }
 
+/** Cloudflare's published test keys answer without checking anything. */
+export const isTurnstileTestKey = (secret: string): boolean => /^[123]x0{10,}/.test(secret);
+
 /** Human-readable problems with the configuration, logged once at boot. */
 export function describeEnvProblems(env: AppEnv): string[] {
   const problems: string[] = [];
@@ -104,6 +111,11 @@ export function describeEnvProblems(env: AppEnv): string[] {
   if (!env.mongodbUri) problems.push('MONGODB_URI is not set: nothing will be saved.');
   if (env.nodeEnv === 'production' && !env.publicUrl.startsWith('https://')) {
     problems.push('PUBLIC_URL is not https in production: session cookies will not be marked Secure.');
+  }
+  if (Boolean(env.turnstileSiteKey) !== Boolean(env.turnstileSecretKey)) {
+    problems.push('Only one of the two TURNSTILE keys is set: the website check for new members will not work.');
+  } else if (isTurnstileTestKey(env.turnstileSecretKey)) {
+    problems.push('TURNSTILE_SECRET_KEY is a Cloudflare test key: the website check lets everyone in.');
   }
   return problems;
 }

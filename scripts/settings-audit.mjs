@@ -27,6 +27,9 @@ const SETTING_TYPES = new Set([
   'RobloxConfig',
   'RobloxBind',
   'BanAppealConfig',
+  'SecurityConfig',
+  'AntiNukeConfig',
+  'JoinVerificationConfig',
 ]);
 
 /** Types that receive settings under another name; reading these counts as reading the setting. */

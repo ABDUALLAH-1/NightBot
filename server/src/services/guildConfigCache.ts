@@ -1,4 +1,4 @@
-import { GuildConfigModel, type GuildConfigDoc } from '../db/models/GuildConfig.js';
+import { GuildConfigModel, withDefaultSections, type GuildConfigDoc } from '../db/models/GuildConfig.js';
 
 interface CacheEntry {
   doc: GuildConfigDoc;
@@ -27,8 +27,9 @@ export async function getGuildConfig(guildId: string): Promise<GuildConfigDoc> {
     throw new Error(`Failed to initialize GuildConfig for guild ${guildId}`);
   }
 
-  cache.set(guildId, { doc, expiresAt: now + CACHE_TTL_MS });
-  return doc;
+  const complete = withDefaultSections(doc);
+  cache.set(guildId, { doc: complete, expiresAt: now + CACHE_TTL_MS });
+  return complete;
 }
 
 export async function updateGuildConfig(guildId: string, update: Record<string, unknown>): Promise<GuildConfigDoc> {
@@ -40,8 +41,9 @@ export async function updateGuildConfig(guildId: string, update: Record<string, 
   if (!updated) {
     throw new Error(`Failed to update GuildConfig for guild ${guildId}`);
   }
-  cache.set(guildId, { doc: updated, expiresAt: Date.now() + CACHE_TTL_MS });
-  return updated;
+  const complete = withDefaultSections(updated);
+  cache.set(guildId, { doc: complete, expiresAt: Date.now() + CACHE_TTL_MS });
+  return complete;
 }
 
 export function invalidateGuildConfig(guildId: string): void {

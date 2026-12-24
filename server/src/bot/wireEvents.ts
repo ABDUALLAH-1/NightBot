@@ -2,10 +2,14 @@ import { Events, MessageFlags, type Client } from 'discord.js';
 import { MessageCacheModel } from '../db/models/System.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
 import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
-import { syncJoiningMember } from '../services/robloxSync.js';
 import { handlePrefixMessage } from './commands/dispatcher.js';
 import { isMemberMod } from './commands/helpers.js';
 import { routeInteraction } from './interactionRouter.js';
+import { handleMemberJoin, handleScreeningPassed } from './memberJoin.js';
+import { watchAuditLog } from './plugins/antiNuke.js';
+import { handleHoneypotMessage } from './plugins/honeypot.js';
+import { needsJoinVerification } from './plugins/joinVerification.js';
+import { wasRemovedByRaid } from './plugins/raid.js';
 import {
   automodState,
   pruneAutomodState,
@@ -19,7 +23,7 @@ import { safeListener } from './safeListener.js';
 import { handleReactionRoleReaction } from './plugins/reactionRoles.js';
 import { wireServerLogs } from './plugins/serverLogs.js';
 import { handleStarboardReaction } from './plugins/starboard.js';
-import { handleMemberWelcomeJoin, handleMemberWelcomeLeave, noteBan } from './plugins/welcome.js';
+import { handleMemberWelcomeLeave, noteBan } from './plugins/welcome.js';
 import { tr } from '../i18n/index.js';
 
 type FlaggedMessage = {
@@ -45,6 +49,7 @@ export function wireBotEvents(client: Client): void {
       try {
         if (!message.guild || message.author.bot) return;
         const cfg = await getGuildConfig(message.guild.id);
+        if (await handleHoneypotMessage(message, cfg)) return;
         await cacheMessageSnapshot(message, cfg);
 
         if (cfg.enabledPlugins?.['auto-slowmode']) {
@@ -79,33 +84,25 @@ export function wireBotEvents(client: Client): void {
     })
   );
 
+  client.on(Events.GuildAuditLogEntryCreate, safeListener('GuildAuditLogEntryCreate (anti-nuke)', watchAuditLog));
+
   client.on(Events.InteractionCreate, safeListener('InteractionCreate', routeInteraction));
 
   client.on(
     Events.GuildMemberAdd,
     safeListener('GuildMemberAdd', async (member) => {
       const cfg = await getGuildConfig(member.guild.id);
-      await handleMemberWelcomeJoin(member, cfg);
-      await syncJoiningMember(member, cfg);
-      await emitGuildLog({
-        guild: member.guild,
-        cfg,
-        eventKey: 'memberJoin',
-        title: tr(cfg, 'Member Joined'),
-        description: tr(cfg, '<@{member}> (**{username}**) joined. Account created <t:{time}:R>.', {
-          member: member.id,
-          username: member.user.username,
-          time: Math.floor(member.user.createdTimestamp / 1000),
-        }),
-      });
+      await handleMemberJoin(member, cfg);
     })
   );
 
   client.on(
     Events.GuildMemberRemove,
     safeListener('GuildMemberRemove', async (member) => {
+      if (wasRemovedByRaid(member.guild.id, member.id)) return;
       const cfg = await getGuildConfig(member.guild.id);
-      await handleMemberWelcomeLeave(member, cfg);
+      // Nobody welcomed them, so there is nobody to say goodbye to.
+      if (!needsJoinVerification(member, cfg)) await handleMemberWelcomeLeave(member, cfg);
       await emitGuildLog({
         guild: member.guild,
         cfg,
@@ -123,10 +120,8 @@ export function wireBotEvents(client: Client): void {
   client.on(
     Events.GuildMemberUpdate,
     safeListener('GuildMemberUpdate', async (oldMem, newMem) => {
-      const cfg = await getGuildConfig(newMem.guild.id);
-      if (oldMem.pending && !newMem.pending) {
-        await handleMemberWelcomeJoin(newMem, cfg);
-      }
+      if (!oldMem.pending || newMem.pending) return;
+      await handleScreeningPassed(oldMem, newMem, await getGuildConfig(newMem.guild.id));
     })
   );
 

@@ -6,6 +6,11 @@ import { ModCaseModel } from '../db/models/Moderation.js';
 import { renderMessagePayload } from '../services/messageRenderer.js';
 import { getGuildConfig } from '../services/guildConfigCache.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
+import { runDailyBackups } from '../services/serverBackup.js';
+import { renewQuarantine } from '../services/quarantineService.js';
+import { pruneAntiNuke } from '../bot/plugins/antiNuke.js';
+import { kickIfUnverified } from '../bot/plugins/joinVerification.js';
+import { closeFinishedRaids } from '../bot/plugins/raid.js';
 import { tr } from '../i18n/index.js';
 
 export type RecurringIntervalUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
@@ -84,6 +89,9 @@ export class TaskScheduler {
     try {
       await this.processScheduledTasks();
       await this.processRecurringReminders();
+      await closeFinishedRaids(this.client);
+      pruneAntiNuke();
+      await runDailyBackups(this.client);
     } catch (err) {
       console.error('[NightBot Scheduler] Tick error:', err);
     } finally {
@@ -163,6 +171,14 @@ export class TaskScheduler {
           if (due === 'not_ours') continue;
           if (due === 'delete') await deleteGuildData(task.guildId);
           task.status = due === 'delete' ? 'done' : 'cancelled';
+        } else if (task.kind === 'quarantine_renew' && task.guildId) {
+          const guild = this.client.guilds.cache.get(task.guildId);
+          if (guild) await renewQuarantine(guild, task.targetId, await getGuildConfig(task.guildId));
+          task.status = 'done';
+        } else if (task.kind === 'verification_kick' && task.guildId) {
+          const guild = this.client.guilds.cache.get(task.guildId);
+          if (guild) await kickIfUnverified(guild, task.targetId, (task.payload as { joinedAt?: number })?.joinedAt);
+          task.status = 'done';
         } else if (task.kind === 'personal_reminder') {
           const user = await this.client.users.fetch(task.targetId).catch(() => null);
           const cfg = task.guildId ? await getGuildConfig(task.guildId) : {};

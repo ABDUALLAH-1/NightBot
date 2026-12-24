@@ -41,6 +41,8 @@ export function computeModStatsSummary(cases: ModStatsCaseInput[]): ModStatsSumm
     unban: 0,
     lock: 0,
     unlock: 0,
+    quarantine: 0,
+    unquarantine: 0,
   };
   const byModerator: Record<string, { total: number; automatic: number; manual: number }> = {};
 

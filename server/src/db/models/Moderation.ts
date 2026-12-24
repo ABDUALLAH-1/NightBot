@@ -1,7 +1,8 @@
 import mongoose, { Schema } from 'mongoose';
 import { DISCORD_LIMITS } from '@nightbot/shared';
 
-export type ModActionType = 'warn' | 'mute' | 'unmute' | 'kick' | 'softban' | 'ban' | 'unban' | 'lock' | 'unlock';
+export type ModActionType =
+  'warn' | 'mute' | 'unmute' | 'kick' | 'softban' | 'ban' | 'unban' | 'lock' | 'unlock' | 'quarantine' | 'unquarantine';
 
 export interface ModCaseDoc {
   guildId: string;

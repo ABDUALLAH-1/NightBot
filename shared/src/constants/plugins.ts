@@ -7,6 +7,7 @@ export type PluginId =
   | 'ban-appeal'
   | 'custom-commands'
   | 'forms'
+  | 'join-verification'
   | 'logging'
   | 'message-builder'
   | 'moderation'
@@ -14,6 +15,8 @@ export type PluginId =
   | 'recurring-reminders'
   | 'report'
   | 'roblox'
+  | 'security'
+  | 'server-backup'
   | 'starboard'
   | 'suggestions'
   | 'welcome';
@@ -142,6 +145,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: false,
   },
   {
+    id: 'join-verification',
+    slug: 'join-verification',
+    pageKey: 'join-verification',
+    nameKey: 'plugins.joinVerification.name',
+    defaultName: 'Join Verification',
+    descriptionKey: 'plugins.joinVerification.desc',
+    defaultDescription: 'Make new members prove they are real people before they can use the server.',
+    category: 'moderation',
+    icon: 'BadgeCheck',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
     id: 'logging',
     slug: 'logging',
     pageKey: 'logging',
@@ -174,7 +190,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     nameKey: 'plugins.moderation.name',
     defaultName: 'Moderation',
     descriptionKey: 'plugins.moderation.desc',
-    defaultDescription: 'Protect your community with 25 moderation commands, modlogs, notes, and preset reasons.',
+    defaultDescription: 'Protect your community with moderation commands, modlogs, notes, and preset reasons.',
     category: 'moderation',
     icon: 'ShieldCheck',
     hasCreateEditDelete: false,
@@ -230,6 +246,32 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'integrations',
     icon: 'Gamepad2',
     hasCreateEditDelete: true,
+    defaultEnabled: false,
+  },
+  {
+    id: 'security',
+    slug: 'security',
+    pageKey: 'security',
+    nameKey: 'plugins.security.name',
+    defaultName: 'Security',
+    descriptionKey: 'plugins.security.desc',
+    defaultDescription: 'Stop raids, server nukes, and hacked accounts, and quarantine members.',
+    category: 'moderation',
+    icon: 'Lock',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'server-backup',
+    slug: 'server-backup',
+    pageKey: 'server-backup',
+    nameKey: 'plugins.serverBackup.name',
+    defaultName: 'Server Backup',
+    descriptionKey: 'plugins.serverBackup.desc',
+    defaultDescription: 'Save a daily copy of your roles, channels, and settings, and rebuild what is missing.',
+    category: 'moderation',
+    icon: 'DatabaseBackup',
+    hasCreateEditDelete: false,
     defaultEnabled: false,
   },
   {

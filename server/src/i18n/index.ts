@@ -39,7 +39,19 @@ export const trDuration = (config: HasLanguage, ms: number): string => formatDur
 
 export const yesNo = (config: HasLanguage, value: unknown): string => tr(config, value ? 'Yes' : 'No');
 
-const ACTIONS = ['WARN', 'MUTE', 'UNMUTE', 'KICK', 'SOFTBAN', 'BAN', 'UNBAN', 'LOCK', 'UNLOCK'] as const;
+const ACTIONS = [
+  'WARN',
+  'MUTE',
+  'UNMUTE',
+  'KICK',
+  'SOFTBAN',
+  'BAN',
+  'UNBAN',
+  'LOCK',
+  'UNLOCK',
+  'QUARANTINE',
+  'UNQUARANTINE',
+] as const;
 
 /** The name of a moderation action as shown in cases, e.g. "SOFTBAN". */
 export function trAction(config: HasLanguage, action: string): string {

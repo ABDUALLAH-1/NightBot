@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import '../db/models/Automation.js';
 import '../db/models/Community.js';
 import '../db/models/Moderation.js';
+import '../db/models/Security.js';
 import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
 import { invalidateGuildConfig } from './guildConfigCache.js';

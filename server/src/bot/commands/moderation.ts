@@ -23,7 +23,9 @@ import {
   resolveGuildMember,
   type UnifiedCommandContext,
 } from './helpers.js';
-import { tr, trAction, trDuration, trText, yesNo } from '../../i18n/index.js';
+import { tr, trAction, trDuration, trText, yesNo, type BotText } from '../../i18n/index.js';
+import { isQuarantined } from '../../services/quarantineService.js';
+import { countDestructiveAction } from '../plugins/antiNuke.js';
 
 export function extractModerationFlags(input: string): { silent: boolean; cleanInput: string } {
   const flagRegex = /(?:^|\s)(?:--|—)silent(?=\s|$)/gi;
@@ -137,7 +139,7 @@ async function dmUserNotice(
     .catch(() => null);
 }
 
-async function sendModLogEntry(
+export async function sendModLogEntry(
   ctx: UnifiedCommandContext,
   caseNumber: number,
   action: string,
@@ -183,6 +185,9 @@ async function sendModLogEntry(
       .catch(() => null);
   }
 }
+
+/** A mute or unmute would replace the timeout that holds them. */
+const QUARANTINED_HINT: BotText = 'This member is in quarantine. Use `quarantine release` to let them out.';
 
 export async function executeModerationCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, rawArgs, config, guild } = ctx;
@@ -268,6 +273,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
           await ctx.reply({ content: trText(ctx.config, blocked), ephemeral: true });
           return true;
         }
+      }
+      if (await isQuarantined(guild.id, member.id)) {
+        await ctx.reply(tr(ctx.config, QUARANTINED_HINT));
+        return true;
       }
       if (!member.moderatable && !member.manageable) {
         await ctx.reply(
@@ -359,6 +368,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       const member = await guild.members.fetch(targetRes.targetUserId).catch(() => null);
+      if (await isQuarantined(guild.id, targetRes.targetUserId)) {
+        await ctx.reply(tr(ctx.config, QUARANTINED_HINT));
+        return true;
+      }
       const reason = resolvePresetReason(
         targetRes.remainingArgs || tr(ctx.config, 'Unmuted'),
         config.moderation.presetReasons,
@@ -427,6 +440,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       );
       await dmUserNotice(ctx, member.id, tr(ctx.config, 'Kick'), reason, null, silent);
       await member.kick(reason);
+      void countDestructiveAction(guild, ctx.authorId, 'kick');
       const created = await createModCase({
         guildId: guild.id,
         action: 'kick',
@@ -497,6 +511,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         deleteMessageSeconds: Math.min(604800, Math.max(0, config.moderation.banDeleteDays) * 86400),
         reason,
       });
+      void countDestructiveAction(guild, ctx.authorId, 'ban');
       if (commandName === 'softban') {
         await guild.members.unban(targetId, tr(ctx.config, 'Softban')).catch(() => null);
       }
@@ -838,7 +853,19 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         return true;
       }
       const filterAct = tokens[1]?.toLowerCase();
-      const validActions = ['warn', 'mute', 'unmute', 'kick', 'softban', 'ban', 'unban', 'lock', 'unlock'];
+      const validActions = [
+        'warn',
+        'mute',
+        'unmute',
+        'kick',
+        'softban',
+        'ban',
+        'unban',
+        'lock',
+        'unlock',
+        'quarantine',
+        'unquarantine',
+      ];
       const count = await voidAllUserCases(
         guild.id,
         userId,

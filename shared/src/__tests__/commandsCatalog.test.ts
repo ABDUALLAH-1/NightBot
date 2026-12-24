@@ -4,28 +4,28 @@ import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS, FUN_COMMANDS } from '../const
 import { DISCORD_LIMITS } from '../constants/limits.js';
 
 describe('NightBot shared catalog parity', () => {
-  it('registers all 18 plugins unlocked with zero Circle branding', () => {
-    expect(PLUGINS_REGISTRY).toHaveLength(18);
+  it('registers all 21 plugins unlocked with zero Circle branding', () => {
+    expect(PLUGINS_REGISTRY).toHaveLength(21);
     const ids = new Set(PLUGINS_REGISTRY.map((p) => p.id));
-    expect(ids.size).toBe(18);
+    expect(ids.size).toBe(21);
     const serialized = JSON.stringify(PLUGINS_REGISTRY).toLowerCase();
     expect(serialized).not.toContain('circle');
     expect(serialized).not.toContain('crcle');
-    expect(DASHBOARD_PAGE_KEYS.length).toBe(21);
+    expect(DASHBOARD_PAGE_KEYS.length).toBe(24);
   });
 
-  it('exposes the full 61 core built-in commands across the 5 core categories plus 9 fun and 6 context commands', () => {
+  it('exposes the full 62 core built-in commands across the 5 core categories plus 9 fun and 6 context commands', () => {
     const counts = BUILT_IN_COMMANDS.reduce<Record<string, number>>((acc, cmd) => {
       acc[cmd.category] = (acc[cmd.category] ?? 0) + 1;
       return acc;
     }, {});
 
     expect(counts.information).toBe(8);
-    expect(counts.moderation).toBe(25);
+    expect(counts.moderation).toBe(26);
     expect(counts.admin).toBe(14);
     expect(counts.roblox).toBe(3);
     expect(counts.utility).toBe(11);
-    expect(BUILT_IN_COMMANDS).toHaveLength(61);
+    expect(BUILT_IN_COMMANDS).toHaveLength(62);
     expect(FUN_COMMANDS).toHaveLength(9);
     expect(CONTEXT_MENU_COMMANDS).toHaveLength(6);
 

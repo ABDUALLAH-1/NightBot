@@ -21,6 +21,7 @@ import {
   type LogChange,
 } from './logChanges.js';
 import { emitGuildLog } from './logging.js';
+import { wasRemovedByRaid } from './raid.js';
 
 interface ServerLog {
   title: string;
@@ -187,6 +188,7 @@ export function wireServerLogs(client: Client): void {
         entry.reason && tr(cfg, '**Reason:** {reason}', { reason: entry.reason }),
       ];
       if (entry.action === AuditLogEvent.MemberKick) {
+        if (wasRemovedByRaid(guild.id, entry.targetId)) return;
         await post(guild, 'memberKick', (cfg) => ({
           title: tr(cfg, 'Member Kicked'),
           lines: [`<@${entry.targetId}>`, ...byAndWhy(cfg)],

@@ -1,10 +1,13 @@
 import type { Client, MessageCreateOptions, TextChannel } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { z } from 'zod';
 import {
   AutoReplySchema,
   BanAppealConfigSchema,
   CustomCommandSchema,
+  JoinVerificationConfigSchema,
   PLUGINS_REGISTRY,
+  SecurityConfigSchema,
   type DashboardPageKey,
   type MessagePayload,
   type RbacAction,
@@ -23,7 +26,7 @@ import {
   SuggestionColumnModel,
   SuggestionModel,
 } from '../../db/models/Community.js';
-import { GuildConfigModel } from '../../db/models/GuildConfig.js';
+import { defaultSections } from '../../db/models/GuildConfig.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
 import { computeNextRecurringRun, type RecurringIntervalUnit } from '../../scheduler/taskScheduler.js';
 import { editModCaseReason, voidModCase } from '../../services/caseService.js';
@@ -43,6 +46,7 @@ import {
 } from '../../services/robloxVerification.js';
 import { DEFAULT_COLUMNS } from '../../i18n/defaultTexts.js';
 import { tr } from '../../i18n/index.js';
+import { isTurnstileReady } from '../../services/turnstile.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireAuth, requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
@@ -65,24 +69,26 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   autoPunish: 'auto-punish',
   autoSlowmode: 'auto-slowmode',
   banAppeal: 'ban-appeal',
+  joinVerification: 'join-verification',
   logging: 'logging',
   moderation: 'moderation',
   report: 'report',
   roblox: 'roblox',
+  security: 'security',
   starboard: 'starboard',
   suggestions: 'suggestions',
   welcome: 'welcome',
 };
 
+/** Sections whose values are checked in full, not only by type. */
+const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
+  banAppeal: BanAppealConfigSchema,
+  joinVerification: JoinVerificationConfigSchema,
+  security: SecurityConfigSchema,
+};
+
 const INTERVAL_UNITS: RecurringIntervalUnit[] = ['minutes', 'hours', 'days', 'weeks', 'months'];
 const AUTO_DELETE_MODES = ['none', 'sticky_if_not_bottom', 'always_delete_resend'];
-let sectionDefaultsCache: Record<string, unknown> | null = null;
-function sectionDefaults(): Record<string, unknown> {
-  if (!sectionDefaultsCache) {
-    sectionDefaultsCache = new GuildConfigModel({ _id: 'defaults' }).toObject() as Record<string, unknown>;
-  }
-  return sectionDefaultsCache;
-}
 
 /** RBAC for /config/:section uses the plugin's own page key, not "overview". */
 function requireSectionRbac(discordClient: Client, action: RbacAction) {
@@ -213,14 +219,22 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         string,
         unknown
       >;
-      const defaults = (sectionDefaults()[section] ?? {}) as Record<string, unknown>;
+      const defaults = (defaultSections()[section] ?? {}) as Record<string, unknown>;
       const optional = OPTIONAL_SECTION_FIELDS[section];
       const shapeError = validateSectionPatch({ ...defaults, ...existing }, body, optional);
       if (shapeError) return reply.code(400).send(shapeError);
 
-      if (section === 'banAppeal') {
-        const parsed = BanAppealConfigSchema.partial().safeParse(applySectionPatch({}, body, optional));
+      const schema = SECTION_SCHEMAS[section];
+      if (schema) {
+        const parsed = schema.partial().safeParse(applySectionPatch({}, body, optional));
         if (!parsed.success) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
+      }
+      if (section === 'joinVerification' && body.method === 'website' && !isTurnstileReady()) {
+        return badRequest(
+          reply,
+          'WEBSITE_CHECK_NOT_READY',
+          'The website check needs the Cloudflare Turnstile keys in the .env file of the bot first.'
+        );
       }
 
       // Granting moderator powers is itself a privilege: only Discord admins may change it.
@@ -245,7 +259,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       await log(
         req,
         `Updated settings of "${pluginNameOf(section)}"`,
-        section === 'automod' || section === 'moderation' || section === 'autoPunish'
+        ['automod', 'moderation', 'autoPunish', 'security', 'joinVerification'].includes(section)
       );
 
       return { section, data: (updated as unknown as Record<string, unknown>)[section] };

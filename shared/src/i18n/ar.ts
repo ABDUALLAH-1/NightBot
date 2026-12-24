@@ -178,8 +178,8 @@ export const SHARED_ARABIC = {
     'حظر عضو بشكل دائم أو مؤقت، مع حذف رسائله أو استخدام --silent.',
   Permissions: 'الصلاحيات',
   Poll: 'استطلاع',
-  'Protect your community with 25 moderation commands, modlogs, notes, and preset reasons.':
-    'احمِ مجتمعك بـ 25 أمر إشراف وسجل عقوبات وملاحظات وأسباب جاهزة.',
+  'Protect your community with moderation commands, modlogs, notes, and preset reasons.':
+    'احمِ مجتمعك بأوامر الإشراف وسجل عقوبات وملاحظات وأسباب جاهزة.',
   'Quote or forward a message by URL, ID, or search query.':
     'اقتباس رسالة أو إعادة توجيهها بالرابط أو المعرّف أو البحث.',
   'Reaction Roles': 'رتب التفاعل',
@@ -307,4 +307,15 @@ export const SHARED_ARABIC = {
   'Blocks #, ##, ### oversized chat headings.': 'يمنع العناوين الكبيرة التي تبدأ بـ # أو ## أو ###.',
   'Max Character Length': 'الحد الأقصى للأحرف',
   'Enforces maximum message length per channel.': 'يحدد أقصى طول للرسالة في كل قناة.',
+  Security: 'الحماية',
+  'Stop raids, server nukes, and hacked accounts, and quarantine members.':
+    'إيقاف الغارات وتخريب السيرفر والحسابات المخترقة، وعزل الأعضاء.',
+  'Join Verification': 'التحقق عند الدخول',
+  'Make new members prove they are real people before they can use the server.':
+    'يثبت الأعضاء الجدد أنهم أشخاص حقيقيون قبل استخدام السيرفر.',
+  'Server Backup': 'النسخ الاحتياطي للسيرفر',
+  'Save a daily copy of your roles, channels, and settings, and rebuild what is missing.':
+    'حفظ نسخة يومية من الرتب والقنوات والإعدادات، وإعادة بناء ما ينقص منها.',
+  'Take away a member’s roles until staff release them, or list everyone held.':
+    'سحب رتب عضو إلى أن تخرجه الإدارة من العزل، أو عرض كل المعزولين.',
 } as const satisfies Record<string, string>;
