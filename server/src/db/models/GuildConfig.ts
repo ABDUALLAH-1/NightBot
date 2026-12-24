@@ -237,8 +237,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     report: {
       type: Schema.Types.Mixed,
       default: () => ({
-        contextCommandName: 'Report Message',
-        slashCommandName: 'report',
         notifyRoles: [],
         blockedRoles: [],
         exemptRoles: [],
@@ -329,9 +327,8 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
       default: () => ({
         managerRoles: [],
         notifyRoles: [],
-        notifyManagersByDefault: true,
+        notifyManagers: false,
         submissionStyle: 'slash',
-        slashCommandArgs: [{ name: 'suggestion', description: 'Your suggestion', required: true }],
         modalTitle: 'Submit a Suggestion',
         modalFields: [{ id: 'f1', type: 'paragraph', label: 'Suggestion', required: true }],
         newSuggestionMessage: {

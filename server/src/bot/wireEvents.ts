@@ -2,13 +2,9 @@ import { Events, MessageFlags, type Client } from 'discord.js';
 import { MessageCacheModel } from '../db/models/System.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
 import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
-import {
-  executeBuiltInCommand,
-  handleChatInputCommand,
-  handleSlashAutocomplete,
-  handlePrefixMessage,
-} from './commands/dispatcher.js';
-import { isMemberAdmin, isMemberMod, toReplyBody, type CommandReplyPayload } from './commands/helpers.js';
+import { handlePrefixMessage } from './commands/dispatcher.js';
+import { isMemberMod } from './commands/helpers.js';
+import { routeInteraction } from './interactionRouter.js';
 import {
   automodState,
   pruneAutomodState,
@@ -19,11 +15,9 @@ import { handleAutoReply } from './plugins/autoReply.js';
 import { autoSlowmodeController } from './plugins/autoSlowmode.js';
 import { cacheMessageSnapshot, emitGuildLog, handleLoggedMessageDelete, roleIdsOf } from './plugins/logging.js';
 import { safeListener } from './safeListener.js';
-import { handleReactionRoleButton, handleReactionRoleReaction } from './plugins/reactionRoles.js';
+import { handleReactionRoleReaction } from './plugins/reactionRoles.js';
 import { wireServerLogs } from './plugins/serverLogs.js';
-import { handleReportInteraction } from './plugins/reports.js';
 import { handleStarboardReaction } from './plugins/starboard.js';
-import { handleSuggestionInteraction } from './plugins/suggestions.js';
 import { handleMemberWelcomeJoin, handleMemberWelcomeLeave, noteBan } from './plugins/welcome.js';
 
 type FlaggedMessage = {
@@ -83,80 +77,7 @@ export function wireBotEvents(client: Client): void {
     })
   );
 
-  client.on(
-    Events.InteractionCreate,
-    safeListener('InteractionCreate', async (interaction) => {
-      try {
-        if (interaction.isChatInputCommand()) {
-          await handleChatInputCommand(interaction);
-        } else if (interaction.isAutocomplete()) {
-          await handleSlashAutocomplete(interaction);
-        } else if (interaction.isButton()) {
-          if (interaction.customId.startsWith('nb_rr:')) {
-            await handleReactionRoleButton(interaction);
-          } else if (interaction.customId.startsWith('nb_sug_')) {
-            await handleSuggestionInteraction(interaction);
-          } else if (interaction.customId.startsWith('nb_rep_')) {
-            await handleReportInteraction(interaction);
-          }
-        } else if (interaction.isUserContextMenuCommand() && interaction.guild) {
-          const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-          if (!member) return;
-          const cfg = await getGuildConfig(interaction.guild.id);
-          await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
-          const cmdMap: Record<string, string> = {
-            'Ban User': 'ban',
-            'Mute User': 'mute',
-            'View Modlogs': 'modlogs',
-            'View Points': 'points',
-            'Update Roblox': 'update',
-          };
-          const mapped = cmdMap[interaction.commandName];
-          if (mapped) {
-            await executeBuiltInCommand({
-              guild: interaction.guild,
-              member,
-              channelId: interaction.channelId,
-              authorId: interaction.user.id,
-              authorTag: interaction.user.username,
-              commandName: mapped,
-              rawArgs: interaction.targetId,
-              args: [interaction.targetId],
-              config: cfg,
-              repliedMessageAuthorId: null,
-              alwaysRespond: true,
-              reply: async (p: string | CommandReplyPayload) => {
-                await interaction.editReply(toReplyBody(p, cfg)).catch(() => null);
-              },
-            });
-          }
-        } else if (interaction.isMessageContextMenuCommand() && interaction.guild) {
-          const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-          if (!member) return;
-          const cfg = await getGuildConfig(interaction.guild.id);
-          await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
-          await executeBuiltInCommand({
-            guild: interaction.guild,
-            member,
-            channelId: interaction.channelId,
-            authorId: interaction.user.id,
-            authorTag: interaction.user.username,
-            commandName: 'report',
-            rawArgs: `message ${interaction.targetId}`,
-            args: ['message', interaction.targetId],
-            config: cfg,
-            repliedMessageAuthorId: null,
-            alwaysRespond: true,
-            reply: async (p: string | CommandReplyPayload) => {
-              await interaction.editReply(toReplyBody(p, cfg)).catch(() => null);
-            },
-          });
-        }
-      } catch (err) {
-        console.error('[NightBot] InteractionCreate error:', err);
-      }
-    })
-  );
+  client.on(Events.InteractionCreate, safeListener('InteractionCreate', routeInteraction));
 
   client.on(
     Events.GuildMemberAdd,
@@ -385,5 +306,3 @@ export function wireBotEvents(client: Client): void {
   const pruneTimer = setInterval(() => pruneAutomodState(automodState), 5 * 60_000);
   pruneTimer.unref?.();
 }
-
-export { isMemberAdmin };

@@ -99,7 +99,6 @@ const suggestionColumnSchema = new Schema(
     guildId: { type: String, required: true, index: true },
     name: { type: String, required: true },
     order: { type: Number, default: 0 },
-    autoMoveActionId: { type: String, default: null },
   },
   { timestamps: true, collection: 'suggestion_columns' }
 );

@@ -151,6 +151,12 @@ const caseNumber: SlashOption = {
  * Typed options per slash command. Only what the command handlers really support is listed;
  * commands that take no input are left out.
  */
+const anonymous: SlashOption = {
+  name: 'anonymous',
+  type: 'boolean',
+  description: 'Hide your name from the staff (if this server allows it)',
+};
+
 export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   // Information
   docs: { options: [text('query', 'What to look for')], toArgs: pick('query') },
@@ -400,18 +406,18 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     subcommands: {
       user: {
         description: 'Report a member to the moderators',
-        options: [user('Member to report'), reason],
+        options: [user('Member to report'), reason, anonymous],
         toArgs: (v) => ({ args: ['user', ...pick('user', 'reason')(v).args] }),
       },
       message: {
         description: 'Report a message to the moderators',
-        options: [text('message', 'Message link or ID', true), reason],
+        options: [text('message', 'Message link or ID', true), reason, anonymous],
         toArgs: (v) => ({ args: ['message', ...pick('message', 'reason')(v).args] }),
       },
     },
   },
   roleinfo: { options: [role('Role to inspect')], toArgs: pick('role') },
-  suggest: { options: [text('suggestion', 'Your suggestion', true, 2000)], toArgs: pick('suggestion') },
+  suggest: { options: [text('suggestion', 'Your suggestion', false, 2000)], toArgs: pick('suggestion') },
   whois: { options: [user('Member (default: you)', false)], toArgs: pick('user') },
 };
 

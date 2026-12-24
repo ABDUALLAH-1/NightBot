@@ -1,0 +1,119 @@
+import {
+  MessageFlags,
+  type ButtonInteraction,
+  type Interaction,
+  type MessageContextMenuCommandInteraction,
+  type ModalSubmitInteraction,
+  type UserContextMenuCommandInteraction,
+} from 'discord.js';
+import { getGuildConfig } from '../services/guildConfigCache.js';
+import { executeBuiltInCommand, handleChatInputCommand, handleSlashAutocomplete } from './commands/dispatcher.js';
+import { toReplyBody, type UnifiedCommandContext } from './commands/helpers.js';
+import { handleReactionRoleButton } from './plugins/reactionRoles.js';
+import {
+  buildReportForm,
+  handleReportInteraction,
+  isReportForm,
+  needsReportForm,
+  readReportForm,
+} from './plugins/reports.js';
+import {
+  buildSuggestionForm,
+  handleSuggestionInteraction,
+  handleSuggestionReason,
+  isSuggestionForm,
+  isSuggestionReason,
+  readSuggestionForm,
+  SUGGESTION_OPEN_ID,
+} from './plugins/suggestions.js';
+
+const USER_MENU_COMMANDS: Record<string, string> = {
+  'Ban User': 'ban',
+  'Mute User': 'mute',
+  'View Modlogs': 'modlogs',
+  'View Points': 'points',
+  'Update Roblox': 'update',
+};
+
+type PrivateRun = UserContextMenuCommandInteraction | MessageContextMenuCommandInteraction | ModalSubmitInteraction;
+
+/** Runs a built-in command from a menu or form, with the same checks as `/command`. Only the member sees the reply. */
+async function runPrivately(
+  interaction: PrivateRun,
+  commandName: string,
+  args: string[],
+  extra: Partial<UnifiedCommandContext> = {}
+): Promise<void> {
+  if (!interaction.guild) return;
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
+  const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+  if (!member) return;
+  const cfg = await getGuildConfig(interaction.guild.id);
+  await executeBuiltInCommand({
+    guild: interaction.guild,
+    member,
+    channelId: interaction.channelId ?? '',
+    authorId: interaction.user.id,
+    authorTag: interaction.user.username,
+    commandName,
+    rawArgs: args.join(' '),
+    args,
+    config: cfg,
+    repliedMessageAuthorId: null,
+    alwaysRespond: true,
+    reply: async (payload) => {
+      await interaction.editReply(toReplyBody(payload, cfg)).catch(() => null);
+    },
+    ...extra,
+  });
+}
+
+async function routeButton(interaction: ButtonInteraction): Promise<void> {
+  const id = interaction.customId;
+  if (id.startsWith('nb_rr:')) return handleReactionRoleButton(interaction);
+  if (id === SUGGESTION_OPEN_ID && interaction.guild) {
+    const cfg = await getGuildConfig(interaction.guild.id);
+    await interaction.showModal(buildSuggestionForm(cfg.suggestions));
+    return;
+  }
+  if (id.startsWith('nb_sug_')) return handleSuggestionInteraction(interaction);
+  if (id.startsWith('nb_rep_')) return handleReportInteraction(interaction);
+}
+
+async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
+  if (!interaction.guild) return;
+  if (isSuggestionReason(interaction.customId)) return handleSuggestionReason(interaction);
+  const cfg = await getGuildConfig(interaction.guild.id);
+  if (isReportForm(interaction.customId)) {
+    const { args, ...answers } = readReportForm(interaction, cfg.report);
+    return runPrivately(interaction, 'report', args, answers);
+  }
+  if (isSuggestionForm(interaction.customId)) {
+    return runPrivately(interaction, 'suggest', [], {
+      suggestionForm: readSuggestionForm(interaction, cfg.suggestions),
+    });
+  }
+}
+
+async function routeMessageMenu(interaction: MessageContextMenuCommandInteraction): Promise<void> {
+  if (!interaction.guild) return;
+  const cfg = await getGuildConfig(interaction.guild.id);
+  // A form can only be opened as the very first answer, so this is decided before anything else.
+  if (cfg.enabledPlugins?.report && needsReportForm(cfg.report)) {
+    await interaction.showModal(buildReportForm('message', interaction.targetId, interaction.channelId, cfg.report));
+    return;
+  }
+  await runPrivately(interaction, 'report', ['message', interaction.targetId]);
+}
+
+export async function routeInteraction(interaction: Interaction): Promise<void> {
+  if (interaction.isChatInputCommand()) return handleChatInputCommand(interaction);
+  if (interaction.isAutocomplete()) return handleSlashAutocomplete(interaction);
+  if (interaction.isButton()) return routeButton(interaction);
+  if (interaction.isModalSubmit()) return routeForm(interaction);
+  if (interaction.isMessageContextMenuCommand()) return routeMessageMenu(interaction);
+  if (interaction.isUserContextMenuCommand()) {
+    const command = USER_MENU_COMMANDS[interaction.commandName];
+    if (command) await runPrivately(interaction, command, [interaction.targetId]);
+  }
+}

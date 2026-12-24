@@ -3,14 +3,17 @@ import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   type Message,
+  type ModalBuilder,
   type TextChannel,
 } from 'discord.js';
 import { BUILT_IN_COMMANDS, FUN_COMMANDS } from '@nightbot/shared';
+import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { logCommandUse } from '../plugins/logging.js';
+import { buildSuggestionForm } from '../plugins/suggestions.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
 import { executeAdminCommand } from './admin.js';
 import { executeFunCommand } from './fun.js';
@@ -110,22 +113,25 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   void recordUsageLog({
     guildId: guild.id,
     kind: 'command',
-    actorId: ctx.authorId,
-    actorTag: ctx.authorTag,
-    summary: `/${canonicalName} ${ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`
-      .trim()
-      .slice(0, 120),
+    actorId: ctx.anonymous ? 'anonymous' : ctx.authorId,
+    actorTag: ctx.anonymous ? 'Anonymous' : ctx.authorTag,
+    summary:
+      `/${canonicalName} ${ctx.anonymous ? '' : ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`
+        .trim()
+        .slice(0, 120),
     dangerous: meta?.category === 'moderation' || meta?.category === 'admin',
   });
 
-  void logCommandUse({
-    guild,
-    cfg: config,
-    member,
-    userId: ctx.authorId,
-    channelId: ctx.channelId,
-    text: `/${canonicalName} ${ctx.rawArgs}`,
-  });
+  if (!ctx.anonymous) {
+    void logCommandUse({
+      guild,
+      cfg: config,
+      member,
+      userId: ctx.authorId,
+      channelId: ctx.channelId,
+      text: `/${canonicalName} ${ctx.rawArgs}`,
+    });
+  }
 
   if (await executeInfoCommand(ctx)) return true;
   if (await executeModerationCommand(ctx)) return true;
@@ -223,6 +229,16 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
   });
 }
 
+/** The pop-up to show instead of running a slash command right away, or null. */
+function commandForm(commandName: string, args: string[], cfg: GuildConfigDoc): ModalBuilder | null {
+  if (commandName === 'suggest' && cfg.enabledPlugins?.suggestions) {
+    const { submissionStyle, modalFields } = cfg.suggestions;
+    if (submissionStyle === 'modal' && modalFields.length > 0)
+      return buildSuggestionForm(cfg.suggestions, args.join(' '));
+  }
+  return null;
+}
+
 export async function handleChatInputCommand(interaction: ChatInputCommandInteraction): Promise<void> {
   if (!interaction.guild || !interaction.member) return;
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
@@ -241,7 +257,16 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
     return;
   }
 
-  await interaction.deferReply().catch(() => null);
+  const form = commandForm(commandName, built.args, cfg);
+  if (form) {
+    // A form can only be opened instead of "NightBot is thinking…". Submitting it runs all permission checks.
+    await interaction.showModal(form);
+    return;
+  }
+
+  // Reports must not show the channel who ran the command.
+  const isPrivateCommand = commandName === 'report';
+  await interaction.deferReply(isPrivateCommand ? { flags: MessageFlags.Ephemeral } : {}).catch(() => null);
 
   let responded = false;
   const ctx: UnifiedCommandContext = {
@@ -255,13 +280,16 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
     args: built.args,
     explicitDuration: built.duration ?? null,
     config: cfg,
+    anonymous: values.anonymous === true,
     repliedMessageAuthorId: null,
     interaction,
     reply: async (payload) => {
       const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
       const body = toReplyBody(p, cfg);
       const isPrivate = p.ephemeral || p.silent;
-      if (isPrivate && !responded && (interaction.deferred || interaction.replied)) {
+      if (isPrivateCommand && !responded) {
+        await interaction.editReply(body).catch(() => null);
+      } else if (isPrivate && !responded && (interaction.deferred || interaction.replied)) {
         // The defer was public; drop it and answer privately so ephemeral text is not shown to everyone.
         await interaction.deleteReply().catch(() => null);
         await interaction.followUp({ ...body, flags: MessageFlags.Ephemeral }).catch(() => null);

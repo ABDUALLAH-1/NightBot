@@ -29,6 +29,9 @@ const VARIABLE_CATALOG: Array<{ category: string; token: string; desc: string }>
   { category: 'Forms', token: '{form.score}', desc: 'Quiz points achieved' },
   { category: 'Suggestions', token: '{suggestion}', desc: 'Submitted suggestion text' },
   { category: 'Suggestions', token: '{suggestion.status}', desc: 'Current suggestion status' },
+  { category: 'Suggestions', token: '{form.1.answer}', desc: 'Answer to the first form question' },
+  { category: 'Suggestions', token: '{reviewer}', desc: 'Who reviewed it (review actions only)' },
+  { category: 'Suggestions', token: '{reviewer.reason}', desc: 'The reason they gave (review actions only)' },
   { category: 'Roblox', token: '{roblox.username}', desc: 'Verified Roblox username' },
   { category: 'Roblox', token: '{roblox.id}', desc: 'Verified Roblox user ID' },
 ];

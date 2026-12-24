@@ -129,6 +129,8 @@ export interface VariableContext {
     commandArgs?: string[];
     formFields?: Array<{ label: string; answer: string }>;
   };
+  /** Who reviewed a suggestion, and why. */
+  review?: { reviewer: UserVar; reason: string };
   roblox?: {
     id: number | string;
     username: string;
@@ -463,6 +465,12 @@ function lookupSimpleVariable(
       downvotes: String(ctx.suggestion.downvotes),
     };
     return map[parts[1]];
+  }
+
+  if (root === 'reviewer' && ctx.review) {
+    if (parts[1] === 'reason') return ctx.review.reason;
+    const path = parts[1] === 'user' ? parts.slice(2) : parts.slice(1);
+    return lookupUserField(ctx.review.reviewer, path.join('.') || undefined);
   }
 
   // Roblox

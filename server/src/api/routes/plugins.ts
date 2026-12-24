@@ -789,7 +789,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     { preHandler: [requireGuildRbac(discordClient, 'suggestions', 'create')] },
     async (req, reply) => {
       const { guildId } = req.params as { guildId: string };
-      const { name, autoMoveActionId } = (req.body ?? {}) as { name?: unknown; autoMoveActionId?: unknown };
+      const { name } = (req.body ?? {}) as { name?: unknown };
       if (typeof name !== 'string' || !name.trim() || name.length > 50) {
         return badRequest(reply, 'VALIDATION_ERROR', 'Column name must be 1-50 characters.');
       }
@@ -798,8 +798,6 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const created = await SuggestionColumnModel.create({
         guildId,
         name: name.trim(),
-        autoMoveActionId:
-          typeof autoMoveActionId === 'string' && autoMoveActionId ? autoMoveActionId.slice(0, 64) : null,
         order: count,
       });
       return { column: created.toObject() };

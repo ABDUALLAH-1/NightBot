@@ -122,6 +122,20 @@ export function normalizeForBadWords(text: string): string {
   return stripped.replace(/([a-z])\1{2,}/g, '$1');
 }
 
+/** The first blocked word found in any of the texts, as staff wrote it. */
+export function findBadWord(
+  texts: string[],
+  filter: Pick<AutomodFilterSettings, 'words' | 'antiBypass'> | undefined
+): string | undefined {
+  const clean = (value: string) =>
+    filter?.antiBypass !== false ? normalizeForBadWords(value) : value.toLowerCase().trim();
+  const inspected = texts.map(clean);
+  return filter?.words?.find((word) => {
+    const needle = clean(word);
+    return needle.length > 0 && inspected.some((text) => text.includes(needle));
+  });
+}
+
 function isExempt(
   input: Pick<AutomodMessageInput, 'channelId' | 'parentId' | 'memberRoleIds'>,
   ignoredChannels?: string[],
@@ -244,15 +258,8 @@ export function evaluateAutomodMessage(
   // 5. Bad Words (text + poll choices)
   const badWords = settings.filters.badWords;
   if (!checkFilterExempt(badWords) && (badWords.words?.length ?? 0) > 0) {
-    for (const piece of textsToInspect) {
-      const normalizedPiece = badWords.antiBypass !== false ? normalizeForBadWords(piece) : piece.toLowerCase();
-      for (const word of badWords.words ?? []) {
-        const cleanWord = badWords.antiBypass !== false ? normalizeForBadWords(word) : word.toLowerCase().trim();
-        if (cleanWord && normalizedPiece.includes(cleanWord)) {
-          return hit('badWords', badWords, 'Blocked word detected', word);
-        }
-      }
-    }
+    const word = findBadWord(textsToInspect, badWords);
+    if (word) return hit('badWords', badWords, 'Blocked word detected', word);
   }
 
   // 6. Anti Mention (VIP users/roles)

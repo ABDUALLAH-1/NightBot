@@ -369,9 +369,9 @@ export interface SuggestionsConfig {
   channelId?: string;
   managerRoles: string[];
   notifyRoles: string[];
-  notifyManagersByDefault: boolean;
+  /** Also ping the manager roles on every new suggestion. */
+  notifyManagers?: boolean;
   submissionStyle: 'slash' | 'modal';
-  slashCommandArgs: Array<{ name: string; description: string; required: boolean }>;
   modalTitle: string;
   modalFields: Array<{
     id: string;
@@ -381,7 +381,6 @@ export interface SuggestionsConfig {
     required: boolean;
     allowMultiple?: boolean;
     options?: string[];
-    forumTagMap?: Record<string, string[]>;
   }>;
   newSuggestionMessage: MessagePayload;
   allowMemberVoting: boolean;
@@ -396,6 +395,8 @@ export interface SuggestionsConfig {
     targetChannelId?: string;
     message?: MessagePayload;
     removeButtonsAfter: boolean;
+    /** Board column the card moves to. */
+    moveToColumnId?: string;
   }>;
   reviewButtons: Array<{
     id: string;
@@ -419,8 +420,6 @@ export interface SuggestionsConfig {
 
 export interface ReportConfig {
   queueChannelId?: string;
-  contextCommandName: string;
-  slashCommandName: string;
   notifyRoles: string[];
   blockedRoles: string[];
   exemptRoles: string[];
