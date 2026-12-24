@@ -5,7 +5,8 @@ import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
 
 interface PickerPropsBase {
-  filter?: 'text' | 'category' | 'forum' | 'all';
+  /** `postable` is any channel NightBot can post a suggestion in: text or forum. */
+  filter?: 'text' | 'category' | 'forum' | 'postable' | 'all';
   placeholder?: string;
 }
 
@@ -27,6 +28,7 @@ export function SingleChannelPicker({
     return (guildSummary?.channels ?? []).filter((c) => {
       if (filter === 'category') return c.isCategory;
       if (filter === 'forum') return c.isForum;
+      if (filter === 'postable') return (c.isText || c.isForum) && !c.isCategory;
       if (filter === 'text') return c.isText && !c.isCategory;
       return true;
     });
@@ -128,6 +130,7 @@ export function MultiChannelPicker({
     return (guildSummary?.channels ?? []).filter((c) => {
       if (filter === 'category') return c.isCategory;
       if (filter === 'forum') return c.isForum;
+      if (filter === 'postable') return (c.isText || c.isForum) && !c.isCategory;
       if (filter === 'text') return c.isText && !c.isCategory;
       return true;
     });

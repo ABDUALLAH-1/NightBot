@@ -4,6 +4,7 @@ import type { ReportConfig } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { SwitchField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { TagInput } from '../../components/common/TagInput.js';
@@ -116,18 +117,51 @@ export function ReportPage() {
                 </Switch>
               </div>
 
-              <div className="sm:col-span-2 space-y-3 border-t border-separator pt-3">
-                <div>
-                  <Label>Preset Message Report Reasons</Label>
-                  <TagInput
-                    values={data.messageReasons}
-                    onChange={(messageReasons) => setData({ ...data, messageReasons })}
-                  />
+              <div className="sm:col-span-2 space-y-4 border-t border-separator pt-3">
+                <SwitchField
+                  label="Require a Reason"
+                  hint="Right-clicking a message and choosing Report opens a small form."
+                  value={data.askReason}
+                  onChange={(askReason) => setData({ ...data, askReason })}
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Preset Reasons for Messages</Label>
+                    <TagInput
+                      values={data.messageReasons}
+                      maxItems={25}
+                      onChange={(messageReasons) => setData({ ...data, messageReasons })}
+                    />
+                    {data.messageReasons.length > 0 && (
+                      <SwitchField
+                        label="Also Allow Their Own Words"
+                        value={data.allowCustomMessageReason}
+                        onChange={(allowCustomMessageReason) => setData({ ...data, allowCustomMessageReason })}
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Preset Reasons for Members</Label>
+                    <TagInput
+                      values={data.userReasons}
+                      maxItems={25}
+                      onChange={(userReasons) => setData({ ...data, userReasons })}
+                    />
+                    {data.userReasons.length > 0 && (
+                      <SwitchField
+                        label="Also Allow Their Own Words"
+                        value={data.allowCustomUserReason}
+                        onChange={(allowCustomUserReason) => setData({ ...data, allowCustomUserReason })}
+                      />
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <Label>Preset User Report Reasons</Label>
-                  <TagInput values={data.userReasons} onChange={(userReasons) => setData({ ...data, userReasons })} />
-                </div>
+                <SwitchField
+                  label="Several Members Can Report the Same Message"
+                  hint="Always on while you require several reports or use auto-delete."
+                  value={data.allowMultipleUsersOnSameMessage}
+                  onChange={(allowMultipleUsersOnSameMessage) => setData({ ...data, allowMultipleUsersOnSameMessage })}
+                />
               </div>
             </Card.Content>
           </Card>
