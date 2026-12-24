@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Card, Chip, Input, Label, Switch, Tabs, TextArea, toast } from '@heroui/react';
-import { Check, Copy, Plus, Trash2, X } from 'lucide-react';
-import type { BanAppealConfig } from '@nightbot/shared';
+import { Button, Card, Chip, Input, Label, Switch, Tabs, toast } from '@heroui/react';
+import { Check, Copy, Plus, X } from 'lucide-react';
+import { APPEAL_QUESTION_TYPES, type BanAppealConfig } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { NumberField, SelectField, TextField } from '../../components/common/fields.js';
+import { QuestionEditor } from '../../components/forms/QuestionEditor.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { TagInput } from '../../components/common/TagInput.js';
@@ -17,7 +18,7 @@ interface AppealSubmissionDoc {
   userId: string;
   userTag: string;
   banReasonSnapshot: string;
-  answers: Record<string, string>;
+  answers: Record<string, string | string[]>;
   status: string;
   createdAt: string;
 }
@@ -110,8 +111,10 @@ export function BanAppealPage() {
                   <div className="rounded-xl bg-surface-secondary/40 p-3 text-sm space-y-1">
                     {Object.entries(a.answers ?? {}).map(([k, v]) => (
                       <div key={k}>
-                        <span className="font-mono text-xs text-muted me-2">{k}:</span>
-                        <span>{String(v)}</span>
+                        <p className="text-xs text-muted">
+                          {data.questions.find((q) => q.id === k)?.title ?? 'Removed question'}
+                        </p>
+                        <p className="whitespace-pre-line">{Array.isArray(v) ? v.join(', ') : v}</p>
                       </div>
                     ))}
                   </div>
@@ -295,28 +298,12 @@ export function BanAppealPage() {
                   <Plus className="h-3.5 w-3.5 me-1" /> Add Question
                 </Button>
               </Card.Header>
-              <Card.Content className="space-y-3">
-                {data.questions.map((q, idx) => (
-                  <div key={q.id} className="flex gap-2 items-center">
-                    <TextArea
-                      rows={1}
-                      value={q.title}
-                      onChange={(e) => {
-                        const copy = [...data.questions];
-                        copy[idx] = { ...q, title: e.target.value };
-                        setData({ ...data, questions: copy });
-                      }}
-                    />
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      isIconOnly
-                      onPress={() => setData({ ...data, questions: data.questions.filter((_, i) => i !== idx) })}
-                    >
-                      <Trash2 className="h-4 w-4 text-red-400" />
-                    </Button>
-                  </div>
-                ))}
+              <Card.Content>
+                <QuestionEditor
+                  questions={data.questions}
+                  types={APPEAL_QUESTION_TYPES}
+                  onChange={(questions) => setData({ ...data, questions })}
+                />
               </Card.Content>
             </Card>
           </Tabs.Panel>

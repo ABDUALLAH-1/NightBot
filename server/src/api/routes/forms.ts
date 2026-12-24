@@ -7,7 +7,7 @@ import {
   type TextChannel,
 } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { FormSchema, type FormValidationRule } from '@nightbot/shared';
+import { allowsSeveral, FormSchema, isBoxQuestion, isChoiceQuestion, type FormValidationRule } from '@nightbot/shared';
 import { FormModel, FormResponseModel } from '../../db/models/Community.js';
 import { buildNightEmbed } from '../../bot/commands/helpers.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
@@ -17,7 +17,6 @@ import { createRateLimiter } from '../rateLimit.js';
 import { isGuildChannel, isPlainObject, jsonSize, rejectUnsafeRoles } from '../validation.js';
 import { scoreFormQuiz, validateFormAnswer } from './portalHelpers.js';
 
-const DISPLAY_ONLY_TYPES = ['info_box', 'warning_box', 'danger_box', 'section_header'];
 const MAX_ANSWER_CHARS = 4000;
 const MAX_ANSWER_ITEMS = 50;
 const MAX_ANSWERS_BYTES = 64 * 1024;
@@ -30,13 +29,19 @@ interface FormAction {
   roleId?: string; // legacy shape
 }
 
-interface FormQuestionLite {
+/** What answer checking needs to know about a Forms or Ban Appeal question. */
+export interface AnswerableQuestion {
   id: string;
   type: string;
   title: string;
   required?: boolean;
-  validationRule?: FormValidationRule;
-  validationParam?: string;
+  minLength?: number;
+  maxLength?: number;
+  validation?: { rule?: FormValidationRule; param?: string; errorMessage?: string };
+  options?: string[];
+  allowMultiple?: boolean;
+  scaleMin?: number;
+  scaleMax?: number;
   points?: number;
   correctAnswers?: string[];
 }
@@ -51,40 +56,84 @@ export function toPublicQuestions(questions: unknown[], showPointValues: boolean
   });
 }
 
-/** Validates the answers object against the form's questions; returns an error code or null. */
+interface AnswerProblem {
+  error: string;
+  message: string;
+  questionId?: string;
+}
+
+const isRealDate = (value: string) => {
+  const parsed = new Date(`${value}T00:00:00Z`);
+  // JavaScript turns February 30 into March 2, so the date has to survive the round trip.
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+
+/** What is wrong with a non-empty answer, or null. */
+function answerProblem(q: AnswerableQuestion, values: string[]): Omit<AnswerProblem, 'questionId'> | null {
+  const [value = ''] = values;
+  if (isChoiceQuestion(q.type)) {
+    const known = values.every((v) => q.options?.includes(v));
+    return known && (values.length === 1 || allowsSeveral(q))
+      ? null
+      : { error: 'INVALID_CHOICE', message: `Please pick one of the choices for "${q.title}".` };
+  }
+  if (q.type === 'linear_scale') {
+    const n = Number(value);
+    return Number.isInteger(n) && n >= (q.scaleMin ?? 1) && n <= (q.scaleMax ?? 5)
+      ? null
+      : { error: 'INVALID_CHOICE', message: `Please pick a number on the scale for "${q.title}".` };
+  }
+  if (q.type === 'date' || q.type === 'time') {
+    const valid = q.type === 'date' ? isRealDate(value) : /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+    return valid ? null : { error: 'VALIDATION_FAILED', message: `Please enter a valid ${q.type} for "${q.title}".` };
+  }
+  if (q.minLength && value.trim().length < q.minLength) {
+    return { error: 'ANSWER_TOO_SHORT', message: `"${q.title}" needs at least ${q.minLength} characters.` };
+  }
+  if (q.maxLength && value.length > q.maxLength) {
+    return { error: 'ANSWER_TOO_LONG', message: `"${q.title}" can have at most ${q.maxLength} characters.` };
+  }
+  const { rule = 'none', param, errorMessage } = q.validation ?? {};
+  if (!validateFormAnswer(value, rule, param)) {
+    return {
+      error: 'VALIDATION_FAILED',
+      message: errorMessage || `The answer to "${q.title}" is not in the right format.`,
+    };
+  }
+  return null;
+}
+
+/** Keeps the answers that belong to the form and checks each one; returns the first problem found. */
 export function sanitizeAnswers(
-  questions: FormQuestionLite[],
+  questions: AnswerableQuestion[],
   raw: unknown
-):
-  | { answers: Record<string, string | string[]> }
-  | { error: string; questionId?: string; title?: string; rule?: string } {
-  if (raw !== undefined && !isPlainObject(raw)) return { error: 'INVALID_ANSWERS' };
+): { answers: Record<string, string | string[]> } | AnswerProblem {
+  if (raw !== undefined && !isPlainObject(raw)) {
+    return { error: 'INVALID_ANSWERS', message: 'The answers could not be read.' };
+  }
   const input = (raw ?? {}) as Record<string, unknown>;
-  if (jsonSize(input) > MAX_ANSWERS_BYTES) return { error: 'ANSWERS_TOO_LARGE' };
+  if (jsonSize(input) > MAX_ANSWERS_BYTES) {
+    return { error: 'ANSWERS_TOO_LARGE', message: 'Your answers are too long.' };
+  }
 
   const answers: Record<string, string | string[]> = {};
   for (const q of questions) {
-    if (DISPLAY_ONLY_TYPES.includes(q.type)) continue;
-    const value = input[q.id];
-    let clean: string | string[] | undefined;
-    if (Array.isArray(value)) {
-      if (value.length > MAX_ANSWER_ITEMS) return { error: 'ANSWER_TOO_LONG', questionId: q.id };
-      clean = value.map((v) => String(v).slice(0, 500));
-    } else if (value !== undefined && value !== null) {
-      const s = String(value);
-      if (s.length > MAX_ANSWER_CHARS) return { error: 'ANSWER_TOO_LONG', questionId: q.id };
-      clean = s;
-    }
-    const strVal = Array.isArray(clean) ? clean.join(', ') : (clean ?? '');
-    if (q.required && !strVal.trim()) {
-      return { error: 'REQUIRED_QUESTION_MISSING', questionId: q.id, title: q.title };
-    }
-    if (strVal.trim() && q.validationRule && q.validationRule !== 'none') {
-      if (!validateFormAnswer(strVal, q.validationRule, q.validationParam)) {
-        return { error: 'VALIDATION_FAILED', questionId: q.id, rule: q.validationRule };
+    if (isBoxQuestion(q.type)) continue;
+    const given = input[q.id];
+    const list = (Array.isArray(given) ? given : given === undefined || given === null ? [] : [given]).map(String);
+    const values = list.filter((v) => v.trim());
+    if (values.length === 0) {
+      if (q.required) {
+        return { error: 'REQUIRED_QUESTION_MISSING', message: `Please answer "${q.title}".`, questionId: q.id };
       }
+      continue;
     }
-    if (clean !== undefined) answers[q.id] = clean;
+    if (values.length > MAX_ANSWER_ITEMS || values.some((v) => v.length > MAX_ANSWER_CHARS)) {
+      return { error: 'ANSWER_TOO_LONG', message: `The answer to "${q.title}" is too long.`, questionId: q.id };
+    }
+    const problem = answerProblem(q, values);
+    if (problem) return { ...problem, questionId: q.id };
+    answers[q.id] = Array.isArray(given) ? values : values[0]!;
   }
   return { answers };
 }
@@ -405,8 +454,7 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
           message: String(subSettings.closedMessage ?? 'This form is currently closed.'),
         });
       }
-      // Legacy docs used submissionSettings.requireDiscordLogin; the current schema uses responseSettings.allowAnonymous.
-      const loginRequired = subSettings.requireDiscordLogin === false ? false : respSettings.allowAnonymous !== true;
+      const loginRequired = respSettings.allowAnonymous !== true;
       if (loginRequired && !user) return reply.code(401).send({ error: 'LOGIN_REQUIRED' });
 
       if (user) {
@@ -461,13 +509,13 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       }
     }
 
-    const questions = (form.questions ?? []) as FormQuestionLite[];
+    const questions = (form.questions ?? []) as AnswerableQuestion[];
     const checked = sanitizeAnswers(questions, body.answers);
     if ('error' in checked) return reply.code(400).send(checked);
 
     const passingPoints = Number(respSettings.passingPoints ?? 0);
     const quizResult = scoreFormQuiz(questions, checked.answers, passingPoints);
-    const isQuiz = quizResult.maxScore > 0;
+    const isQuiz = respSettings.isQuiz === true && quizResult.maxScore > 0;
 
     let status: 'pending' | 'recorded' | 'approved' | 'rejected' =
       respSettings.isApplication === false || respSettings.type === 'record_only' ? 'recorded' : 'pending';
@@ -514,7 +562,7 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       }
     }
 
-    const logChannelId = String(subSettings.channelId ?? respSettings.logChannelId ?? '');
+    const logChannelId = String(subSettings.channelId ?? '');
     if (guild && logChannelId && !isTest) {
       const ch = await guild.channels.fetch(logChannelId).catch(() => null);
       if (ch && ch.isTextBased() && !ch.isDMBased() && ch.guildId === guild.id) {

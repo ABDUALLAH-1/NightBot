@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AUTO_REPLY_TRIGGERS } from '../constants/autoReply.js';
+import { APPEAL_QUESTION_TYPES, FORM_QUESTION_TYPES, FORM_VALIDATION_RULES } from '../constants/forms.js';
 import { DISCORD_LIMITS, NIGHTBOT_BRAND } from '../constants/limits.js';
 
 const urlString = z.string().max(DISCORD_LIMITS.EMBED_MAX_URL).url().or(z.literal(''));
@@ -213,22 +214,13 @@ export const AutoReplySchema = z.object({
     .default({ requiredChannels: [], requiredRoles: [], ignoredChannels: [], ignoredRoles: [] }),
 });
 
+/** Forms have one page unless the editor adds more. */
+const FIRST_PAGE_ID = 'page_1';
+
 export const FormQuestionSchema = z.object({
   id: z.string().min(1),
-  pageId: z.string().min(1),
-  type: z.enum([
-    'short_answer',
-    'paragraph',
-    'multiple_choice',
-    'checkboxes',
-    'dropdown',
-    'linear_scale',
-    'date',
-    'time',
-    'info_box',
-    'warning_box',
-    'danger_box',
-  ]),
+  pageId: z.string().min(1).default(FIRST_PAGE_ID),
+  type: z.enum(FORM_QUESTION_TYPES.map((t) => t.type)),
   title: z.string().min(1).max(500),
   description: z.string().max(1000).optional(),
   required: z.boolean().default(false),
@@ -236,27 +228,7 @@ export const FormQuestionSchema = z.object({
   maxLength: z.number().int().min(1).max(DISCORD_LIMITS.FORM_MAX_ANSWER_LENGTH).optional(),
   validation: z
     .object({
-      rule: z
-        .enum([
-          'none',
-          'discord_id',
-          'whole_number',
-          'decimal_number',
-          'positive_number',
-          'numbers_only',
-          'letters_only',
-          'letters_spaces_only',
-          'letters_numbers_only',
-          'no_letters',
-          'no_numbers',
-          'url',
-          'contains_text',
-          'not_contains_text',
-          'starts_with',
-          'ends_with',
-          'exact_text',
-        ])
-        .default('none'),
+      rule: z.enum(FORM_VALIDATION_RULES.map((r) => r.rule)).default('none'),
       param: z.string().max(256).optional(),
       errorMessage: z.string().max(300).optional(),
     })
@@ -383,9 +355,12 @@ export const FormSchema = z.object({
         headerImageUrl: urlString.optional(),
       })
     )
-    .max(DISCORD_LIMITS.FORM_MAX_PAGES),
+    .max(DISCORD_LIMITS.FORM_MAX_PAGES)
+    .default([{ id: FIRST_PAGE_ID, title: '', description: '' }]),
   questions: z.array(FormQuestionSchema).max(DISCORD_LIMITS.FORM_MAX_QUESTIONS),
 });
+export type FormDefinition = z.infer<typeof FormSchema>;
+export type FormQuestion = z.infer<typeof FormQuestionSchema>;
 
 export const BanAppealConfigSchema = z.object({
   enabled: z.boolean().default(false),
@@ -415,17 +390,7 @@ export const BanAppealConfigSchema = z.object({
     .array(
       z.object({
         id: z.string().min(1),
-        type: z.enum([
-          'short_answer',
-          'long_answer',
-          'dropdown',
-          'multiple_choice',
-          'checkboxes',
-          'linear_scale',
-          'info_box',
-          'warning_box',
-          'danger_box',
-        ]),
+        type: z.enum(APPEAL_QUESTION_TYPES.map((t) => t.type)),
         title: z.string().min(1).max(500),
         description: z.string().max(1000).optional(),
         required: z.boolean().optional(),

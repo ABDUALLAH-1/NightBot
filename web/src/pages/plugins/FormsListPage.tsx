@@ -5,6 +5,7 @@ import { Copy, Edit, FileText, Inbox, Plus, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { apiFetch } from '../../lib/api.js';
+import { newForm } from '../../lib/formDraft.js';
 
 interface FormSummaryDoc {
   _id: string;
@@ -31,32 +32,11 @@ export function FormsListPage() {
 
   const createQuickForm = async () => {
     if (!guildId) return;
-    await apiFetch(`/api/v1/guilds/${guildId}/forms`, {
+    const created = await apiFetch<{ form: { _id: string } }>(`/api/v1/guilds/${guildId}/forms`, {
       method: 'POST',
-      body: JSON.stringify({
-        name: 'Staff Application',
-        description: 'Apply to join our server moderation team.',
-        isOpen: true,
-        questions: [
-          {
-            id: 'q1',
-            pageIndex: 0,
-            type: 'short_answer',
-            title: 'What is your Discord username & timezone?',
-            required: true,
-            validationRule: 'none',
-          },
-          {
-            id: 'q2',
-            pageIndex: 0,
-            type: 'long_answer',
-            title: 'Why would you like to help moderate this community?',
-            required: true,
-            validationRule: 'none',
-          },
-        ],
-      }),
-    });
+      body: JSON.stringify(newForm()),
+    }).catch(() => null); // apiFetch already showed the reason
+    if (!created) return;
     toast.success('Created form');
     await load();
   };

@@ -19,12 +19,18 @@ interface ResponseDoc {
 export function FormReviewPage() {
   const { guildId, formId } = useParams();
   const [responses, setResponses] = useState<ResponseDoc[]>([]);
+  const [titles, setTitles] = useState<Record<string, string>>({});
   const [commentById, setCommentById] = useState<Record<string, string>>({});
 
   const load = async () => {
     if (!guildId || !formId) return;
     const res = await apiFetch<{ responses: ResponseDoc[] }>(`/api/v1/guilds/${guildId}/forms/${formId}/responses`);
     setResponses(res.responses);
+    const { forms } = await apiFetch<{
+      forms: Array<{ _id: string; questions: Array<{ id: string; title: string }> }>;
+    }>(`/api/v1/guilds/${guildId}/forms`);
+    const questions = forms.find((f) => f._id === formId)?.questions ?? [];
+    setTitles(Object.fromEntries(questions.map((q) => [q.id, q.title])));
   };
 
   useEffect(() => {
@@ -69,8 +75,8 @@ export function FormReviewPage() {
               <div className="space-y-2 rounded-xl bg-surface-secondary/40 p-3 text-sm">
                 {Object.entries(r.answers ?? {}).map(([qId, ans]) => (
                   <div key={qId}>
-                    <span className="text-xs font-mono text-muted me-2">{qId}:</span>
-                    <span>{Array.isArray(ans) ? ans.join(', ') : String(ans)}</span>
+                    <p className="text-xs text-muted">{titles[qId] ?? 'Removed question'}</p>
+                    <p className="whitespace-pre-line">{Array.isArray(ans) ? ans.join(', ') : String(ans)}</p>
                   </div>
                 ))}
               </div>

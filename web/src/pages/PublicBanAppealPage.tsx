@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, Card, Label, Switch, TextArea, toast } from '@heroui/react';
+import { Button, Card, Switch, toast } from '@heroui/react';
 import { AppShell } from '../components/layout/AppShell.js';
 import type { BanAppealConfig } from '@nightbot/shared';
 import { SwitchField } from '../components/common/fields.js';
+import { QuestionInput, type Answer } from '../components/forms/QuestionInput.js';
 import { apiFetch, type ApiError } from '../lib/api.js';
 import { readableTextColor } from '../lib/color.js';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +13,7 @@ interface PublicAppealData {
   guild: { id: string; name: string; iconUrl: string | null };
   config: {
     appearance: BanAppealConfig['appearance'];
-    questions: Array<{ id: string; type: string; title: string; required?: boolean }>;
+    questions: BanAppealConfig['questions'];
   };
   viewer: { userId: string; username: string; globalName: string } | null;
   eligibility: { eligible: boolean; reasonCode?: string; message?: string } | null;
@@ -24,7 +25,7 @@ export function PublicBanAppealPage() {
   const { guildOrVanity } = useParams();
   const { t } = useTranslation();
   const [data, setData] = useState<PublicAppealData | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [dmOnReview, setDmOnReview] = useState(true);
   const [autoRejoin, setAutoRejoin] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -114,15 +115,12 @@ export function PublicBanAppealPage() {
                   </div>
 
                   {data.config.questions.map((q) => (
-                    <div key={q.id} className="space-y-1.5">
-                      <Label>{q.title}</Label>
-                      <TextArea
-                        required={q.required}
-                        rows={3}
-                        value={answers[q.id] ?? ''}
-                        onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-                      />
-                    </div>
+                    <QuestionInput
+                      key={q.id}
+                      question={q}
+                      value={answers[q.id] ?? ''}
+                      onChange={(next) => setAnswers({ ...answers, [q.id]: next })}
+                    />
                   ))}
 
                   <Switch isSelected={dmOnReview} onChange={setDmOnReview}>

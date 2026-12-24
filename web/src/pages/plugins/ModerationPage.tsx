@@ -130,6 +130,8 @@ export function ModerationPage() {
                   ['silentOnSuccess', 'Suppress Public Confirmation by Default'],
                   ['allowPurgePinned', 'Allow Purging Pinned Messages'],
                   ['showVoidedCases', 'Show Voided Cases Inside Modlogs'],
+                  ['showReasonOnConfirmation', 'Show the Reason in Confirmations'],
+                  ['showCaseNumberOnConfirmation', 'Show the Case Number in Confirmations'],
                 ] as const
               ).map(([key, label]) => (
                 <Switch key={key} isSelected={Boolean(data[key])} onChange={(v) => setData({ ...data, [key]: v })}>
