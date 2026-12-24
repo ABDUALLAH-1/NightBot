@@ -119,7 +119,7 @@
     "activeCases": "الحالات النشطة",
     "openSuggestions": "الاقتراحات",
     "pendingAppeals": "طلبات فك الحظر",
-    "pluginsGrid": "جميع الإضافات (١٨)"
+    "pluginsGrid": "جميع الإضافات ({{total}})"
   },
   "palette": {
     "placeholder": "اكتب أمراً، *سيرفر، >إجراء، /إضافة، #إعداد، أو ?توثيق...",

@@ -18,6 +18,7 @@ import { apiFetch } from '../../lib/api.js';
 import { SuggestionSettings } from './SuggestionSettings.js';
 import { useSectionConfig } from './useSectionConfig.js';
 import { useTranslation } from 'react-i18next';
+import { tx } from '../../i18n/tx.js';
 
 interface ColumnDoc {
   _id: string;
@@ -54,7 +55,7 @@ function SuggestionCard({
         <div className="flex items-center gap-1.5 text-xs font-mono text-accent">
           <button
             type="button"
-            aria-label="Drag card"
+            aria-label={tx('Drag card')}
             {...listeners}
             {...attributes}
             className="cursor-grab text-muted hover:text-foreground"
@@ -80,7 +81,7 @@ function SuggestionCard({
           </span>
         </div>
         <select
-          aria-label="Move column"
+          aria-label={tx('Move column')}
           value={item.columnId ?? ''}
           onChange={(e) => {
             const col = columns.find((c) => c._id === e.target.value);
@@ -145,7 +146,7 @@ function KanbanColumn({
       <Input
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
-        placeholder="Filter cards..."
+        placeholder={tx('Filter cards...')}
         className="text-xs"
       />
 
@@ -208,7 +209,7 @@ export function SuggestionsPage() {
       body: JSON.stringify({ name: newColName.trim() }),
     });
     setNewColName('');
-    toast.success('Added Kanban column');
+    toast.success(tx('Added Kanban column'));
     await loadBoard();
   };
 
@@ -224,7 +225,7 @@ export function SuggestionsPage() {
               <Tabs.Indicator />
             </Tabs.Tab>
             <Tabs.Tab id="config">
-              Plugin Configuration
+              {tx('Plugin Configuration')}
               <Tabs.Indicator />
             </Tabs.Tab>
           </Tabs.List>
@@ -234,7 +235,7 @@ export function SuggestionsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Input
               className="max-w-xs"
-              placeholder="New column name..."
+              placeholder={tx('New column name...')}
               value={newColName}
               onChange={(e) => setNewColName(e.target.value)}
             />
@@ -270,7 +271,7 @@ export function SuggestionsPage() {
 
         <Tabs.Panel id="config" className="space-y-6">
           {loading || !data ? (
-            <p className="py-10 text-center text-sm text-muted">Loading Suggestions config...</p>
+            <p className="py-10 text-center text-sm text-muted">{tx('Loading Suggestions config...')}</p>
           ) : (
             <SuggestionSettings data={data} onChange={setData} columns={columns} />
           )}

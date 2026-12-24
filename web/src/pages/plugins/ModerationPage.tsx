@@ -9,6 +9,7 @@ import { DurationField, SelectField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker, SingleRolePicker } from '../../components/common/RolePicker.js';
 import { useSectionConfig } from './useSectionConfig.js';
+import { tx } from '../../i18n/tx.js';
 
 export function ModerationPage() {
   const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<ModerationConfig>('moderation');
@@ -29,45 +30,45 @@ export function ModerationPage() {
     <AppShell showSidebar>
       <PluginHeader pluginId="moderation" />
       {loading || !data ? (
-        <p className="py-10 text-center text-sm text-muted">Loading Moderation settings...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Moderation settings...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
           <Card className="nb-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label>Modlog Channel</Label>
+                <Label>{tx('Modlog Channel')}</Label>
                 <SingleChannelPicker
                   value={data.modlogChannelId}
                   onChange={(modlogChannelId) => setData({ ...data, modlogChannelId })}
                 />
               </div>
               <div>
-                <Label>Moderator Roles</Label>
+                <Label>{tx('Moderator Roles')}</Label>
                 <MultiRolePicker
                   values={data.moderatorRoles}
                   onChange={(moderatorRoles) => setData({ ...data, moderatorRoles })}
                 />
               </div>
               <div>
-                <Label>Muted Role (Fallback when timeouts are off/over 28d)</Label>
+                <Label>{tx('Muted Role (Fallback when timeouts are off/over 28d)')}</Label>
                 <SingleRolePicker
                   value={data.mutedRoleId}
                   onChange={(mutedRoleId) => setData({ ...data, mutedRoleId })}
                 />
               </div>
               <div>
-                <Label>Modlog Display Mode</Label>
+                <Label>{tx('Modlog Display Mode')}</Label>
                 <select
                   value={data.loggingMode}
                   onChange={(e) => setData({ ...data, loggingMode: e.target.value as 'embed' | 'compact' })}
                   className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                 >
-                  <option value="embed">Rich Embeds</option>
-                  <option value="compact">Compact Single-Line</option>
+                  <option value="embed">{tx('Rich Embeds')}</option>
+                  <option value="compact">{tx('Compact Single-Line')}</option>
                 </select>
               </div>
               <div>
-                <Label>Ban Message Delete Days (0-7)</Label>
+                <Label>{tx('Ban Message Delete Days (0-7)')}</Label>
                 <Input
                   type="number"
                   min={0}
@@ -77,35 +78,35 @@ export function ModerationPage() {
                 />
               </div>
               <DurationField
-                label="Default Mute Length"
-                hint="Used when a moderator gives no length."
-                placeholder="1 hour"
+                label={tx('Default Mute Length')}
+                hint={tx('Used when a moderator gives no length.')}
+                placeholder={tx('1 hour')}
                 valueMs={data.defaultMuteDurationMs}
                 onChange={(defaultMuteDurationMs) => setData({ ...data, defaultMuteDurationMs })}
               />
               <DurationField
-                label="Default Ban Length"
-                hint="Leave empty for permanent bans."
-                placeholder="Permanent"
+                label={tx('Default Ban Length')}
+                hint={tx('Leave empty for permanent bans.')}
+                placeholder={tx('Permanent')}
                 valueMs={data.defaultBanDurationMs}
                 onChange={(defaultBanDurationMs) => setData({ ...data, defaultBanDurationMs })}
               />
               <SelectField
-                label="/modlogs Opens On"
+                label={tx('/modlogs Opens On')}
                 value={data.defaultModlogsPage}
                 options={[
-                  ['overview', 'Overview'],
-                  ['modlogs', 'Modlogs'],
-                  ['notes', 'Notes'],
+                  ['overview', tx('Overview')],
+                  ['modlogs', tx('Modlogs')],
+                  ['notes', tx('Notes')],
                 ]}
                 onChange={(defaultModlogsPage) => setData({ ...data, defaultModlogsPage })}
               />
               <SelectField
-                label="Order of Cases"
+                label={tx('Order of Cases')}
                 value={data.modlogsSortOrder}
                 options={[
-                  ['newest', 'Newest first'],
-                  ['oldest', 'Oldest first'],
+                  ['newest', tx('Newest first')],
+                  ['oldest', tx('Oldest first')],
                 ]}
                 onChange={(modlogsSortOrder) => setData({ ...data, modlogsSortOrder })}
               />
@@ -114,24 +115,24 @@ export function ModerationPage() {
 
           <Card className="nb-glow-card">
             <Card.Header>
-              <Card.Title>Behavior Toggles</Card.Title>
+              <Card.Title>{tx('Behavior Toggles')}</Card.Title>
             </Card.Header>
             <Card.Content className="grid gap-3 sm:grid-cols-2">
               {(
                 [
-                  ['useTimeoutsForMute', 'Use Native Discord Timeouts (<= 28 days)'],
-                  ['removeRolesOnMute', 'Strip & Restore Roles on Role Mute'],
-                  ['requireReasons', 'Require Reason on Moderation Actions'],
-                  ['requireMuteDuration', 'Require Duration on Mutes'],
-                  ['dmOnModAction', 'DM Users on Warn/Mute/Kick/Ban'],
-                  ['showModeratorInDm', 'Show Moderator Identity Inside DM'],
-                  ['deleteModInvocation', 'Auto-Delete Command Invocation'],
-                  ['replyToModerate', 'Enable Reply-to-Moderate Shortcut'],
-                  ['silentOnSuccess', 'Suppress Public Confirmation by Default'],
-                  ['allowPurgePinned', 'Allow Purging Pinned Messages'],
-                  ['showVoidedCases', 'Show Voided Cases Inside Modlogs'],
-                  ['showReasonOnConfirmation', 'Show the Reason in Confirmations'],
-                  ['showCaseNumberOnConfirmation', 'Show the Case Number in Confirmations'],
+                  ['useTimeoutsForMute', tx('Use Native Discord Timeouts (<= 28 days)')],
+                  ['removeRolesOnMute', tx('Strip & Restore Roles on Role Mute')],
+                  ['requireReasons', tx('Require Reason on Moderation Actions')],
+                  ['requireMuteDuration', tx('Require Duration on Mutes')],
+                  ['dmOnModAction', tx('DM Users on Warn/Mute/Kick/Ban')],
+                  ['showModeratorInDm', tx('Show Moderator Identity Inside DM')],
+                  ['deleteModInvocation', tx('Auto-Delete Command Invocation')],
+                  ['replyToModerate', tx('Enable Reply-to-Moderate Shortcut')],
+                  ['silentOnSuccess', tx('Suppress Public Confirmation by Default')],
+                  ['allowPurgePinned', tx('Allow Purging Pinned Messages')],
+                  ['showVoidedCases', tx('Show Voided Cases Inside Modlogs')],
+                  ['showReasonOnConfirmation', tx('Show the Reason in Confirmations')],
+                  ['showCaseNumberOnConfirmation', tx('Show the Case Number in Confirmations')],
                 ] as const
               ).map(([key, label]) => (
                 <Switch key={key} isSelected={Boolean(data[key])} onChange={(v) => setData({ ...data, [key]: v })}>
@@ -148,25 +149,25 @@ export function ModerationPage() {
 
           <Card className="nb-glow-card">
             <Card.Header>
-              <Card.Title>Preset Reason Shortcuts ({data.presetReasons.length})</Card.Title>
+              <Card.Title>{tx('Preset Reason Shortcuts ({count})', { count: data.presetReasons.length })}</Card.Title>
             </Card.Header>
             <Card.Content className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <Input
                   className="w-36"
                   maxLength={15}
-                  placeholder="Shortcut (e.g. r1)"
+                  placeholder={tx('Shortcut (e.g. r1)')}
                   value={shortcut}
                   onChange={(e) => setShortcut(e.target.value)}
                 />
                 <Input
                   className="flex-1"
-                  placeholder="Full reason text..."
+                  placeholder={tx('Full reason text...')}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                 />
                 <Button variant="primary" size="sm" onPress={addPreset}>
-                  <Plus className="h-3.5 w-3.5 me-1" /> Add
+                  <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add')}
                 </Button>
               </div>
               {data.presetReasons.map((p, idx) => (

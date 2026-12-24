@@ -8,6 +8,7 @@ import { QuestionInput, type Answer } from '../components/forms/QuestionInput.js
 import { apiFetch, type ApiError } from '../lib/api.js';
 import { readableTextColor } from '../lib/color.js';
 import { useTranslation } from 'react-i18next';
+import { tx } from '../i18n/tx.js';
 
 interface PublicAppealData {
   guild: { id: string; name: string; iconUrl: string | null };
@@ -38,8 +39,8 @@ export function PublicBanAppealPage() {
       .catch((err: ApiError) =>
         setLoadError(
           err.status === 404
-            ? 'This server does not accept ban appeals here.'
-            : 'The appeal page could not be loaded. Please try again later.'
+            ? tx('This server does not accept ban appeals here.')
+            : tx('The appeal page could not be loaded. Please try again later.')
         )
       );
   }, [guildOrVanity]);
@@ -56,7 +57,7 @@ export function PublicBanAppealPage() {
       return; // apiFetch already showed the error message
     }
     setSubmitted(true);
-    toast.success('Ban appeal submitted!');
+    toast.success(tx('Ban appeal submitted!'));
   };
 
   return (
@@ -68,8 +69,10 @@ export function PublicBanAppealPage() {
           <p className="py-12 text-center text-sm text-muted">{t('common.loading')}</p>
         ) : submitted ? (
           <Card className="nb-glow-card p-6 text-center space-y-2">
-            <Card.Title className="text-xl text-emerald-400">Ban Appeal Submitted</Card.Title>
-            <p className="text-sm text-muted">Staff in {data.guild.name} will review your appeal shortly.</p>
+            <Card.Title className="text-xl text-emerald-400">{tx('Ban Appeal Submitted')}</Card.Title>
+            <p className="text-sm text-muted">
+              {tx('Staff in {name} will review your appeal shortly.', { name: data.guild.name })}
+            </p>
           </Card>
         ) : (
           <Card className="nb-glow-card">
@@ -85,7 +88,7 @@ export function PublicBanAppealPage() {
               <div className="text-xs font-semibold uppercase text-accent">{data.guild.name}</div>
               <Card.Title className="text-2xl">{data.config.appearance.title || t('appeals.portalTitle')}</Card.Title>
               <Card.Description>
-                {data.config.appearance.description || 'Explain the situation honestly for moderator review.'}
+                {data.config.appearance.description || tx('Explain the situation honestly for moderator review.')}
               </Card.Description>
             </Card.Header>
 
@@ -93,7 +96,7 @@ export function PublicBanAppealPage() {
               {!data.viewer ? (
                 <div className="text-center space-y-3 py-6">
                   <p className="text-sm text-muted">
-                    Authenticate with Discord so NightBot can verify your ban status.
+                    {tx('Authenticate with Discord so NightBot can verify your ban status.')}
                   </p>
                   <Button
                     variant="primary"
@@ -111,7 +114,7 @@ export function PublicBanAppealPage() {
               ) : (
                 <form onSubmit={submit} className="space-y-4">
                   <div className="rounded-xl border border-border bg-surface-secondary/50 p-3 text-xs text-muted">
-                    <strong>Recorded Ban Reason:</strong> {data.banReason || 'No reason provided'}
+                    <strong>{tx('Recorded Ban Reason:')}</strong> {data.banReason || tx('No reason provided')}
                   </div>
 
                   {data.config.questions.map((q) => (
@@ -128,13 +131,13 @@ export function PublicBanAppealPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Notify me by DM when reviewed
+                      {tx('Notify me by DM when reviewed')}
                     </Switch.Content>
                   </Switch>
 
                   {data.hasGuildsJoinScope && (
                     <SwitchField
-                      label="Add me back to the server if my appeal is accepted"
+                      label={tx('Add me back to the server if my appeal is accepted')}
                       value={autoRejoin}
                       onChange={setAutoRejoin}
                     />

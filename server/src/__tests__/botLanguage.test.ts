@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose stand-ins for Discord objects */
 import { COMMAND_DURATION_BOUNDS, SHARED_ARABIC } from '@nightbot/shared';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { allStrings, unwrappedBotTexts } from '../../../scripts/text-audit.mjs';
 
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => ({}), updateGuildConfig: vi.fn() }));
 
@@ -25,6 +27,14 @@ describe('Bot Language', () => {
       expect(values(ar), en).toEqual(values(en));
       expect(ar, en).toMatch(/[\u0621-\u064A]|NightBot|\{\w+\}/);
     }
+  });
+
+  it('nothing goes to Discord without a translation, and no Arabic text is left over', () => {
+    const SRC = path.resolve(import.meta.dirname, '..');
+    expect(unwrappedBotTexts([path.join(SRC, 'bot'), path.join(SRC, 'scheduler')])).toEqual([]);
+    const used = allStrings(SRC);
+    const actions = ['WARN', 'MUTE', 'UNMUTE', 'KICK', 'SOFTBAN', 'BAN', 'UNBAN', 'LOCK', 'UNLOCK', 'Yes', 'No'];
+    expect(Object.keys(BOT_ARABIC).filter((key) => !used.has(key) && !actions.includes(key))).toEqual([]);
   });
 
   it('is English for servers that never chose one', () => {

@@ -5,6 +5,7 @@ import { ArrowRight, Pin, Plus, ShieldCheck } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell.js';
 import { useAuth } from '../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
+import { tx } from '../i18n/tx.js';
 
 export function ServersPage() {
   const { loading, authenticated, guilds, preferences, updatePreferences } = useAuth();
@@ -26,7 +27,9 @@ export function ServersPage() {
             <Card.Title>{t('nav.login')}</Card.Title>
           </Card.Header>
           <Card.Content className="space-y-4">
-            <p className="text-sm text-muted">Authenticate with Discord to view your servers and permissions.</p>
+            <p className="text-sm text-muted">
+              {tx('Authenticate with Discord to view your servers and permissions.')}
+            </p>
             <Button
               variant="primary"
               onPress={() => {
@@ -99,12 +102,12 @@ export function ServersPage() {
                         {g.owner && (
                           <Chip size="sm" color="accent" variant="soft">
                             <Chip.Label className="inline-flex items-center gap-1">
-                              <ShieldCheck className="h-3 w-3" /> Owner
+                              <ShieldCheck className="h-3 w-3" /> {tx('Owner')}
                             </Chip.Label>
                           </Chip>
                         )}
                         <Chip size="sm" color={g.botPresent ? 'success' : 'default'} variant="soft">
-                          <Chip.Label>{g.botPresent ? 'NightBot Active' : 'Not Added'}</Chip.Label>
+                          <Chip.Label>{g.botPresent ? tx('NightBot Active') : tx('Not Added')}</Chip.Label>
                         </Chip>
                       </div>
                     </div>

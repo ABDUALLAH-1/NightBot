@@ -86,7 +86,14 @@ function answerProblem(q: AnswerableQuestion, values: string[]): Omit<AnswerProb
   }
   if (q.type === 'date' || q.type === 'time') {
     const valid = q.type === 'date' ? isRealDate(value) : /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
-    return valid ? null : { error: 'VALIDATION_FAILED', message: `Please enter a valid ${q.type} for "${q.title}".` };
+    if (valid) return null;
+    return {
+      error: 'VALIDATION_FAILED',
+      message:
+        q.type === 'date'
+          ? `Please enter a valid date for "${q.title}".`
+          : `Please enter a valid time for "${q.title}".`,
+    };
   }
   if (q.minLength && value.trim().length < q.minLength) {
     return { error: 'ANSWER_TOO_SHORT', message: `"${q.title}" needs at least ${q.minLength} characters.` };
@@ -333,9 +340,7 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
       ]);
       if (!form || !response) return reply.code(404).send({ error: 'NOT_FOUND' });
       if (response.status !== 'pending') {
-        return reply
-          .code(409)
-          .send({ error: 'ALREADY_REVIEWED', message: `This response was already ${response.status}.` });
+        return reply.code(409).send({ error: 'ALREADY_REVIEWED', message: 'This response was already reviewed.' });
       }
 
       response.status = decision;

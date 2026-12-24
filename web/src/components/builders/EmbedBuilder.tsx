@@ -4,6 +4,7 @@ import { Plus, Trash2, Sun, Moon } from 'lucide-react';
 import type { EmbedPayload } from '@nightbot/shared';
 import { DiscordMarkdown } from './DiscordMarkdown.js';
 import { validateEmbedDraft } from './validation.js';
+import { tx } from '../../i18n/tx.js';
 
 export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChange: (next: EmbedPayload) => void }) {
   const [previewLight, setPreviewLight] = useState(false);
@@ -19,19 +20,19 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label>Author Name</Label>
+            <Label>{tx('Author Name')}</Label>
             <Input
               value={embed.authorName ?? ''}
               onChange={(e) => patch({ authorName: e.target.value })}
-              placeholder="NightBot Moderation"
+              placeholder={tx('NightBot Moderation')}
             />
           </div>
           <div>
-            <Label>Embed Accent Color</Label>
+            <Label>{tx('Embed Accent Color')}</Label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                aria-label="Embed Accent Color"
+                aria-label={tx('Embed Accent Color')}
                 value={embed.color || '#3b82f6'}
                 onChange={(e) => patch({ color: e.target.value })}
                 className="h-9 w-12 cursor-pointer rounded-lg border border-border bg-transparent"
@@ -47,15 +48,15 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label>Title</Label>
+            <Label>{tx('Title')}</Label>
             <Input
               value={embed.title ?? ''}
               onChange={(e) => patch({ title: e.target.value })}
-              placeholder="Welcome to {server.name}"
+              placeholder={tx('Welcome to {server.name}')}
             />
           </div>
           <div>
-            <Label>Title URL</Label>
+            <Label>{tx('Title URL')}</Label>
             <Input
               value={embed.titleUrl ?? ''}
               onChange={(e) => patch({ titleUrl: e.target.value })}
@@ -65,18 +66,18 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
         </div>
 
         <div>
-          <Label>Description</Label>
+          <Label>{tx('Description')}</Label>
           <TextArea
             rows={4}
             value={embed.description ?? ''}
             onChange={(e) => patch({ description: e.target.value })}
-            placeholder="Supports Markdown & {variables}..."
+            placeholder={tx('Supports Markdown & {variables}...')}
           />
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label>Image URL</Label>
+            <Label>{tx('Image URL')}</Label>
             <Input
               value={embed.imageUrl ?? ''}
               onChange={(e) => patch({ imageUrl: e.target.value })}
@@ -84,7 +85,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
             />
           </div>
           <div>
-            <Label>Thumbnail URL</Label>
+            <Label>{tx('Thumbnail URL')}</Label>
             <Input
               value={embed.thumbnailUrl ?? ''}
               onChange={(e) => patch({ thumbnailUrl: e.target.value })}
@@ -95,11 +96,11 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label>Footer Text</Label>
+            <Label>{tx('Footer Text')}</Label>
             <Input
               value={embed.footerText ?? ''}
               onChange={(e) => patch({ footerText: e.target.value })}
-              placeholder="NightBot System"
+              placeholder={tx('NightBot System')}
             />
           </div>
           <div className="flex items-end pb-1">
@@ -108,7 +109,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
                 <Switch.Control>
                   <Switch.Thumb />
                 </Switch.Control>
-                Include Timestamp
+                {tx('Include Timestamp')}
               </Switch.Content>
             </Switch>
           </div>
@@ -117,7 +118,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
         <div className="space-y-2 rounded-xl border border-border bg-surface-secondary/40 p-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Fields ({fields.length}/25)
+              {tx('Fields ({count}/25)', { count: fields.length })}
             </span>
             <Button
               type="button"
@@ -126,11 +127,11 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
               isDisabled={fields.length >= 25}
               onPress={() =>
                 patch({
-                  fields: [...fields, { name: 'New Field', value: 'Field value', inline: false }],
+                  fields: [...fields, { name: tx('New Field'), value: tx('Field value'), inline: false }],
                 })
               }
             >
-              <Plus className="h-3.5 w-3.5 me-1" /> Add Field
+              <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Field')}
             </Button>
           </div>
 
@@ -139,7 +140,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
               <div className="flex items-center gap-2">
                 <Input
                   value={f.name}
-                  placeholder="Field name"
+                  placeholder={tx('Field name')}
                   onChange={(e) => {
                     const copy = [...fields];
                     copy[idx] = { ...f, name: e.target.value };
@@ -158,7 +159,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Inline
+                    {tx('Inline')}
                   </Switch.Content>
                 </Switch>
                 <Button
@@ -174,7 +175,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
               <TextArea
                 rows={2}
                 value={f.value}
-                placeholder="Field value"
+                placeholder={tx('Field value')}
                 onChange={(e) => {
                   const copy = [...fields];
                   copy[idx] = { ...f, value: e.target.value };
@@ -197,10 +198,12 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
       {/* Right: Isolated Discord Embed Preview */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Live Discord Embed Preview</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+            {tx('Live Discord Embed Preview')}
+          </span>
           <Button type="button" variant="ghost" size="sm" onPress={() => setPreviewLight((l) => !l)}>
             {previewLight ? <Moon className="h-3.5 w-3.5 me-1" /> : <Sun className="h-3.5 w-3.5 me-1" />}
-            {previewLight ? 'Dark' : 'Light'} Preview
+            {previewLight ? tx('Dark Preview') : tx('Light Preview')}
           </Button>
         </div>
 
@@ -245,7 +248,7 @@ export function EmbedBuilder({ embed, onChange }: { embed: EmbedPayload; onChang
               <div className="pt-1 text-[11px] opacity-70">
                 {embed.footerText}
                 {embed.footerText && embed.timestamp ? ' • ' : ''}
-                {embed.timestamp ? 'Today at 12:00 PM' : ''}
+                {embed.timestamp ? tx('Today at 12:00 PM') : ''}
               </div>
             )}
           </div>

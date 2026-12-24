@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { Input, Label, Switch } from '@heroui/react';
 import { DURATION_UNIT_MS, joinDuration, splitDuration, type DurationUnit } from '../../lib/duration.js';
+import { tx } from '../../i18n/tx.js';
 
 const SELECT_CLASS = 'w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm';
 
@@ -143,7 +144,7 @@ export function DurationField(props: {
           onChange={(e) => props.onChange(joinDuration(e.target.value, activeUnit))}
         />
         <select
-          aria-label={`${props.label} unit`}
+          aria-label={tx('{label}: unit', { label: props.label })}
           value={activeUnit}
           onChange={(e) => {
             const next = e.target.value as DurationUnit;
@@ -152,9 +153,9 @@ export function DurationField(props: {
           }}
           className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-sm"
         >
-          <option value="minutes">minutes</option>
-          <option value="hours">hours</option>
-          <option value="days">days</option>
+          <option value="minutes">{tx('minutes')}</option>
+          <option value="hours">{tx('hours')}</option>
+          <option value="days">{tx('days')}</option>
         </select>
       </div>
       <Hint>{props.hint}</Hint>

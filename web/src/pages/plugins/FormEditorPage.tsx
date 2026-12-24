@@ -19,6 +19,7 @@ import { QuestionEditor } from '../../components/forms/QuestionEditor.js';
 import { apiFetch } from '../../lib/api.js';
 import { readFormActions, writeFormActions, type FormActionsDraft } from '../../lib/formActions.js';
 import { newQuestion } from '../../lib/formDraft.js';
+import { tx, txListed } from '../../i18n/tx.js';
 
 type FormDoc = FormDefinition & { _id: string };
 
@@ -41,27 +42,27 @@ function DecisionActions(props: {
       </Card.Header>
       <Card.Content className="space-y-3">
         <div>
-          <Label>Give Roles</Label>
+          <Label>{tx('Give Roles')}</Label>
           <MultiRolePicker values={draft.addRoles} onChange={(addRoles) => update({ addRoles })} />
         </div>
         <div>
-          <Label>Take Roles Away</Label>
+          <Label>{tx('Take Roles Away')}</Label>
           <MultiRolePicker values={draft.removeRoles} onChange={(removeRoles) => update({ removeRoles })} />
         </div>
         <TextField
-          label="DM to the Member"
-          hint="{user}, {form}, {decision} and {comment} are filled in. Empty sends a standard message."
+          label={tx('DM to the Member')}
+          hint={tx('{user}, {form}, {decision} and {comment} are filled in. Empty sends a standard message.')}
           maxLength={2000}
           value={draft.dm}
           onChange={(dm) => update({ dm })}
         />
         <div>
-          <Label>Also Post in a Channel</Label>
+          <Label>{tx('Also Post in a Channel')}</Label>
           <SingleChannelPicker value={draft.channelId} onChange={(channelId) => update({ channelId })} />
         </div>
         {draft.channelId && (
           <TextField
-            label="Channel Message"
+            label={tx('Channel Message')}
             maxLength={2000}
             value={draft.channelMessage}
             onChange={(channelMessage) => update({ channelMessage })}
@@ -88,14 +89,14 @@ function AnswerRules(props: {
       {isText && (
         <div className="grid gap-3 sm:grid-cols-3">
           <SelectField
-            label="Answer Must Be"
+            label={tx('Answer Must Be')}
             value={rule}
-            options={FORM_VALIDATION_RULES.map((r) => [r.rule, r.label] as const)}
+            options={FORM_VALIDATION_RULES.map((r) => [r.rule, txListed(r.label)] as const)}
             onChange={(next) => setRule({ rule: next })}
           />
           {FORM_VALIDATION_RULES.find((r) => r.rule === rule)?.needsText && (
             <TextField
-              label="Text to Check For"
+              label={tx('Text to Check For')}
               maxLength={256}
               value={q.validation?.param ?? ''}
               onChange={(param) => setRule({ param })}
@@ -103,7 +104,7 @@ function AnswerRules(props: {
           )}
           {rule !== 'none' && (
             <TextField
-              label="Message When It Is Wrong"
+              label={tx('Message When It Is Wrong')}
               maxLength={300}
               value={q.validation?.errorMessage ?? ''}
               onChange={(errorMessage) => setRule({ errorMessage })}
@@ -113,13 +114,18 @@ function AnswerRules(props: {
       )}
       {isQuiz && (
         <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
-          <NumberField label="Points" max={1000} value={q.points ?? 0} onChange={(points) => update({ points })} />
+          <NumberField
+            label={tx('Points')}
+            max={1000}
+            value={q.points ?? 0}
+            onChange={(points) => update({ points })}
+          />
           <div>
-            <Label>Correct Answers</Label>
+            <Label>{tx('Correct Answers')}</Label>
             <TagInput
               values={q.correctAnswers ?? []}
               onChange={(correctAnswers) => update({ correctAnswers })}
-              placeholder="Exactly as the member would pick or type it"
+              placeholder={tx('Exactly as the member would pick or type it')}
             />
           </div>
         </div>
@@ -162,7 +168,7 @@ export function FormEditorPage() {
       });
       setForm(res.form);
       setSaved(res.form);
-      toast.success('Form saved');
+      toast.success(tx('Form saved'));
     } catch {
       // apiFetch already showed the reason; keep the edits so they can be corrected.
     } finally {
@@ -173,7 +179,7 @@ export function FormEditorPage() {
   if (!form) {
     return (
       <AppShell showSidebar>
-        <p className="py-10 text-center text-sm text-muted">Loading Form Editor...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Form Editor...')}</p>
       </AppShell>
     );
   }
@@ -193,36 +199,36 @@ export function FormEditorPage() {
     <AppShell showSidebar>
       <div className="space-y-6 pb-20">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">{form.name || 'Form'}</h1>
+          <h1 className="text-2xl font-bold">{form.name || tx('Form')}</h1>
           <Button
             variant="outline"
             size="sm"
             onPress={() => {
               void navigator.clipboard.writeText(publicUrl);
-              toast.success('Copied the form link');
+              toast.success(tx('Copied the form link'));
             }}
           >
-            <Copy className="h-4 w-4 me-1.5" /> Copy Form Link
+            <Copy className="h-4 w-4 me-1.5" /> {tx('Copy Form Link')}
           </Button>
         </div>
 
         <Card className="nb-glow-card">
           <Card.Content className="grid gap-4 sm:grid-cols-2">
             <TextField
-              label="Form Title"
+              label={tx('Form Title')}
               maxLength={120}
               value={form.name}
               onChange={(name) => setForm({ ...form, name })}
             />
             <div className="flex items-end pb-1">
               <SwitchField
-                label="Accepting Responses"
+                label={tx('Accepting Responses')}
                 value={form.isOpen}
                 onChange={(isOpen) => setForm({ ...form, isOpen })}
               />
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="form-description">Description</Label>
+              <Label htmlFor="form-description">{tx('Description')}</Label>
               <TextArea
                 id="form-description"
                 rows={2}
@@ -231,27 +237,27 @@ export function FormEditorPage() {
               />
             </div>
             <div>
-              <Label>Post New Responses In</Label>
+              <Label>{tx('Post New Responses In')}</Label>
               <SingleChannelPicker
                 value={submission.channelId}
                 onChange={(channelId) => setSubmission({ channelId: channelId ?? null })}
               />
             </div>
             <div>
-              <Label>Ping These Roles</Label>
+              <Label>{tx('Ping These Roles')}</Label>
               <MultiRolePicker
                 values={submission.alertRoles}
                 onChange={(alertRoles) => setSubmission({ alertRoles })}
               />
             </div>
             <TextField
-              label="Message After Sending"
+              label={tx('Message After Sending')}
               maxLength={1000}
               value={submission.confirmationMessage}
               onChange={(confirmationMessage) => setSubmission({ confirmationMessage })}
             />
             <TextField
-              label="Message While Closed"
+              label={tx('Message While Closed')}
               maxLength={1000}
               value={submission.closedMessage}
               onChange={(closedMessage) => setSubmission({ closedMessage })}
@@ -261,7 +267,7 @@ export function FormEditorPage() {
 
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">
-            Questions ({form.questions.length}/{maxQuestions})
+            {tx('Questions ({count}/{maxQuestions})', { count: form.questions.length, maxQuestions })}
           </h2>
           {form.questions.length < maxQuestions && (
             <Button
@@ -269,7 +275,7 @@ export function FormEditorPage() {
               variant="primary"
               onPress={() => setForm({ ...form, questions: [...form.questions, newQuestion(`q_${Date.now()}`)] })}
             >
-              <Plus className="h-3.5 w-3.5 me-1" /> Add Question
+              <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Question')}
             </Button>
           )}
         </div>
@@ -282,39 +288,39 @@ export function FormEditorPage() {
 
         <Card className="nb-glow-card">
           <Card.Header>
-            <Card.Title>Who Can Answer</Card.Title>
+            <Card.Title>{tx('Who Can Answer')}</Card.Title>
           </Card.Header>
           <Card.Content className="grid gap-4 sm:grid-cols-2">
             <SwitchField
-              label="Only Members of This Server"
+              label={tx('Only Members of This Server')}
               value={rules.serverMembersOnly}
               onChange={(serverMembersOnly) => setRules({ serverMembersOnly })}
             />
             <SwitchField
-              label="Allow Answers Without Logging In"
-              hint="Limits per member cannot be checked for these."
+              label={tx('Allow Answers Without Logging In')}
+              hint={tx('Limits per member cannot be checked for these.')}
               value={rules.allowAnonymous}
               onChange={(allowAnonymous) => setRules({ allowAnonymous })}
             />
             <SwitchField
-              label="One Response per Member"
+              label={tx('One Response per Member')}
               value={rules.onePerMember}
               onChange={(onePerMember) => setRules({ onePerMember })}
             />
             <NumberField
-              label="Days Between Responses"
+              label={tx('Days Between Responses')}
               max={365}
               value={rules.cooldownDays}
               onChange={(cooldownDays) => setRules({ cooldownDays })}
             />
             <NumberField
-              label="Discord Account Must Be This Old (Days)"
+              label={tx('Discord Account Must Be This Old (Days)')}
               max={3650}
               value={rules.minAccountAgeDays}
               onChange={(minAccountAgeDays) => setRules({ minAccountAgeDays })}
             />
             <NumberField
-              label="Must Be in the Server for (Days)"
+              label={tx('Must Be in the Server for (Days)')}
               max={3650}
               value={rules.minMemberAgeDays}
               onChange={(minMemberAgeDays) => setRules({ minMemberAgeDays })}
@@ -324,12 +330,12 @@ export function FormEditorPage() {
 
         <Card className="nb-glow-card">
           <Card.Header>
-            <Card.Title>Close Automatically</Card.Title>
+            <Card.Title>{tx('Close Automatically')}</Card.Title>
           </Card.Header>
           <Card.Content className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <SwitchField
-                label="Close This Form by Itself"
+                label={tx('Close This Form by Itself')}
                 value={form.autoClose.enabled}
                 onChange={(enabled) => setAutoClose({ enabled })}
               />
@@ -337,7 +343,7 @@ export function FormEditorPage() {
             {form.autoClose.enabled && (
               <>
                 <div>
-                  <Label htmlFor="close-at">On This Date</Label>
+                  <Label htmlFor="close-at">{tx('On This Date')}</Label>
                   <input
                     id="close-at"
                     type="datetime-local"
@@ -349,8 +355,8 @@ export function FormEditorPage() {
                   />
                 </div>
                 <NumberField
-                  label="After This Many Responses"
-                  hint="0 means no limit."
+                  label={tx('After This Many Responses')}
+                  hint={tx('0 means no limit.')}
                   max={10_000}
                   value={form.autoClose.maxResponses ?? 0}
                   onChange={(max) => setAutoClose({ maxResponses: max || null })}
@@ -362,36 +368,36 @@ export function FormEditorPage() {
 
         <Card className="nb-glow-card">
           <Card.Header>
-            <Card.Title>Review and Quiz</Card.Title>
+            <Card.Title>{tx('Review and Quiz')}</Card.Title>
           </Card.Header>
           <Card.Content className="grid gap-4 sm:grid-cols-2">
             <SwitchField
-              label="Staff Approve or Reject Responses"
-              hint="Off just collects the answers."
+              label={tx('Staff Approve or Reject Responses')}
+              hint={tx('Off just collects the answers.')}
               value={rules.isApplication}
               onChange={(isApplication) => setRules({ isApplication })}
             />
             <SwitchField
-              label="Score It Like a Quiz"
-              hint="Adds points and correct answers to each question."
+              label={tx('Score It Like a Quiz')}
+              hint={tx('Adds points and correct answers to each question.')}
               value={rules.isQuiz}
               onChange={(isQuiz) => setRules({ isQuiz })}
             />
             {rules.isQuiz && (
               <>
                 <NumberField
-                  label="Points Needed to Pass"
+                  label={tx('Points Needed to Pass')}
                   value={rules.passingPoints}
                   onChange={(passingPoints) => setRules({ passingPoints })}
                 />
                 <SwitchField
-                  label="Show Members How Many Points a Question Gives"
+                  label={tx('Show Members How Many Points a Question Gives')}
                   value={rules.showPointValues}
                   onChange={(showPointValues) => setRules({ showPointValues })}
                 />
                 {rules.isApplication && (
                   <SwitchField
-                    label="Approve or Reject by Score Automatically"
+                    label={tx('Approve or Reject by Score Automatically')}
                     value={rules.autoReviewQuiz}
                     onChange={(autoReviewQuiz) => setRules({ autoReviewQuiz })}
                   />
@@ -404,12 +410,12 @@ export function FormEditorPage() {
         {rules.isApplication && (
           <div key={version} className="grid gap-4 lg:grid-cols-2">
             <DecisionActions
-              title="When Approved"
+              title={tx('When Approved')}
               value={form.approvalActions}
               onChange={(approvalActions) => setForm({ ...form, approvalActions })}
             />
             <DecisionActions
-              title="When Rejected"
+              title={tx('When Rejected')}
               value={form.rejectionActions}
               onChange={(rejectionActions) => setForm({ ...form, rejectionActions })}
             />

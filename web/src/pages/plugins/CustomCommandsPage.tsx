@@ -9,6 +9,7 @@ import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { apiFetch } from '../../lib/api.js';
+import { tx } from '../../i18n/tx.js';
 
 interface CustomCmdDoc {
   _id?: string;
@@ -35,11 +36,11 @@ interface CustomCmdDoc {
   };
 }
 
-const EMPTY_CMD: CustomCmdDoc = {
+const newCommand = (): CustomCmdDoc => ({
   name: '',
   description: '',
   enabled: true,
-  response: { mode: 'text', content: 'Hello {user}!', allowMentions: false },
+  response: { mode: 'text', content: tx('Hello {user}!'), allowMentions: false },
   responseChannelId: null,
   deleteAfterSec: null,
   requiredArgs: 0,
@@ -48,7 +49,7 @@ const EMPTY_CMD: CustomCmdDoc = {
   suppressCommandOutput: false,
   permissions: { requiredRoles: [], ignoredRoles: [], requiredChannels: [], ignoredChannels: [] },
   cooldown: { seconds: 0, type: 'user', message: '' },
-};
+});
 
 export function CustomCommandsPage() {
   const { guildId } = useParams();
@@ -80,7 +81,7 @@ export function CustomCommandsPage() {
         body: JSON.stringify(editing),
       });
     }
-    toast.success(`Saved custom command "${editing.name}"`);
+    toast.success(tx('Saved custom command "{name}"', { name: editing.name }));
     setEditing(null);
     await load();
   };
@@ -88,7 +89,7 @@ export function CustomCommandsPage() {
   const removeCmd = async (id: string) => {
     if (!guildId) return;
     await apiFetch(`/api/v1/guilds/${guildId}/custom-commands/${id}`, { method: 'DELETE' });
-    toast.success('Deleted custom command');
+    toast.success(tx('Deleted custom command'));
     await load();
   };
 
@@ -98,7 +99,7 @@ export function CustomCommandsPage() {
       method: 'POST',
     });
     await navigator.clipboard.writeText(res.code).catch(() => null);
-    toast.success(`Share code copied: ${res.code}`);
+    toast.success(tx('Share code copied: {code}', { code: res.code }));
   };
 
   const doImport = async () => {
@@ -112,7 +113,7 @@ export function CustomCommandsPage() {
     );
     setImportOpen(false);
     setImportCode('');
-    setEditing({ ...EMPTY_CMD, ...res.template, _id: undefined });
+    setEditing({ ...newCommand(), ...res.template, _id: undefined });
   };
 
   return (
@@ -122,10 +123,10 @@ export function CustomCommandsPage() {
         extraActions={
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onPress={() => setImportOpen(true)}>
-              <Upload className="h-3.5 w-3.5 me-1" /> Import Code
+              <Upload className="h-3.5 w-3.5 me-1" /> {tx('Import Code')}
             </Button>
-            <Button size="sm" variant="primary" onPress={() => setEditing(JSON.parse(JSON.stringify(EMPTY_CMD)))}>
-              <Plus className="h-3.5 w-3.5 me-1" /> New Command
+            <Button size="sm" variant="primary" onPress={() => setEditing(newCommand())}>
+              <Plus className="h-3.5 w-3.5 me-1" /> {tx('New Command')}
             </Button>
           </div>
         }
@@ -138,23 +139,23 @@ export function CustomCommandsPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono font-bold text-accent">{cmd.name}</span>
                 <Chip size="sm" color={cmd.enabled ? 'success' : 'default'} variant="soft">
-                  <Chip.Label>{cmd.enabled ? 'Active' : 'Disabled'}</Chip.Label>
+                  <Chip.Label>{cmd.enabled ? tx('Active') : tx('Disabled')}</Chip.Label>
                 </Chip>
               </div>
-              <p className="text-xs text-muted">{cmd.description || 'Custom server command'}</p>
+              <p className="text-xs text-muted">{cmd.description || tx('Custom server command')}</p>
             </Card.Header>
             <Card.Footer className="flex justify-end gap-1.5 pt-2">
               <Button
                 size="sm"
                 variant="ghost"
                 isIconOnly
-                aria-label="Export Code"
+                aria-label={tx('Export Code')}
                 onPress={() => cmd._id && void exportCmd(cmd._id)}
               >
                 <Download className="h-3.5 w-3.5" />
               </Button>
               <Button size="sm" variant="outline" onPress={() => setEditing(JSON.parse(JSON.stringify(cmd)))}>
-                <Edit className="h-3.5 w-3.5 me-1" /> Edit
+                <Edit className="h-3.5 w-3.5 me-1" /> {tx('Edit')}
               </Button>
               <Button size="sm" variant="ghost" isIconOnly onPress={() => cmd._id && void removeCmd(cmd._id)}>
                 <Trash2 className="h-3.5 w-3.5 text-red-400" />
@@ -169,13 +170,15 @@ export function CustomCommandsPage() {
         <Modal.Container size="lg" className="max-w-5xl">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>{editing?._id ? `Edit Command: ${editing.name}` : 'Create Custom Command'}</Modal.Heading>
+              <Modal.Heading>
+                {editing?._id ? tx('Edit Command: {name}', { name: editing.name }) : tx('Create Custom Command')}
+              </Modal.Heading>
             </Modal.Header>
             {editing && (
               <Modal.Body className="space-y-4 max-h-[75vh] overflow-y-auto">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label>Command Trigger Name</Label>
+                    <Label>{tx('Command Trigger Name')}</Label>
                     <Input
                       value={editing.name}
                       placeholder="rules"
@@ -185,14 +188,14 @@ export function CustomCommandsPage() {
                     />
                   </div>
                   <div>
-                    <Label>Description</Label>
+                    <Label>{tx('Description')}</Label>
                     <Input
                       value={editing.description}
                       onChange={(e) => setEditing({ ...editing, description: e.target.value })}
                     />
                   </div>
                   <div>
-                    <Label>Cooldown (Seconds)</Label>
+                    <Label>{tx('Cooldown (Seconds)')}</Label>
                     <Input
                       type="number"
                       min={0}
@@ -206,7 +209,7 @@ export function CustomCommandsPage() {
                     />
                   </div>
                   <div>
-                    <Label>Cooldown Scope</Label>
+                    <Label>{tx('Cooldown Scope')}</Label>
                     <select
                       value={editing.cooldown.type}
                       onChange={(e) =>
@@ -217,8 +220,8 @@ export function CustomCommandsPage() {
                       }
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
-                      <option value="user">Per User</option>
-                      <option value="global">Per Server</option>
+                      <option value="user">{tx('Per User')}</option>
+                      <option value="global">{tx('Per Server')}</option>
                     </select>
                   </div>
                 </div>
@@ -229,7 +232,7 @@ export function CustomCommandsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Enabled
+                      {tx('Enabled')}
                     </Switch.Content>
                   </Switch>
                   <Switch
@@ -240,7 +243,7 @@ export function CustomCommandsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Delete Trigger Message
+                      {tx('Delete Trigger Message')}
                     </Switch.Content>
                   </Switch>
                   <Switch
@@ -251,21 +254,21 @@ export function CustomCommandsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Silent Execution ({'{c!...}'} only)
+                      {tx('Silent Execution ({c!...} only)')}
                     </Switch.Content>
                   </Switch>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label>Response Channel Override</Label>
+                    <Label>{tx('Response Channel Override')}</Label>
                     <SingleChannelPicker
                       value={editing.responseChannelId}
                       onChange={(v) => setEditing({ ...editing, responseChannelId: v ?? null })}
                     />
                   </div>
                   <div>
-                    <Label>Required Roles (Never bypassed)</Label>
+                    <Label>{tx('Required Roles (Never bypassed)')}</Label>
                     <MultiRolePicker
                       values={editing.permissions.requiredRoles}
                       onChange={(requiredRoles) =>
@@ -274,7 +277,7 @@ export function CustomCommandsPage() {
                     />
                   </div>
                   <div>
-                    <Label>Ignored Roles</Label>
+                    <Label>{tx('Ignored Roles')}</Label>
                     <MultiRolePicker
                       values={editing.permissions.ignoredRoles}
                       onChange={(ignoredRoles) =>
@@ -283,7 +286,7 @@ export function CustomCommandsPage() {
                     />
                   </div>
                   <div>
-                    <Label>Required Channels</Label>
+                    <Label>{tx('Required Channels')}</Label>
                     <MultiChannelPicker
                       values={editing.permissions.requiredChannels}
                       onChange={(requiredChannels) =>
@@ -301,10 +304,10 @@ export function CustomCommandsPage() {
             )}
             <Modal.Footer className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
-                Cancel
+                {tx('Cancel')}
               </Button>
               <Button variant="primary" size="sm" onPress={() => void saveCmd()}>
-                Save Command
+                {tx('Save Command')}
               </Button>
             </Modal.Footer>
           </Modal.Dialog>
@@ -316,10 +319,10 @@ export function CustomCommandsPage() {
         <Modal.Container size="sm">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>Import Shared Command</Modal.Heading>
+              <Modal.Heading>{tx('Import Shared Command')}</Modal.Heading>
             </Modal.Header>
             <Modal.Body className="space-y-2">
-              <Label>NightBot Share Code</Label>
+              <Label>{tx('NightBot Share Code')}</Label>
               <TextArea
                 rows={2}
                 value={importCode}
@@ -329,10 +332,10 @@ export function CustomCommandsPage() {
             </Modal.Body>
             <Modal.Footer className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onPress={() => setImportOpen(false)}>
-                Cancel
+                {tx('Cancel')}
               </Button>
               <Button variant="primary" size="sm" onPress={() => void doImport()}>
-                Load Template
+                {tx('Load Template')}
               </Button>
             </Modal.Footer>
           </Modal.Dialog>

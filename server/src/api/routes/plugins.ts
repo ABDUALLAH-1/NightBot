@@ -4,6 +4,7 @@ import {
   AutoReplySchema,
   BanAppealConfigSchema,
   CustomCommandSchema,
+  PLUGINS_REGISTRY,
   type DashboardPageKey,
   type MessagePayload,
   type RbacAction,
@@ -96,6 +97,10 @@ function requireSectionRbac(discordClient: Client, action: RbacAction) {
 function badRequest(reply: FastifyReply, error: string, message: string) {
   return reply.code(400).send({ error, message });
 }
+
+/** "autoPunish" -> "Auto Punish" */
+const pluginNameOf = (section: string) =>
+  PLUGINS_REGISTRY.find((p) => p.id.replaceAll('-', '') === section.toLowerCase())?.defaultName ?? section;
 
 function log(req: FastifyRequest, summary: string, dangerous = false) {
   const { guildId } = req.params as { guildId: string };
@@ -237,7 +242,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
 
       await log(
         req,
-        `Updated "${section}" plugin configuration`,
+        `Updated settings of "${pluginNameOf(section)}"`,
         section === 'automod' || section === 'moderation' || section === 'autoPunish'
       );
 

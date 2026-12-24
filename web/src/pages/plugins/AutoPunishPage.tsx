@@ -7,6 +7,7 @@ import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js'
 import { DurationField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { useSectionConfig } from './useSectionConfig.js';
+import { tx, txWord } from '../../i18n/tx.js';
 
 export function AutoPunishPage() {
   const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<AutoPunishConfig>('autoPunish');
@@ -20,7 +21,7 @@ export function AutoPunishPage() {
       timeframeMs: 7 * 86_400_000,
       action: 'temp_mute',
       durationMs: 3_600_000,
-      reason: 'Auto Punish escalation triggered',
+      reason: tx('Auto Punish escalation triggered'),
     };
     setData({ ...data, rules: [...data.rules, rule] });
   };
@@ -29,12 +30,12 @@ export function AutoPunishPage() {
     <AppShell showSidebar>
       <PluginHeader pluginId="auto-punish" />
       {loading || !data ? (
-        <p className="py-10 text-center text-sm text-muted">Loading Auto Punish...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Auto Punish...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
           <Card className="nb-glow-card">
             <Card.Header>
-              <Card.Title>Punishment Mode &amp; Points Matrix</Card.Title>
+              <Card.Title>{tx('Punishment Mode & Points Matrix')}</Card.Title>
             </Card.Header>
             <Card.Content className="space-y-4">
               <div className="flex gap-2">
@@ -43,14 +44,14 @@ export function AutoPunishPage() {
                   variant={data.mode === 'points' ? 'primary' : 'outline'}
                   onPress={() => setData({ ...data, mode: 'points' })}
                 >
-                  Points Accumulation
+                  {tx('Points Accumulation')}
                 </Button>
                 <Button
                   size="sm"
                   variant={data.mode === 'thresholds' ? 'primary' : 'outline'}
                   onPress={() => setData({ ...data, mode: 'thresholds' })}
                 >
-                  Action Count Thresholds
+                  {tx('Action Count Thresholds')}
                 </Button>
               </div>
 
@@ -58,7 +59,7 @@ export function AutoPunishPage() {
                 <div className="grid gap-3 sm:grid-cols-5">
                   {(['warn', 'mute', 'kick', 'softban', 'ban'] as const).map((k) => (
                     <div key={k}>
-                      <Label className="capitalize">{k} Points</Label>
+                      <Label className="capitalize">{tx('{action} Points', { action: txWord(k) })}</Label>
                       <Input
                         type="number"
                         min={0}
@@ -79,9 +80,9 @@ export function AutoPunishPage() {
 
           <Card className="nb-glow-card">
             <Card.Header className="flex flex-row items-center justify-between">
-              <Card.Title>Escalation Rules ({data.rules.length})</Card.Title>
+              <Card.Title>{tx('Escalation Rules ({count})', { count: data.rules.length })}</Card.Title>
               <Button size="sm" variant="primary" onPress={addRule}>
-                <Plus className="h-3.5 w-3.5 me-1" /> Add Rule
+                <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Rule')}
               </Button>
             </Card.Header>
             <Card.Content className="space-y-3">
@@ -92,7 +93,7 @@ export function AutoPunishPage() {
                 >
                   {data.mode === 'thresholds' && (
                     <div>
-                      <Label>Track Action</Label>
+                      <Label>{tx('Track Action')}</Label>
                       <select
                         value={r.trackAction ?? 'all'}
                         onChange={(e) => {
@@ -102,17 +103,17 @@ export function AutoPunishPage() {
                         }}
                         className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
                       >
-                        <option value="all">All Cases</option>
-                        <option value="warn">Warns</option>
-                        <option value="mute">Mutes</option>
-                        <option value="kick">Kicks</option>
-                        <option value="softban">Softbans</option>
-                        <option value="ban">Bans</option>
+                        <option value="all">{tx('All Cases')}</option>
+                        <option value="warn">{tx('Warns')}</option>
+                        <option value="mute">{tx('Mutes')}</option>
+                        <option value="kick">{tx('Kicks')}</option>
+                        <option value="softban">{tx('Softbans')}</option>
+                        <option value="ban">{tx('Bans')}</option>
                       </select>
                     </div>
                   )}
                   <div>
-                    <Label>{data.mode === 'points' ? 'Min Points' : 'Count Threshold'}</Label>
+                    <Label>{data.mode === 'points' ? tx('Min Points') : tx('Count Threshold')}</Label>
                     <Input
                       type="number"
                       value={String(r.threshold)}
@@ -124,7 +125,7 @@ export function AutoPunishPage() {
                     />
                   </div>
                   <div>
-                    <Label>Escalate To</Label>
+                    <Label>{tx('Escalate To')}</Label>
                     <select
                       value={r.action}
                       onChange={(e) => {
@@ -134,18 +135,18 @@ export function AutoPunishPage() {
                       }}
                       className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
                     >
-                      <option value="warn">Warn</option>
-                      <option value="temp_mute">Temp Mute</option>
-                      <option value="perm_mute">Perm Mute</option>
-                      <option value="kick">Kick</option>
-                      <option value="softban">Softban</option>
-                      <option value="temp_ban">Temp Ban</option>
-                      <option value="perm_ban">Perm Ban</option>
+                      <option value="warn">{tx('Warn')}</option>
+                      <option value="temp_mute">{tx('Temp Mute')}</option>
+                      <option value="perm_mute">{tx('Perm Mute')}</option>
+                      <option value="kick">{tx('Kick')}</option>
+                      <option value="softban">{tx('Softban')}</option>
+                      <option value="temp_ban">{tx('Temp Ban')}</option>
+                      <option value="perm_ban">{tx('Perm Ban')}</option>
                     </select>
                   </div>
                   <DurationField
-                    label="Only Count the Last"
-                    placeholder="All time"
+                    label={tx('Only Count the Last')}
+                    placeholder={tx('All time')}
                     valueMs={r.timeframeMs}
                     onChange={(timeframeMs) => {
                       const copy = [...data.rules];
@@ -155,8 +156,8 @@ export function AutoPunishPage() {
                   />
                   {(r.action === 'temp_mute' || r.action === 'temp_ban') && (
                     <DurationField
-                      label="Punishment Length"
-                      placeholder={r.action === 'temp_mute' ? '1 hour' : '1 day'}
+                      label={tx('Punishment Length')}
+                      placeholder={r.action === 'temp_mute' ? tx('1 hour') : tx('1 day')}
                       valueMs={r.durationMs}
                       onChange={(durationMs) => {
                         const copy = [...data.rules];
@@ -166,7 +167,7 @@ export function AutoPunishPage() {
                     />
                   )}
                   <div>
-                    <Label>Reason</Label>
+                    <Label>{tx('Reason')}</Label>
                     <Input
                       value={r.reason ?? ''}
                       onChange={(e) => {

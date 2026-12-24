@@ -6,6 +6,7 @@ import { PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
 import { apiFetch } from '../../lib/api.js';
 import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
+import { txListed } from '../../i18n/tx.js';
 
 export function PluginHeader({ pluginId, extraActions }: { pluginId: PluginId; extraActions?: React.ReactNode }) {
   const { activeGuildId, guildSummary, refreshGuildSummary, hasPagePerm } = useAuth();
@@ -13,6 +14,7 @@ export function PluginHeader({ pluginId, extraActions }: { pluginId: PluginId; e
   const [toggling, setToggling] = useState(false);
 
   const meta = PLUGINS_REGISTRY.find((p) => p.id === pluginId);
+  const name = txListed(meta?.defaultName ?? pluginId);
   const enabled = Boolean(guildSummary?.enabledPlugins?.[pluginId]);
   const canToggle = pluginId !== 'settings' && hasPagePerm('overview', 'edit');
 
@@ -24,7 +26,7 @@ export function PluginHeader({ pluginId, extraActions }: { pluginId: PluginId; e
         method: 'PATCH',
         body: JSON.stringify({ enabled: next }),
       });
-      toast.success(`${meta?.defaultName ?? pluginId} ${next ? t('common.enabled') : t('common.disabled')}`);
+      toast.success(`${name} ${next ? t('common.enabled') : t('common.disabled')}`);
       await refreshGuildSummary();
     } finally {
       setToggling(false);
@@ -35,12 +37,12 @@ export function PluginHeader({ pluginId, extraActions }: { pluginId: PluginId; e
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl font-bold text-foreground">{meta?.defaultName ?? pluginId}</h1>
+          <h1 className="text-xl font-bold text-foreground">{name}</h1>
           <Chip size="sm" color={enabled ? 'success' : 'default'} variant="soft">
             <Chip.Label>{enabled ? t('common.enabled') : t('common.disabled')}</Chip.Label>
           </Chip>
         </div>
-        <p className="max-w-2xl text-sm text-muted">{meta?.defaultDescription}</p>
+        <p className="max-w-2xl text-sm text-muted">{txListed(meta?.defaultDescription ?? '')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

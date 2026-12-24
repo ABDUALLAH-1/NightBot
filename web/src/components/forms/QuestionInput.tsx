@@ -3,6 +3,7 @@ import { Input, Label, TextArea } from '@heroui/react';
 import { AlertTriangle, Info, OctagonAlert } from 'lucide-react';
 import { allowsSeveral, isBoxQuestion } from '@nightbot/shared';
 import type { EditableQuestion } from '../../lib/formDraft.js';
+import { tx } from '../../i18n/tx.js';
 
 export type Answer = string | string[];
 
@@ -115,7 +116,7 @@ export function QuestionInput(props: { question: EditableQuestion; value: Answer
             onChange={(e) => onChange(e.target.value)}
             className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
           >
-            <option value="">Choose...</option>
+            <option value="">{tx('Choose...')}</option>
             {(q.options ?? []).map((option) => (
               <option key={option} value={option}>
                 {option}

@@ -14,6 +14,7 @@ import {
   updateReviewAction,
   updateReviewButton,
 } from '../../lib/reviewButtons.js';
+import { tx, txOptions } from '../../i18n/tx.js';
 
 type Field = SuggestionsConfig['modalFields'][number];
 type Action = SuggestionsConfig['actions'][number];
@@ -58,9 +59,7 @@ function FormFields({ data, onChange }: SettingsProps) {
   return (
     <Card className="nb-glow-card">
       <Card.Header className="flex flex-row items-center justify-between">
-        <Card.Title>
-          Form Questions ({data.modalFields.length}/{max})
-        </Card.Title>
+        <Card.Title>{tx('Form Questions ({count}/{max})', { count: data.modalFields.length, max })}</Card.Title>
         {data.modalFields.length < max && (
           <Button
             size="sm"
@@ -70,18 +69,18 @@ function FormFields({ data, onChange }: SettingsProps) {
                 ...data,
                 modalFields: [
                   ...data.modalFields,
-                  { id: `f_${Date.now()}`, type: 'short', label: 'New question', required: false },
+                  { id: `f_${Date.now()}`, type: 'short', label: tx('New question'), required: false },
                 ],
               })
             }
           >
-            <Plus className="h-3.5 w-3.5 me-1" /> Add Question
+            <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Question')}
           </Button>
         )}
       </Card.Header>
       <Card.Content className="space-y-3">
         <TextField
-          label="Form Title"
+          label={tx('Form Title')}
           maxLength={45}
           value={data.modalTitle}
           onChange={(modalTitle) => onChange({ ...data, modalTitle })}
@@ -89,23 +88,28 @@ function FormFields({ data, onChange }: SettingsProps) {
         {data.modalFields.map((f, idx) => (
           <div key={f.id} className="space-y-3 rounded-xl border border-border bg-surface-secondary/40 p-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <TextField label="Question" maxLength={45} value={f.label} onChange={(label) => update(idx, { label })} />
+              <TextField
+                label={tx('Question')}
+                maxLength={45}
+                value={f.label}
+                onChange={(label) => update(idx, { label })}
+              />
               <SelectField
-                label="Answer Type"
+                label={tx('Answer Type')}
                 value={f.type}
-                options={FIELD_TYPES}
+                options={txOptions(FIELD_TYPES)}
                 onChange={(type) => update(idx, { type })}
               />
             </div>
             {hasOptions(f.type) ? (
               <div>
-                <Label>Choices</Label>
+                <Label>{tx('Choices')}</Label>
                 <TagInput values={f.options ?? []} maxItems={25} onChange={(options) => update(idx, { options })} />
               </div>
             ) : (
               f.type !== 'file_upload' && (
                 <TextField
-                  label="Hint Inside the Box"
+                  label={tx('Hint Inside the Box')}
                   maxLength={100}
                   value={f.placeholder ?? ''}
                   onChange={(placeholder) => update(idx, { placeholder })}
@@ -114,10 +118,14 @@ function FormFields({ data, onChange }: SettingsProps) {
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-6">
-                <SwitchField label="Required" value={f.required} onChange={(required) => update(idx, { required })} />
+                <SwitchField
+                  label={tx('Required')}
+                  value={f.required}
+                  onChange={(required) => update(idx, { required })}
+                />
                 {f.type === 'dropdown' && (
                   <SwitchField
-                    label="Allow Several Choices"
+                    label={tx('Allow Several Choices')}
                     value={Boolean(f.allowMultiple)}
                     onChange={(allowMultiple) => update(idx, { allowMultiple })}
                   />
@@ -127,7 +135,7 @@ function FormFields({ data, onChange }: SettingsProps) {
                 variant="ghost"
                 size="sm"
                 isIconOnly
-                aria-label={`Remove question ${f.label}`}
+                aria-label={tx('Remove question {label}', { label: f.label })}
                 onPress={() => onChange({ ...data, modalFields: data.modalFields.filter((_, i) => i !== idx) })}
               >
                 <Trash2 className="h-4 w-4 text-red-400" />
@@ -136,7 +144,7 @@ function FormFields({ data, onChange }: SettingsProps) {
           </div>
         ))}
         <p className="text-xs text-muted">
-          In a forum channel, a chosen answer that has the same name as a forum tag adds that tag to the post.
+          {tx('In a forum channel, a chosen answer that has the same name as a forum tag adds that tag to the post.')}
         </p>
       </Card.Content>
     </Card>
@@ -150,15 +158,15 @@ function VoteButtonFields(props: { title: string; value: VoteButton; onChange: (
       <p className="text-sm font-medium">{title}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
-          label="Text"
+          label={tx('Text')}
           maxLength={60}
           value={value.label}
           onChange={(label) => onChange({ ...value, label })}
         />
         <SelectField
-          label="Color"
+          label={tx('Color')}
           value={value.style}
-          options={BUTTON_STYLES}
+          options={txOptions(BUTTON_STYLES)}
           onChange={(style) => onChange({ ...value, style })}
         />
       </div>
@@ -177,27 +185,27 @@ function ActionFields(props: {
     <div className="space-y-3 border-t border-separator pt-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
-          label="New Status"
+          label={tx('New Status')}
           maxLength={50}
-          placeholder="Approved"
+          placeholder={tx('Approved')}
           value={action.newStatus ?? ''}
           onChange={(newStatus) => onChange({ newStatus })}
         />
         <SelectField
-          label="Move Board Card To"
+          label={tx('Move Board Card To')}
           value={action.moveToColumnId ?? ''}
-          options={[['', 'Leave it where it is'], ...columns.map((c) => [c._id, c.name] as const)]}
+          options={[['', tx('Leave it where it is')], ...columns.map((c) => [c._id, c.name] as const)]}
           onChange={(moveToColumnId) => onChange({ moveToColumnId })}
         />
         <SelectField
-          label="Message"
+          label={tx('Message')}
           value={action.messageMode}
-          options={MESSAGE_MODES}
+          options={txOptions(MESSAGE_MODES)}
           onChange={(messageMode) => onChange({ messageMode })}
         />
         {action.messageMode === 'send_channel' && (
           <div>
-            <Label>Post In</Label>
+            <Label>{tx('Post In')}</Label>
             <SingleChannelPicker
               value={action.targetChannelId}
               onChange={(targetChannelId) => onChange({ targetChannelId })}
@@ -207,12 +215,12 @@ function ActionFields(props: {
       </div>
       <div className="flex flex-wrap gap-6">
         <SwitchField
-          label="Ask the Reviewer for a Reason"
+          label={tx('Ask the Reviewer for a Reason')}
           value={action.askReason}
           onChange={(askReason) => onChange({ askReason })}
         />
         <SwitchField
-          label="Remove All Buttons Afterwards"
+          label={tx('Remove All Buttons Afterwards')}
           value={action.removeButtonsAfter}
           onChange={(removeButtonsAfter) => onChange({ removeButtonsAfter })}
         />
@@ -231,16 +239,18 @@ function ReviewButtons({ data, onChange, columns }: SettingsProps) {
   return (
     <Card className="nb-glow-card">
       <Card.Header className="flex flex-row items-center justify-between">
-        <Card.Title>Review Buttons ({data.reviewButtons.length}/5)</Card.Title>
+        <Card.Title>{tx('Review Buttons ({count}/5)', { count: data.reviewButtons.length })}</Card.Title>
         {data.reviewButtons.length < 5 && (
           <Button size="sm" variant="secondary" onPress={() => onChange(addReviewButton(data, String(Date.now())))}>
-            <Plus className="h-3.5 w-3.5 me-1" /> Add Button
+            <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Button')}
           </Button>
         )}
       </Card.Header>
       <Card.Content className="space-y-3">
         {data.reviewButtons.length === 0 && (
-          <p className="text-sm text-muted">Add a button such as Approve or Deny so managers can review in Discord.</p>
+          <p className="text-sm text-muted">
+            {tx('Add a button such as Approve or Deny so managers can review in Discord.')}
+          </p>
         )}
         {data.reviewButtons.map((b) => {
           const action = data.actions.find((a) => a.id === b.actionId);
@@ -248,15 +258,15 @@ function ReviewButtons({ data, onChange, columns }: SettingsProps) {
             <div key={b.id} className="space-y-3 rounded-xl border border-border bg-surface-secondary/40 p-3">
               <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
                 <TextField
-                  label="Button Text"
+                  label={tx('Button Text')}
                   maxLength={80}
                   value={b.label}
                   onChange={(label) => onChange(updateReviewButton(data, b.id, { label }))}
                 />
                 <SelectField
-                  label="Color"
+                  label={tx('Color')}
                   value={b.style}
-                  options={[...BUTTON_STYLES, ['link', 'Opens a link']]}
+                  options={[...txOptions(BUTTON_STYLES), ['link', tx('Opens a link')]]}
                   onChange={(style) => onChange(updateReviewButton(data, b.id, { style }))}
                 />
                 <EmojiPicker
@@ -267,7 +277,7 @@ function ReviewButtons({ data, onChange, columns }: SettingsProps) {
                   variant="ghost"
                   size="sm"
                   isIconOnly
-                  aria-label={`Remove button ${b.label}`}
+                  aria-label={tx('Remove button {label}', { label: b.label })}
                   onPress={() => onChange(removeReviewButton(data, b.id))}
                 >
                   <Trash2 className="h-4 w-4 text-red-400" />
@@ -275,7 +285,7 @@ function ReviewButtons({ data, onChange, columns }: SettingsProps) {
               </div>
               {b.style === 'link' ? (
                 <div>
-                  <Label>Link</Label>
+                  <Label>{tx('Link')}</Label>
                   <Input
                     value={b.linkUrl ?? ''}
                     placeholder="https://"
@@ -285,7 +295,7 @@ function ReviewButtons({ data, onChange, columns }: SettingsProps) {
               ) : (
                 <>
                   <div>
-                    <Label>Roles That May Use It (Besides Managers)</Label>
+                    <Label>{tx('Roles That May Use It (Besides Managers)')}</Label>
                     <MultiRolePicker
                       values={b.allowedRoles}
                       onChange={(allowedRoles) => onChange(updateReviewButton(data, b.id, { allowedRoles }))}
@@ -318,7 +328,7 @@ export function SuggestionSettings(props: SettingsProps) {
       <Card className="nb-glow-card">
         <Card.Content className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label>Suggestions Channel (Text or Forum)</Label>
+            <Label>{tx('Suggestions Channel (Text or Forum)')}</Label>
             <SingleChannelPicker
               filter="postable"
               value={data.channelId}
@@ -326,39 +336,39 @@ export function SuggestionSettings(props: SettingsProps) {
             />
           </div>
           <SelectField
-            label="How Members Submit"
+            label={tx('How Members Submit')}
             value={data.submissionStyle}
             options={[
-              ['slash', 'Type it after /suggest'],
-              ['modal', 'Fill in a pop-up form'],
+              ['slash', tx('Type it after /suggest')],
+              ['modal', tx('Fill in a pop-up form')],
             ]}
             onChange={(submissionStyle) => onChange({ ...data, submissionStyle })}
           />
           <div>
-            <Label>Manager Roles</Label>
+            <Label>{tx('Manager Roles')}</Label>
             <MultiRolePicker
               values={data.managerRoles}
               onChange={(managerRoles) => onChange({ ...data, managerRoles })}
             />
           </div>
           <div>
-            <Label>Ping These Roles for New Suggestions</Label>
+            <Label>{tx('Ping These Roles for New Suggestions')}</Label>
             <MultiRolePicker values={data.notifyRoles} onChange={(notifyRoles) => onChange({ ...data, notifyRoles })} />
           </div>
           <SelectField
-            label="New Suggestions Start In"
+            label={tx('New Suggestions Start In')}
             value={data.defaultBoardColumnId ?? ''}
-            options={[['', 'First board column'], ...columns.map((c) => [c._id, c.name] as const)]}
+            options={[['', tx('First board column')], ...columns.map((c) => [c._id, c.name] as const)]}
             onChange={(id) => onChange({ ...data, defaultBoardColumnId: id || undefined })}
           />
           <div className="space-y-2 self-end pb-1">
             <SwitchField
-              label="Also Ping the Manager Roles"
+              label={tx('Also Ping the Manager Roles')}
               value={Boolean(data.notifyManagers)}
               onChange={(notifyManagers) => onChange({ ...data, notifyManagers })}
             />
             <SwitchField
-              label="Let Members Vote"
+              label={tx('Let Members Vote')}
               value={data.allowMemberVoting}
               onChange={(allowMemberVoting) => onChange({ ...data, allowMemberVoting })}
             />
@@ -376,16 +386,16 @@ export function SuggestionSettings(props: SettingsProps) {
       {data.allowMemberVoting && (
         <Card className="nb-glow-card">
           <Card.Header>
-            <Card.Title>Vote Buttons</Card.Title>
+            <Card.Title>{tx('Vote Buttons')}</Card.Title>
           </Card.Header>
           <Card.Content className="grid gap-3 sm:grid-cols-2">
             <VoteButtonFields
-              title="Upvote"
+              title={tx('Upvote')}
               value={data.upvoteButton}
               onChange={(upvoteButton) => onChange({ ...data, upvoteButton })}
             />
             <VoteButtonFields
-              title="Downvote"
+              title={tx('Downvote')}
               value={data.downvoteButton}
               onChange={(downvoteButton) => onChange({ ...data, downvoteButton })}
             />
@@ -397,44 +407,44 @@ export function SuggestionSettings(props: SettingsProps) {
 
       <Card className="nb-glow-card">
         <Card.Header>
-          <Card.Title>Who and What Is Blocked</Card.Title>
+          <Card.Title>{tx('Who and What Is Blocked')}</Card.Title>
         </Card.Header>
         <Card.Content className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label>Ignored Channels</Label>
+            <Label>{tx('Ignored Channels')}</Label>
             <MultiChannelPicker
               values={data.exclusions.ignoredChannels}
               onChange={(ignoredChannels) => setExclusions({ ignoredChannels })}
             />
           </div>
           <div>
-            <Label>Ignored Roles</Label>
+            <Label>{tx('Ignored Roles')}</Label>
             <MultiRolePicker
               values={data.exclusions.ignoredRoles}
               onChange={(ignoredRoles) => setExclusions({ ignoredRoles })}
             />
           </div>
           <div>
-            <Label>Blocked Members (IDs)</Label>
+            <Label>{tx('Blocked Members (IDs)')}</Label>
             <TagInput
               values={data.exclusions.ignoredUsers}
               onChange={(ignoredUsers) => setExclusions({ ignoredUsers })}
             />
           </div>
           <div>
-            <Label>Blocked Phrases</Label>
+            <Label>{tx('Blocked Phrases')}</Label>
             <TagInput
               values={data.exclusions.excludedPhrases}
               onChange={(excludedPhrases) => setExclusions({ excludedPhrases })}
             />
           </div>
           <SwitchField
-            label="Also Block Automod's Bad Words"
+            label={tx("Also Block Automod's Bad Words")}
             value={data.exclusions.filterAutomodBadWords}
             onChange={(filterAutomodBadWords) => setExclusions({ filterAutomodBadWords })}
           />
           <SwitchField
-            label="Tell the Member Which Phrase Was Blocked"
+            label={tx('Tell the Member Which Phrase Was Blocked')}
             value={data.exclusions.showMatchedPhrases}
             onChange={(showMatchedPhrases) => setExclusions({ showMatchedPhrases })}
           />

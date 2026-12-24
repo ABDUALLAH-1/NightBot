@@ -1,5 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { tx } from './i18n/tx.js';
 
 const LandingPage = lazy(() => import('./pages/LandingPage.js').then((m) => ({ default: m.LandingPage })));
 const ServersPage = lazy(() => import('./pages/ServersPage.js').then((m) => ({ default: m.ServersPage })));
@@ -65,11 +67,13 @@ const SuggestionsPage = lazy(() =>
 const WelcomePage = lazy(() => import('./pages/plugins/WelcomePage.js').then((m) => ({ default: m.WelcomePage })));
 
 export function App() {
+  // Draws every page again when the language changes, without losing what is being edited.
+  useTranslation();
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted">
-          Loading NightBot...
+          {tx('Loading NightBot...')}
         </div>
       }
     >

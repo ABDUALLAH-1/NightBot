@@ -1,15 +1,16 @@
 import type { SuggestionsConfig } from '@nightbot/shared';
+import { tx } from '../i18n/tx.js';
 
 type ReviewButton = SuggestionsConfig['reviewButtons'][number];
 type ReviewAction = SuggestionsConfig['actions'][number];
 
 /** On the dashboard a review button and what it does are one thing; they are stored as a button plus an action. */
 export function addReviewButton(cfg: SuggestionsConfig, key: string): SuggestionsConfig {
-  const label = 'Approve';
+  const label = tx('Approve');
   const action: ReviewAction = {
     id: `act_${key}`,
     name: label,
-    newStatus: 'Approved',
+    newStatus: tx('Approved'),
     askReason: false,
     messageMode: 'none',
     removeButtonsAfter: true,

@@ -6,6 +6,7 @@ import { AppShell } from '../components/layout/AppShell.js';
 import { ResponsiveTable } from '../components/common/ResponsiveTable.js';
 import { apiFetch } from '../lib/api.js';
 import { useTranslation } from 'react-i18next';
+import { tx, txListed } from '../i18n/tx.js';
 
 interface UsageLogEntry {
   _id: string;
@@ -41,7 +42,9 @@ export function UsageLogsPage() {
           </span>
           <div>
             <h1 className="text-2xl font-bold">{t('nav.usageLogs')}</h1>
-            <p className="text-sm text-muted">Latest 50 dashboard audit events and moderation/command invocations.</p>
+            <p className="text-sm text-muted">
+              {tx('Latest 50 dashboard audit events and moderation/command invocations.')}
+            </p>
           </div>
         </div>
 
@@ -54,11 +57,11 @@ export function UsageLogsPage() {
           <Tabs.ListContainer>
             <Tabs.List>
               <Tabs.Tab id="dashboard">
-                Dashboard Logs
+                {tx('Dashboard Logs')}
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="command">
-                Command Logs
+                {tx('Command Logs')}
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
@@ -69,12 +72,12 @@ export function UsageLogsPage() {
           <p className="py-10 text-center text-sm text-muted">{t('common.loading')}</p>
         ) : (
           <ResponsiveTable
-            caption="Usage Logs"
+            caption={tx('Usage Logs')}
             rows={logs}
             columns={[
               {
                 key: 'actor',
-                header: 'User',
+                header: tx('User'),
                 render: (row) => (
                   <div>
                     <div className="font-medium text-foreground">{row.actorTag}</div>
@@ -84,13 +87,13 @@ export function UsageLogsPage() {
               },
               {
                 key: 'summary',
-                header: 'Action',
+                header: tx('Action'),
                 render: (row) => (
                   <div className="flex items-center gap-2">
-                    <span>{row.summary}</span>
+                    <span>{txListed(row.summary)}</span>
                     {row.dangerous && (
                       <Chip size="sm" color="danger" variant="soft">
-                        <Chip.Label>Dangerous</Chip.Label>
+                        <Chip.Label>{tx('Dangerous')}</Chip.Label>
                       </Chip>
                     )}
                   </div>
@@ -98,7 +101,7 @@ export function UsageLogsPage() {
               },
               {
                 key: 'time',
-                header: 'Time',
+                header: tx('Time'),
                 render: (row) => <span className="text-xs text-muted">{new Date(row.createdAt).toLocaleString()}</span>,
               },
             ]}

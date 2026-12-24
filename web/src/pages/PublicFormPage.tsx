@@ -7,6 +7,7 @@ import { AppShell } from '../components/layout/AppShell.js';
 import { apiFetch, type ApiError } from '../lib/api.js';
 import type { EditableQuestion } from '../lib/formDraft.js';
 import { useTranslation } from 'react-i18next';
+import { tx, txListed } from '../i18n/tx.js';
 
 interface PublicFormPayload {
   form: {
@@ -37,8 +38,8 @@ export function PublicFormPage() {
       .catch((err: ApiError) =>
         setLoadError(
           err.status === 404
-            ? 'This form does not exist or was removed.'
-            : 'This form could not be loaded. Please try again later.'
+            ? tx('This form does not exist or was removed.')
+            : tx('This form could not be loaded. Please try again later.')
         )
       );
   }, [formId]);
@@ -69,8 +70,9 @@ export function PublicFormPage() {
           <Card className="nb-glow-card p-6 text-center space-y-2">
             <Card.Title className="text-xl text-emerald-400">{t('forms.submittedSuccess')}</Card.Title>
             <p className="text-sm text-muted">
-              {data.form.submissionSettings?.confirmationMessage ||
-                `Staff in ${data.form.guildName} have received your response.`}
+              {txListed(
+                data.form.submissionSettings?.confirmationMessage || 'Thank you! Your response has been recorded.'
+              )}
             </p>
           </Card>
         ) : (
@@ -83,7 +85,7 @@ export function PublicFormPage() {
             <Card.Content className="pt-5">
               {!data.form.isOpen ? (
                 <p className="text-sm text-amber-400">
-                  {data.form.submissionSettings?.closedMessage || 'This form is currently closed.'}
+                  {txListed(data.form.submissionSettings?.closedMessage || 'This form is currently closed.')}
                 </p>
               ) : data.form.submissionSettings?.requireDiscordLogin !== false && !data.viewer ? (
                 <div className="space-y-3 text-center py-6">
@@ -108,7 +110,11 @@ export function PublicFormPage() {
                     />
                   ))}
                   {data.viewer && (
-                    <SwitchField label="Send me a DM about the result" value={dmConsent} onChange={setDmConsent} />
+                    <SwitchField
+                      label={tx('Send me a DM about the result')}
+                      value={dmConsent}
+                      onChange={setDmConsent}
+                    />
                   )}
                   <Button type="submit" variant="primary" fullWidth>
                     {t('forms.submit')}

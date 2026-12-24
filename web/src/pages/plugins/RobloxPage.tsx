@@ -11,6 +11,7 @@ import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { SingleRolePicker } from '../../components/common/RolePicker.js';
 import { apiFetch } from '../../lib/api.js';
 import { useSectionConfig } from './useSectionConfig.js';
+import { tx, txListed } from '../../i18n/tx.js';
 
 interface ExclusionDoc {
   _id: string;
@@ -47,7 +48,7 @@ export function RobloxPage() {
   const postPrompt = async () => {
     if (!guildId) return;
     await apiFetch(`/api/v1/guilds/${guildId}/roblox/prompt`, { method: 'POST' })
-      .then(() => toast.success('Posted the verification message'))
+      .then(() => toast.success(tx('Posted the verification message')))
       .catch(() => null); // apiFetch already showed the reason
   };
 
@@ -70,10 +71,10 @@ export function RobloxPage() {
       body: JSON.stringify({
         robloxUserId: Number(newRbxId),
         robloxUsername: newRbxUser.trim(),
-        reason: 'Excluded via NightBot Dashboard',
+        reason: tx('Excluded on the dashboard'),
       }),
     });
-    toast.success('Added Roblox exclusion');
+    toast.success(tx('Added Roblox exclusion'));
     setNewRbxUser('');
     setNewRbxId('');
     await loadExclusions();
@@ -83,41 +84,41 @@ export function RobloxPage() {
     <AppShell showSidebar>
       <PluginHeader pluginId="roblox" />
       {loading || !data ? (
-        <p className="py-10 text-center text-sm text-muted">Loading Roblox configuration...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Roblox configuration...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
           <Card className="nb-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label>Verified Role</Label>
+                <Label>{tx('Verified Role')}</Label>
                 <SingleRolePicker
                   value={data.verifiedRoleId}
                   onChange={(verifiedRoleId) => setData({ ...data, verifiedRoleId })}
                 />
               </div>
               <div>
-                <Label>Unverified Role</Label>
+                <Label>{tx('Unverified Role')}</Label>
                 <SingleRolePicker
                   value={data.unverifiedRoleId}
                   onChange={(unverifiedRoleId) => setData({ ...data, unverifiedRoleId })}
                 />
               </div>
               <div>
-                <Label>Verification Prompt Channel</Label>
+                <Label>{tx('Verification Prompt Channel')}</Label>
                 <SingleChannelPicker
                   value={data.verificationChannelId}
                   onChange={(verificationChannelId) => setData({ ...data, verificationChannelId })}
                 />
               </div>
               <div>
-                <Label>Verification Log Channel</Label>
+                <Label>{tx('Verification Log Channel')}</Label>
                 <SingleChannelPicker
                   value={data.verificationLogChannelId}
                   onChange={(verificationLogChannelId) => setData({ ...data, verificationLogChannelId })}
                 />
               </div>
               <div>
-                <Label>Minimum Roblox Account Age (Days)</Label>
+                <Label>{tx('Minimum Roblox Account Age (Days)')}</Label>
                 <Input
                   type="number"
                   min={0}
@@ -134,7 +135,7 @@ export function RobloxPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Do Not Override Member Nicknames
+                    {tx('Do Not Override Member Nicknames')}
                   </Switch.Content>
                 </Switch>
                 <Switch isSelected={data.keepInSync} onChange={(keepInSync) => setData({ ...data, keepInSync })}>
@@ -142,7 +143,7 @@ export function RobloxPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Keep Roles in Sync When Members Join or Verify on the Website
+                    {tx('Keep Roles in Sync When Members Join or Verify on the Website')}
                   </Switch.Content>
                 </Switch>
               </div>
@@ -151,22 +152,24 @@ export function RobloxPage() {
 
           <Card className="nb-glow-card">
             <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
-              <Card.Title>Verification Message</Card.Title>
+              <Card.Title>{tx('Verification Message')}</Card.Title>
               <Button
                 size="sm"
                 variant="primary"
                 isDisabled={dirty || !data.verificationChannelId}
                 onPress={() => void postPrompt()}
               >
-                <Send className="h-3.5 w-3.5 me-1" /> Post in Prompt Channel
+                <Send className="h-3.5 w-3.5 me-1" /> {tx('Post in Prompt Channel')}
               </Button>
             </Card.Header>
             <Card.Content className="space-y-3">
               <p className="text-xs text-muted">
-                Members press the button to link their Roblox account. Pick a prompt channel and save before posting.
+                {tx(
+                  'Members press the button to link their Roblox account. Pick a prompt channel and save before posting.'
+                )}
               </p>
               <TextField
-                label="Button Text"
+                label={tx('Button Text')}
                 maxLength={80}
                 value={data.promptButtonLabel}
                 onChange={(promptButtonLabel) => setData({ ...data, promptButtonLabel })}
@@ -180,22 +183,22 @@ export function RobloxPage() {
 
           <Card className="nb-glow-card">
             <Card.Header>
-              <Card.Title>Log Messages</Card.Title>
+              <Card.Title>{tx('Log Messages')}</Card.Title>
             </Card.Header>
             <Card.Content className="space-y-5">
               <SelectField
-                label="When an Excluded Account Verifies"
+                label={tx('When an Excluded Account Verifies')}
                 value={data.logSettings.excludedAction}
                 options={[
-                  ['alert', 'Only log it'],
-                  ['ban', 'Ban the member and log it'],
+                  ['alert', tx('Only log it')],
+                  ['ban', tx('Ban the member and log it')],
                 ]}
                 onChange={(excludedAction) => setLog({ excludedAction })}
               />
               {LOG_KINDS.map(({ toggle, message, label }) => (
                 <div key={toggle} className="space-y-3 border-t border-separator pt-4">
                   <SwitchField
-                    label={label}
+                    label={txListed(label)}
                     value={data.logSettings[toggle]}
                     onChange={(on) => setLog({ [toggle]: on })}
                   />
@@ -212,9 +215,9 @@ export function RobloxPage() {
 
           <Card className="nb-glow-card">
             <Card.Header className="flex flex-row items-center justify-between">
-              <Card.Title>Role Binds ({data.binds.length})</Card.Title>
+              <Card.Title>{tx('Role Binds ({count})', { count: data.binds.length })}</Card.Title>
               <Button size="sm" variant="primary" onPress={addBind}>
-                <Plus className="h-3.5 w-3.5 me-1" /> Add Role Bind
+                <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Role Bind')}
               </Button>
             </Card.Header>
             <Card.Content className="space-y-3">
@@ -224,7 +227,7 @@ export function RobloxPage() {
                   className="grid gap-3 sm:grid-cols-4 rounded-xl border border-border bg-surface-secondary/40 p-3 items-end"
                 >
                   <div>
-                    <Label>Bind Type</Label>
+                    <Label>{tx('Bind Type')}</Label>
                     <select
                       value={b.type}
                       onChange={(e) => {
@@ -234,14 +237,14 @@ export function RobloxPage() {
                       }}
                       className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
                     >
-                      <option value="in_group">In Roblox Group</option>
-                      <option value="group_ranks">Specific Group Ranks</option>
-                      <option value="gamepass">Owns Gamepass</option>
-                      <option value="asset">Owns Catalog Asset</option>
+                      <option value="in_group">{tx('In Roblox Group')}</option>
+                      <option value="group_ranks">{tx('Specific Group Ranks')}</option>
+                      <option value="gamepass">{tx('Owns Gamepass')}</option>
+                      <option value="asset">{tx('Owns Catalog Asset')}</option>
                     </select>
                   </div>
                   <div>
-                    <Label>Group / Asset ID</Label>
+                    <Label>{tx('Group / Asset ID')}</Label>
                     <Input
                       value={b.targetId}
                       onChange={(e) => {
@@ -252,7 +255,7 @@ export function RobloxPage() {
                     />
                   </div>
                   <div>
-                    <Label>Discord Role</Label>
+                    <Label>{tx('Discord Role')}</Label>
                     <SingleRolePicker
                       value={b.roleId}
                       onChange={(roleId) => {
@@ -294,24 +297,24 @@ export function RobloxPage() {
 
           <Card className="nb-glow-card">
             <Card.Header>
-              <Card.Title>Excluded Roblox Accounts ({exclusions.length})</Card.Title>
+              <Card.Title>{tx('Excluded Roblox Accounts ({count})', { count: exclusions.length })}</Card.Title>
             </Card.Header>
             <Card.Content className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <Input
                   className="flex-1"
-                  placeholder="Roblox Username"
+                  placeholder={tx('Roblox Username')}
                   value={newRbxUser}
                   onChange={(e) => setNewRbxUser(e.target.value)}
                 />
                 <Input
                   className="w-40"
-                  placeholder="Roblox User ID"
+                  placeholder={tx('Roblox User ID')}
                   value={newRbxId}
                   onChange={(e) => setNewRbxId(e.target.value)}
                 />
                 <Button size="sm" variant="secondary" onPress={() => void addExclusion()}>
-                  Exclude User
+                  {tx('Exclude User')}
                 </Button>
               </div>
               {exclusions.map((ex) => (

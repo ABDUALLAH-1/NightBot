@@ -43,7 +43,8 @@ export function createTranslator<Dictionary extends Record<string, string>>(arab
 
     /**
      * For texts that arrive finished, such as an error from the server: finds the template they were
-     * made from. Anything unknown is returned as it is.
+     * made from. A `{plugin}` value is a listed name too, so it is translated as well. Anything unknown is
+     * returned as it is.
      */
     translateLoose(language: Language, text: string): string {
       if (language !== 'ar') return text;
@@ -51,7 +52,12 @@ export function createTranslator<Dictionary extends Record<string, string>>(arab
       if (exact !== undefined) return exact;
       for (const { regex, names, key } of templatePatterns()) {
         const match = regex.exec(text);
-        if (match) return fillText(arabic[key]!, Object.fromEntries(names.map((name, i) => [name, match[i + 1]!])));
+        if (!match) continue;
+        const vars = names.map((name, i) => {
+          const value = match[i + 1]!;
+          return [name, name === 'plugin' ? (lookup(value) ?? value) : value];
+        });
+        return fillText(arabic[key]!, Object.fromEntries(vars));
       }
       return text;
     },

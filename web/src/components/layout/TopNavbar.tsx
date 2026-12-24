@@ -7,6 +7,7 @@ import { NightBotLogo } from '../NightBotLogo.js';
 import { ServerSwitcher } from './ServerSwitcher.js';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../lib/api.js';
+import { tx } from '../../i18n/tx.js';
 
 export function TopNavbar({
   onOpenPalette,
@@ -38,7 +39,7 @@ export function TopNavbar({
               size="sm"
               isIconOnly
               className="lg:hidden"
-              aria-label="Open navigation"
+              aria-label={tx('Open navigation')}
               onPress={onToggleMobileNav}
             >
               <Menu className="h-5 w-5" />
@@ -149,7 +150,7 @@ export function TopNavbar({
                 window.location.href = '/api/v1/auth/login';
               }}
             >
-              <span className="sm:hidden">{lang === 'ar' ? 'دخول' : 'Login'}</span>
+              <span className="sm:hidden">{lang === 'ar' ? 'دخول' : tx('Login')}</span>
               <span className="hidden sm:inline">{t('nav.login')}</span>
             </Button>
           )}

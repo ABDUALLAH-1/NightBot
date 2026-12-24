@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/authContext.js';
 import { CommandPalette } from './CommandPalette.js';
 import { Sidebar } from './Sidebar.js';
 import { TopNavbar } from './TopNavbar.js';
+import { tx } from '../../i18n/tx.js';
 
 export function AppShell({ children, showSidebar = false }: { children: React.ReactNode; showSidebar?: boolean }) {
   const { guildId } = useParams();
@@ -47,7 +48,7 @@ export function AppShell({ children, showSidebar = false }: { children: React.Re
           <Drawer.Content placement="left" className="w-72 bg-overlay p-0">
             <Drawer.Dialog>
               <Drawer.Header className="border-b border-border px-4 py-3">
-                <Drawer.Heading className="text-base font-bold">NightBot Menu</Drawer.Heading>
+                <Drawer.Heading className="text-base font-bold">{tx('NightBot Menu')}</Drawer.Heading>
               </Drawer.Header>
               <Drawer.Body className="overflow-y-auto p-1">
                 <Sidebar onNavigate={() => setMobileNavOpen(false)} />

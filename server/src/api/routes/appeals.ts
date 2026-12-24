@@ -90,9 +90,7 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
       const appeal = await BanAppealModel.findOne({ _id: appealId, guildId });
       if (!appeal) return reply.code(404).send({ error: 'APPEAL_NOT_FOUND' });
       if (appeal.status !== 'pending') {
-        return reply
-          .code(409)
-          .send({ error: 'ALREADY_REVIEWED', message: `This appeal was already ${appeal.status}.` });
+        return reply.code(409).send({ error: 'ALREADY_REVIEWED', message: 'This appeal was already reviewed.' });
       }
 
       appeal.status = decision;

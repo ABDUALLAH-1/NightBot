@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Chip, Input, toast } from '@heroui/react';
 import { Copy } from 'lucide-react';
+import { tx, txListed } from '../../i18n/tx.js';
 
 const VARIABLE_CATALOG: Array<{ category: string; token: string; desc: string }> = [
   { category: 'User', token: '{user}', desc: 'Mentions the triggering user (@user)' },
@@ -52,7 +53,7 @@ export function VariablePickerTab({ onInsert }: { onInsert?: (token: string) => 
       <Input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Filter variables (e.g. user, form, events)..."
+        placeholder={tx('Filter variables (e.g. user, form, events)...')}
       />
       <div className="grid gap-2 max-h-80 overflow-y-auto sm:grid-cols-2">
         {filtered.map((item) => (
@@ -65,18 +66,18 @@ export function VariablePickerTab({ onInsert }: { onInsert?: (token: string) => 
               } else {
                 void navigator.clipboard.writeText(item.token);
               }
-              toast.success(`Copied ${item.token}`);
+              toast.success(tx('Copied {token}', { token: item.token }));
             }}
             className="flex items-start justify-between gap-2 rounded-xl border border-border bg-surface-secondary/50 p-2.5 text-start hover:border-[#3B82F6]/60"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-1.5">
                 <Chip size="sm" variant="soft" color="accent">
-                  <Chip.Label>{item.category}</Chip.Label>
+                  <Chip.Label>{txListed(item.category)}</Chip.Label>
                 </Chip>
                 <code className="truncate font-mono text-xs text-[#38BDF8]">{item.token}</code>
               </div>
-              <p className="text-xs text-muted">{item.desc}</p>
+              <p className="text-xs text-muted">{txListed(item.desc)}</p>
             </div>
             <Copy className="h-3.5 w-3.5 text-muted shrink-0 mt-1" />
           </button>

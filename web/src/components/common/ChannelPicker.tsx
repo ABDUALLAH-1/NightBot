@@ -3,6 +3,7 @@ import { Button, Chip, Input } from '@heroui/react';
 import { Hash, Folder, Check, ChevronDown, X } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
+import { tx } from '../../i18n/tx.js';
 
 interface PickerPropsBase {
   /** `postable` is any channel NightBot can post a suggestion in: text or forum. */
@@ -63,7 +64,7 @@ export function SingleChannelPicker({
             variant="ghost"
             size="sm"
             isIconOnly
-            aria-label="Clear channel"
+            aria-label={tx('Clear channel')}
             onPress={() => onChange(undefined)}
           >
             <X className="h-3.5 w-3.5" />
@@ -164,7 +165,7 @@ export function MultiChannelPicker({
             return (
               <Chip key={id} size="sm" variant="soft" color="accent" className="gap-1">
                 <Chip.Label>#{ch?.name ?? id}</Chip.Label>
-                <button type="button" onClick={() => toggleId(id)} aria-label="Remove">
+                <button type="button" onClick={() => toggleId(id)} aria-label={tx('Remove')}>
                   <X className="h-3 w-3" />
                 </button>
               </Chip>

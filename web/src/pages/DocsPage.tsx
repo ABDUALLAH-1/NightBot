@@ -2,15 +2,20 @@ import React, { useMemo, useState } from 'react';
 import { Card, Chip, Input } from '@heroui/react';
 import { BookOpen } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell.js';
-import { NIGHTBOT_DOCS } from '../data/docsContent.js';
+import { useTranslation } from 'react-i18next';
+import { docArticles } from '../data/docsContent.js';
+import { tx, txWord } from '../i18n/tx.js';
 
 export function DocsPage() {
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
+  const { i18n } = useTranslation();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the articles are written in the current language
+  const articles = useMemo(() => docArticles(), [i18n.language]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return NIGHTBOT_DOCS.filter((doc) => {
+    return articles.filter((doc) => {
       if (activeCategory !== 'all' && doc.category !== activeCategory) return false;
       if (!q) return true;
       return (
@@ -19,7 +24,7 @@ export function DocsPage() {
         doc.sections.some((s) => s.heading.toLowerCase().includes(q) || s.body.toLowerCase().includes(q))
       );
     });
-  }, [query, activeCategory]);
+  }, [articles, query, activeCategory]);
 
   return (
     <AppShell>
@@ -30,10 +35,8 @@ export function DocsPage() {
               <BookOpen className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-2xl font-bold">NightBot Documentation</h1>
-              <p className="text-sm text-muted">
-                Complete built-in documentation for all 18 plugins, guides, commands, and variables.
-              </p>
+              <h1 className="text-2xl font-bold">{tx('NightBot Documentation')}</h1>
+              <p className="text-sm text-muted">{tx('Guides for every plugin, command, and variable.')}</p>
             </div>
           </div>
         </div>
@@ -43,7 +46,7 @@ export function DocsPage() {
             className="max-w-sm"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search documentation..."
+            placeholder={tx('Search documentation...')}
           />
           <div className="flex flex-wrap gap-1.5">
             {(['all', 'getting-started', 'guides', 'plugins', 'reference'] as const).map((cat) => (
@@ -57,7 +60,7 @@ export function DocsPage() {
                     : 'bg-surface border border-border text-muted hover:text-foreground'
                 }`}
               >
-                {cat.replace('-', ' ')}
+                {txWord(cat)}
               </button>
             ))}
           </div>
@@ -69,7 +72,7 @@ export function DocsPage() {
               <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
                 <Card.Title className="text-lg">{doc.title}</Card.Title>
                 <Chip size="sm" variant="soft" color="accent">
-                  <Chip.Label>{doc.category}</Chip.Label>
+                  <Chip.Label>{txWord(doc.category)}</Chip.Label>
                 </Chip>
               </Card.Header>
               <Card.Content className="space-y-4">

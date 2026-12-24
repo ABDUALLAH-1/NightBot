@@ -6,6 +6,7 @@ import { EmbedBuilder } from './EmbedBuilder.js';
 import { ComponentsV2Builder } from './ComponentsV2Builder.js';
 import { VariablePickerTab } from './VariablePickerTab.js';
 import { StickerPicker } from '../common/StickerPicker.js';
+import { tx } from '../../i18n/tx.js';
 
 export function UnifiedMessageEditor({
   value,
@@ -55,7 +56,7 @@ export function UnifiedMessageEditor({
                   {
                     type: 'container',
                     accentColor: '#006fee',
-                    items: [{ type: 'text_display', content: 'Welcome to **{server.name}**!' }],
+                    items: [{ type: 'text_display', content: tx('Welcome to **{server.name}**!') }],
                   },
                 ],
               })
@@ -88,12 +89,12 @@ export function UnifiedMessageEditor({
 
       {value.mode !== 'components_v2' && (
         <div className="space-y-1.5">
-          <Label>Message Content (Optional)</Label>
+          <Label>{tx('Message Content (Optional)')}</Label>
           <TextArea
             rows={3}
             value={value.content ?? ''}
             onChange={(e) => onChange({ ...value, content: e.target.value })}
-            placeholder="Supports Discord Markdown, emojis & {variables}..."
+            placeholder={tx('Supports Discord Markdown, emojis & {variables}...')}
           />
         </div>
       )}

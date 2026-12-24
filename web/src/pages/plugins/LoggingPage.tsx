@@ -17,6 +17,7 @@ import { SelectField, SwitchField, TextField } from '../../components/common/fie
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { useSectionConfig } from './useSectionConfig.js';
+import { tx, txListed, txOptions } from '../../i18n/tx.js';
 
 const COLOR_MODES = [
   ['default', 'NightBot blue'],
@@ -40,12 +41,12 @@ function EventOptions({
     <div className="space-y-4">
       {event.subEvents && (
         <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-medium">Log These Changes</legend>
+          <legend className="mb-1 text-sm font-medium">{tx('Log These Changes')}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {event.subEvents.map((sub) => (
               <SwitchField
                 key={sub.id}
-                label={sub.label}
+                label={txListed(sub.label)}
                 value={!off.includes(sub.id)}
                 onChange={(on) =>
                   onChange({ disabledSubEvents: on ? off.filter((id) => id !== sub.id) : [...off, sub.id] })
@@ -58,7 +59,7 @@ function EventOptions({
 
       {compact ? (
         <div>
-          <Label>Emoji in Front of the Line</Label>
+          <Label>{tx('Emoji in Front of the Line')}</Label>
           <div className="pt-1">
             <EmojiPicker value={config.compactEmoji ?? '📋'} onSelect={(compactEmoji) => onChange({ compactEmoji })} />
           </div>
@@ -66,14 +67,14 @@ function EventOptions({
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField
-            label="Embed Color"
+            label={tx('Embed Color')}
             value={config.colorMode ?? 'default'}
-            options={COLOR_MODES}
+            options={txOptions(COLOR_MODES)}
             onChange={(colorMode) => onChange({ colorMode })}
           />
           {config.colorMode === 'specific' && (
             <TextField
-              label="Color Code"
+              label={tx('Color Code')}
               placeholder="#3b82f6"
               maxLength={7}
               value={config.embedColor ?? ''}
@@ -84,14 +85,14 @@ function EventOptions({
       )}
 
       <div>
-        <Label>Ignored Channels for This Event</Label>
+        <Label>{tx('Ignored Channels for This Event')}</Label>
         <MultiChannelPicker
           values={config.ignoredChannels ?? []}
           onChange={(ignoredChannels) => onChange({ ignoredChannels })}
         />
       </div>
       <div>
-        <Label>Ignored Roles for This Event</Label>
+        <Label>{tx('Ignored Roles for This Event')}</Label>
         <MultiRolePicker values={config.ignoredRoles ?? []} onChange={(ignoredRoles) => onChange({ ignoredRoles })} />
       </div>
     </div>
@@ -114,45 +115,45 @@ export function LoggingPage() {
     <AppShell showSidebar>
       <PluginHeader pluginId="logging" />
       {loading || !data ? (
-        <p className="py-10 text-center text-sm text-muted">Loading Logging configuration...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Logging configuration...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
           <Card className="nb-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label>Default Log Channel</Label>
+                <Label>{tx('Default Log Channel')}</Label>
                 <SingleChannelPicker
                   value={data.defaultChannelId}
                   onChange={(defaultChannelId) => setData({ ...data, defaultChannelId })}
                 />
               </div>
               <div>
-                <Label>Format Mode</Label>
+                <Label>{tx('Format Mode')}</Label>
                 <select
                   value={data.mode}
                   onChange={(e) => setData({ ...data, mode: e.target.value as 'embed' | 'compact' })}
                   className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                 >
-                  <option value="embed">Rich Embeds</option>
-                  <option value="compact">Compact Lines</option>
+                  <option value="embed">{tx('Rich Embeds')}</option>
+                  <option value="compact">{tx('Compact Lines')}</option>
                 </select>
               </div>
               <div>
-                <Label>Ignored Channels</Label>
+                <Label>{tx('Ignored Channels')}</Label>
                 <MultiChannelPicker
                   values={data.ignoredChannels}
                   onChange={(ignoredChannels) => setData({ ...data, ignoredChannels })}
                 />
               </div>
               <div>
-                <Label>Ignored Roles</Label>
+                <Label>{tx('Ignored Roles')}</Label>
                 <MultiRolePicker
                   values={data.ignoredRoles}
                   onChange={(ignoredRoles) => setData({ ...data, ignoredRoles })}
                 />
               </div>
               <div>
-                <Label>PluralKit Proxy Cleanup Delay (ms)</Label>
+                <Label>{tx('PluralKit Proxy Cleanup Delay (ms)')}</Label>
                 <Input
                   type="number"
                   min={0}
@@ -170,7 +171,7 @@ export function LoggingPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Route Events to Separate Channels
+                    {tx('Route Events to Separate Channels')}
                   </Switch.Content>
                 </Switch>
               </div>
@@ -179,7 +180,7 @@ export function LoggingPage() {
 
           <Card className="nb-glow-card">
             <Card.Header className="flex flex-row items-center justify-between">
-              <Card.Title>Private Channel Log Isolation Rules</Card.Title>
+              <Card.Title>{tx('Private Channel Log Isolation Rules')}</Card.Title>
               <Button
                 size="sm"
                 variant="secondary"
@@ -193,7 +194,7 @@ export function LoggingPage() {
                   })
                 }
               >
-                <Plus className="h-3.5 w-3.5 me-1" /> Add Isolation Rule
+                <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Isolation Rule')}
               </Button>
             </Card.Header>
             <Card.Content className="space-y-3">
@@ -203,7 +204,7 @@ export function LoggingPage() {
                   className="grid gap-3 sm:grid-cols-3 rounded-xl border border-border bg-surface-secondary/40 p-3 items-start"
                 >
                   <div>
-                    <Label>Private Source Channels</Label>
+                    <Label>{tx('Private Source Channels')}</Label>
                     <MultiChannelPicker
                       values={rule.privateChannels}
                       onChange={(privateChannels) => {
@@ -214,7 +215,7 @@ export function LoggingPage() {
                     />
                   </div>
                   <div>
-                    <Label>Isolated Admin Log Channel</Label>
+                    <Label>{tx('Isolated Admin Log Channel')}</Label>
                     <SingleChannelPicker
                       value={rule.logChannelId}
                       onChange={(logChannelId) => {
@@ -246,7 +247,7 @@ export function LoggingPage() {
 
           {LOG_EVENT_GROUPS.map((group) => (
             <section key={group.id} className="space-y-3">
-              <h2 className="text-sm font-semibold text-foreground">{group.label}</h2>
+              <h2 className="text-sm font-semibold text-foreground">{txListed(group.label)}</h2>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {LOG_EVENTS.filter((ev) => ev.group === group.id).map((ev) => {
                   const cfg = data.events[ev.key] ?? { enabled: false };
@@ -254,9 +255,9 @@ export function LoggingPage() {
                     <Card key={ev.key} className="nb-glow-card">
                       <Card.Content className="space-y-3 p-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-sm">{ev.label}</span>
+                          <span className="font-medium text-sm">{txListed(ev.label)}</span>
                           <Switch
-                            aria-label={ev.label}
+                            aria-label={txListed(ev.label)}
                             isSelected={Boolean(cfg.enabled)}
                             onChange={(enabled) => updateEvent(ev.key, { enabled })}
                           >
@@ -275,7 +276,7 @@ export function LoggingPage() {
                         )}
                         {cfg.enabled && (
                           <Button size="sm" variant="outline" onPress={() => setOpenKey(ev.key)}>
-                            <SlidersHorizontal className="h-3.5 w-3.5 me-1" /> Options
+                            <SlidersHorizontal className="h-3.5 w-3.5 me-1" /> {tx('Options')}
                           </Button>
                         )}
                       </Card.Content>
@@ -291,7 +292,7 @@ export function LoggingPage() {
         <Modal.Container size="lg">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>{openEvent?.label}</Modal.Heading>
+              <Modal.Heading>{txListed(openEvent?.label ?? '')}</Modal.Heading>
             </Modal.Header>
             {openEvent && data && (
               <Modal.Body className="max-h-[70vh] overflow-y-auto">
@@ -305,7 +306,7 @@ export function LoggingPage() {
             )}
             <Modal.Footer>
               <Button variant="primary" size="sm" onPress={() => setOpenKey(null)}>
-                Done
+                {tx('Done')}
               </Button>
             </Modal.Footer>
           </Modal.Dialog>

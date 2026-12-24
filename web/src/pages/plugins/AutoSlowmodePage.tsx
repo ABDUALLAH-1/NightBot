@@ -8,6 +8,7 @@ import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { NumberField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { useSectionConfig } from './useSectionConfig.js';
+import { tx } from '../../i18n/tx.js';
 
 export function AutoSlowmodePage() {
   const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<{
@@ -37,12 +38,12 @@ export function AutoSlowmodePage() {
     <AppShell showSidebar>
       <PluginHeader pluginId="auto-slowmode" />
       {loading || !data ? (
-        <p className="py-10 text-center text-sm text-muted">Loading Auto Slowmode...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Auto Slowmode...')}</p>
       ) : (
         <div className="space-y-4 pb-20">
           <div className="flex justify-end">
             <Button variant="primary" size="sm" onPress={addChannel}>
-              <Plus className="h-4 w-4 me-1" /> Add Managed Channel
+              <Plus className="h-4 w-4 me-1" /> {tx('Add Managed Channel')}
             </Button>
           </div>
 
@@ -50,7 +51,7 @@ export function AutoSlowmodePage() {
             <Card key={idx} className="nb-glow-card">
               <Card.Content className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 items-end">
                 <div>
-                  <Label>Channel</Label>
+                  <Label>{tx('Channel')}</Label>
                   <SingleChannelPicker
                     value={ch.channelId}
                     onChange={(channelId) => {
@@ -61,7 +62,7 @@ export function AutoSlowmodePage() {
                   />
                 </div>
                 <div>
-                  <Label>Mode</Label>
+                  <Label>{tx('Mode')}</Label>
                   <select
                     value={ch.mode}
                     onChange={(e) => {
@@ -71,12 +72,12 @@ export function AutoSlowmodePage() {
                     }}
                     className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
                   >
-                    <option value="threshold">Message Threshold Step</option>
-                    <option value="fully_managed">Fully Managed Velocity</option>
+                    <option value="threshold">{tx('Message Threshold Step')}</option>
+                    <option value="fully_managed">{tx('Fully Managed Velocity')}</option>
                   </select>
                 </div>
                 <div>
-                  <Label>Msgs / Window Sec</Label>
+                  <Label>{tx('Msgs / Window Sec')}</Label>
                   <div className="flex gap-1.5">
                     <Input
                       type="number"
@@ -99,7 +100,7 @@ export function AutoSlowmodePage() {
                   </div>
                 </div>
                 <div>
-                  <Label>Min / Max Slowmode (s)</Label>
+                  <Label>{tx('Min / Max Slowmode (s)')}</Label>
                   <div className="flex gap-1.5">
                     <Input
                       type="number"
@@ -123,7 +124,7 @@ export function AutoSlowmodePage() {
                 </div>
                 {ch.mode === 'threshold' && (
                   <NumberField
-                    label="Change by (s)"
+                    label={tx('Change by (s)')}
                     min={1}
                     max={600}
                     value={ch.stepSeconds}
@@ -147,7 +148,7 @@ export function AutoSlowmodePage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Channel Active
+                      {tx('Channel Active')}
                     </Switch.Content>
                   </Switch>
                   <Button
