@@ -74,6 +74,9 @@ describe('Bot Language', () => {
       expect(await run(arabic, 'help', args)).toMatch(ARABIC_LETTERS);
     }
     expect(await run(arabic, 'plugins')).toContain('الترحيب');
+    expect(await run(arabic, 'help')).toContain('`ban` (حظر)');
+    expect(await run(arabic, 'help', ['حظر'])).toContain('باند');
+    expect(await run(english, 'help')).not.toMatch(ARABIC_LETTERS);
   });
 
   it('errors, forms, logs and default reasons follow it too', () => {

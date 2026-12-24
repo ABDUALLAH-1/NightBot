@@ -157,7 +157,7 @@ export const CustomCommandSchema = z.object({
     .string()
     .min(1)
     .max(32)
-    .regex(/^[a-z0-9_-]+$/i),
+    .regex(/^[\p{L}\p{M}\p{N}_-]+$/u),
   description: z.string().max(200).default(''),
   usages: z.array(z.string()).default([]),
   examples: z.array(z.string()).default([]),

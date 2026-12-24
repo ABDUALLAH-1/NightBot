@@ -1,8 +1,8 @@
-import { BUILT_IN_COMMANDS, PLUGINS_REGISTRY } from '@nightbot/shared';
+import { ARABIC_COMMAND_NAMES, BUILT_IN_COMMANDS, findArabicCommand, PLUGINS_REGISTRY } from '@nightbot/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import { loadEnv } from '../../config/env.js';
 import { buildNightEmbed, type UnifiedCommandContext } from './helpers.js';
-import { tr, trDuration, trListed, type BotText } from '../../i18n/index.js';
+import { languageOf, tr, trDuration, trListed, type BotText } from '../../i18n/index.js';
 
 const CATEGORY_NAMES: Record<string, BotText> = {
   information: 'Information',
@@ -15,6 +15,12 @@ const CATEGORY_NAMES: Record<string, BotText> = {
 export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, args, guild, config } = ctx;
   const env = loadEnv();
+  /** The Arabic names of a command, for servers that use Arabic. */
+  const arabicNames = (name: string) => (languageOf(config) === 'ar' ? (ARABIC_COMMAND_NAMES[name] ?? []) : []);
+  const shownName = (name: string) => {
+    const [arabic] = arabicNames(name);
+    return arabic ? `\`${name}\` (${arabic})` : `\`${name}\``;
+  };
 
   switch (commandName) {
     case 'ping': {
@@ -140,7 +146,8 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       }
 
       if (query) {
-        const cmd = BUILT_IN_COMMANDS.find((c) => c.name === query || c.defaultAliases.includes(query));
+        const wanted = findArabicCommand(query) ?? query;
+        const cmd = BUILT_IN_COMMANDS.find((c) => c.name === wanted || c.defaultAliases.includes(wanted));
         if (cmd) {
           await ctx.reply({
             embed: buildNightEmbed(
@@ -151,7 +158,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
                 {
                   description: trListed(config, cmd.description),
                   value: cmd.usages.map((u) => `\`${config.core.prefix}${u}\``).join('\n'),
-                  value2: cmd.defaultAliases.join(', ') || tr(config, 'None'),
+                  value2: [...cmd.defaultAliases, ...arabicNames(cmd.name)].join(', ') || tr(config, 'None'),
                   publicUrl: env.publicUrl,
                 }
               )
@@ -167,7 +174,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
                 category: tr(config, CATEGORY_NAMES[query]!),
                 count: byCat.length,
               }),
-              byCat.map((c) => `\`${c.name}\``).join(', ')
+              byCat.map((c) => shownName(c.name)).join(', ')
             ),
           });
           return true;
@@ -177,7 +184,7 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       const categories = ['information', 'moderation', 'admin', 'roblox', 'utility'] as const;
       const summary = categories
         .map((cat) => {
-          const items = BUILT_IN_COMMANDS.filter((c) => c.category === cat).map((c) => `\`${c.name}\``);
+          const items = BUILT_IN_COMMANDS.filter((c) => c.category === cat).map((c) => shownName(c.name));
           return `**${tr(config, CATEGORY_NAMES[cat]!)} (${items.length})**\n${items.join(', ')}`;
         })
         .join('\n\n');

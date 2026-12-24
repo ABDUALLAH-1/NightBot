@@ -1,5 +1,6 @@
 export * from './constants/limits.js';
 export * from './constants/plugins.js';
+export * from './constants/arabicCommands.js';
 export * from './constants/automod.js';
 export * from './constants/autoReply.js';
 export * from './constants/commands.js';

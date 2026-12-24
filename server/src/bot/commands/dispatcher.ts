@@ -6,7 +6,7 @@ import {
   type ModalBuilder,
   type TextChannel,
 } from 'discord.js';
-import { BUILT_IN_COMMANDS, FUN_COMMANDS } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, findArabicCommand, FUN_COMMANDS } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { markOwnDeletion } from '../../services/ownDeletions.js';
@@ -187,14 +187,15 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
     }
   };
 
-  if (matchedBuiltInName) {
+  const { guild, member } = message;
+  const runBuiltIn = async (commandName: string) => {
     const ctx: UnifiedCommandContext = {
-      guild: message.guild,
-      member: message.member,
+      guild,
+      member,
       channelId: message.channel.id,
       authorId: message.author.id,
       authorTag: message.author.username,
-      commandName: matchedBuiltInName,
+      commandName,
       rawArgs,
       args: rawArgs.split(/\s+/).filter(Boolean),
       config: cfg,
@@ -205,13 +206,15 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
       sourceMessage: message,
     };
     return executeBuiltInCommand(ctx);
-  }
+  };
+  if (matchedBuiltInName) return runBuiltIn(matchedBuiltInName);
 
-  return handleCustomCommand(message, invName, rawArgs, cfg, async (nestedCmdText) => {
+  const ranCustom = await handleCustomCommand(message, invName, rawArgs, cfg, async (nestedCmdText) => {
     const parts = nestedCmdText.trim().split(/\s+/);
-    const nName = (parts[0] ?? '').toLowerCase();
+    const typedName = (parts[0] ?? '').toLowerCase();
+    const nName = builtInByAlias.has(typedName) ? typedName : findArabicCommand(typedName);
     const nArgs = parts.slice(1).join(' ');
-    if (builtInByAlias.has(nName)) {
+    if (nName) {
       await executeBuiltInCommand({
         guild: message.guild!,
         member: message.member!,
@@ -228,6 +231,10 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
       });
     }
   });
+  if (ranCustom) return true;
+  // Last, so a server's own command with the same name keeps working.
+  const arabicName = findArabicCommand(invName);
+  return arabicName ? runBuiltIn(arabicName) : false;
 }
 
 /** The pop-up to show instead of running a slash command right away, or null. */

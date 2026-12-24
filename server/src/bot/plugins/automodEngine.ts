@@ -1,4 +1,4 @@
-import type { AutomodAction, AutomodFilterKey } from '@nightbot/shared';
+import { normalizeArabic, type AutomodAction, type AutomodFilterKey } from '@nightbot/shared';
 import type { BotText, Text } from '../../i18n/index.js';
 
 export interface AutomodFilterSettings {
@@ -123,6 +123,57 @@ export function normalizeForBadWords(text: string): string {
   return stripped.replace(/([a-z])\1{2,}/g, '$1');
 }
 
+const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+const ARABIC_ONLY = /^\p{Script=Arabic}+$/u;
+/** What may stand around a short Arabic word without making it a different word: "and", "the", "your"… */
+const ARABIC_PREFIXES = ['', 'و', 'يا', 'ال', 'وال', 'يال'];
+const ARABIC_SUFFIXES = ['', 'ك', 'كم', 'ي', 'ه', 'ها', 'هم', 'ين', 'ات'];
+
+/**
+ * Text as separate words, without vowel marks, stretched letters, hidden characters or signs inside
+ * a word. Letters written apart ("ح م ا ر") are joined again.
+ */
+function foldWords(text: string): string[] {
+  const words = normalizeArabic(
+    text
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD\u0640]/g, '')
+      .normalize('NFKD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+  )
+    .split(/\s+/)
+    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, '').replace(/(\p{L})\1{2,}/gu, '$1'))
+    .filter(Boolean);
+  const joined: string[] = [];
+  let apart = '';
+  for (const word of [...words, '']) {
+    if ([...word].length === 1) {
+      apart += word;
+      continue;
+    }
+    if (apart) joined.push(apart);
+    apart = '';
+    if (word) joined.push(word);
+  }
+  return joined;
+}
+
+/**
+ * Finds a blocked word or phrase in Arabic and other non-Latin text. Spaces count here, unlike in
+ * `normalizeForBadWords`: many Arabic words have three letters, which often meet by chance across two words.
+ */
+function containsWord(words: string[], needle: string[]): boolean {
+  if (needle.length === 0) return false;
+  if (needle.length > 1) return ` ${words.join(' ')} `.includes(` ${needle.join(' ')} `);
+  const [word] = needle as [string];
+  if ([...word].length > 3 || !ARABIC_ONLY.test(word)) return words.some((w) => w.includes(word));
+  return words.some((w) => {
+    const at = w.indexOf(word);
+    if (at < 0) return false;
+    return ARABIC_PREFIXES.includes(w.slice(0, at)) && ARABIC_SUFFIXES.includes(w.slice(at + word.length));
+  });
+}
+
 /** The first blocked word found in any of the texts, as staff wrote it. */
 export function findBadWord(
   texts: string[],
@@ -131,7 +182,12 @@ export function findBadWord(
   const clean = (value: string) =>
     filter?.antiBypass !== false ? normalizeForBadWords(value) : value.toLowerCase().trim();
   const inspected = texts.map(clean);
+  const inspectedWords = texts.map(foldWords);
   return filter?.words?.find((word) => {
+    if (filter.antiBypass !== false && NON_LATIN_LETTER.test(word)) {
+      const wanted = foldWords(word);
+      return inspectedWords.some((words) => containsWord(words, wanted));
+    }
     const needle = clean(word);
     return needle.length > 0 && inspected.some((text) => text.includes(needle));
   });
@@ -220,7 +276,9 @@ export function evaluateAutomodMessage(
   if (!checkFilterExempt(multiSpam) && input.content.trim().length > 0) {
     const chKey = `${input.guildId}:${input.channelId}`;
     const windowMs = (multiSpam.windowSec ?? 10) * 1000;
-    const norm = normalizeForBadWords(input.content);
+    const norm = NON_LATIN_LETTER.test(input.content)
+      ? foldWords(input.content).join('')
+      : normalizeForBadWords(input.content);
     const prev = (state.recentChannelMessages.get(chKey) ?? []).filter((m) => now - m.ts <= windowMs);
     prev.push({ authorId: input.authorId, normalized: norm, ts: now });
     state.recentChannelMessages.set(chKey, prev);

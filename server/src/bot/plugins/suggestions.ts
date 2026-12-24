@@ -1,4 +1,10 @@
-import type { AutomodFilterConfig, ButtonStyleName, MessagePayload, SuggestionsConfig } from '@nightbot/shared';
+import {
+  normalizeArabic,
+  type AutomodFilterConfig,
+  type ButtonStyleName,
+  type MessagePayload,
+  type SuggestionsConfig,
+} from '@nightbot/shared';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -183,6 +189,8 @@ export function readSuggestionForm(interaction: ModalSubmitInteraction, cfg: Sug
 }
 
 /** Why a suggestion cannot be accepted, or null. */
+const simplified = (text: string) => normalizeArabic(text.toLowerCase());
+
 function exclusionReason(ctx: UnifiedCommandContext, text: string): string | null {
   const { config } = ctx;
   const { exclusions } = config.suggestions;
@@ -194,7 +202,7 @@ function exclusionReason(ctx: UnifiedCommandContext, text: string): string | nul
     return tr(config, "You can't submit suggestions here.");
   }
   const blocked =
-    exclusions.excludedPhrases.find((p) => text.toLowerCase().includes(p.toLowerCase())) ??
+    exclusions.excludedPhrases.find((p) => simplified(text).includes(simplified(p))) ??
     (exclusions.filterAutomodBadWords
       ? findBadWord([text], ctx.config.automod.filters.badWords as AutomodFilterConfig)
       : undefined);
