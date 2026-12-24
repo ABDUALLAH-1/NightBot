@@ -4,8 +4,16 @@ import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { MessageCacheModel } from '../../db/models/System.js';
 import { buildNightEmbed } from '../commands/helpers.js';
 
-export async function cacheMessageSnapshot(message: Message): Promise<void> {
-  if (!message.guild || message.author?.bot) return;
+const MESSAGE_LOG_EVENTS: LoggingEventKey[] = ['messageDelete', 'messageEdit', 'bulkMessageDelete'];
+
+/** Message copies exist only so deleted and edited messages can be logged; without that they are never stored. */
+export function shouldStoreMessages(cfg: GuildConfigDoc): boolean {
+  if (!cfg.enabledPlugins?.logging) return false;
+  return MESSAGE_LOG_EVENTS.some((key) => cfg.logging.events?.[key]?.enabled);
+}
+
+export async function cacheMessageSnapshot(message: Message, cfg: GuildConfigDoc): Promise<void> {
+  if (!message.guild || message.author?.bot || !shouldStoreMessages(cfg)) return;
   await MessageCacheModel.findByIdAndUpdate(
     message.id,
     {

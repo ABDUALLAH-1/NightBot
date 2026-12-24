@@ -5,6 +5,7 @@ import { wireBotEvents } from './bot/wireEvents.js';
 import { describeEnvProblems, loadEnv } from './config/env.js';
 import { connectNightbotDb, disconnectNightbotDb } from './db/connection.js';
 import { taskScheduler } from './scheduler/taskScheduler.js';
+import { reconcileDepartedGuilds } from './services/guildDataService.js';
 import { encryptStoredSessionTokens } from './services/tokenCrypto.js';
 
 // A single failed promise (Discord 50013, a DB blip) must never take the whole bot down.
@@ -55,6 +56,11 @@ async function bootstrap() {
         } catch (err) {
           console.error('[NightBot] Command registration failed:', err);
         }
+      }
+      if (env.mongodbUri) {
+        await reconcileDepartedGuilds([...client.guilds.cache.keys()], client.user!.id).catch((err) =>
+          console.error('[NightBot] Could not check for servers that removed the bot:', err)
+        );
       }
       taskScheduler.start(client);
     });

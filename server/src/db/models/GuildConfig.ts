@@ -85,6 +85,8 @@ export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
 
 export interface GuildConfigDoc {
   _id: string;
+  /** The bot account that serves this server (see guildDataService). */
+  botId?: string | null;
   caseCounter: number;
   suggestionCounter: number;
   core: GuildCoreSettings;
@@ -113,6 +115,7 @@ export interface GuildConfigDoc {
 const guildConfigSchema = new Schema<GuildConfigDoc>(
   {
     _id: { type: String, required: true },
+    botId: { type: String, default: null, index: true },
     caseCounter: { type: Number, default: 0 },
     suggestionCounter: { type: Number, default: 0 },
     core: {

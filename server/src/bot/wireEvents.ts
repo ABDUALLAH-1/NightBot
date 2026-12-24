@@ -3,6 +3,7 @@ import { AutomodInfractionModel } from '../db/models/Moderation.js';
 import { MessageCacheModel, ScheduledTaskModel } from '../db/models/System.js';
 import { createModCase } from '../services/caseService.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
+import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
 import {
   executeBuiltInCommand,
   handleChatInputCommand,
@@ -207,9 +208,9 @@ export function wireBotEvents(client: Client): void {
     safeListener('MessageCreate', async (message) => {
       try {
         if (!message.guild || message.author.bot) return;
-        await cacheMessageSnapshot(message);
-
         const cfg = await getGuildConfig(message.guild.id);
+        await cacheMessageSnapshot(message, cfg);
+
         if (cfg.enabledPlugins?.['auto-slowmode']) {
           const chRule = cfg.autoSlowmode.channels.find(
             (c: { channelId: string; enabled: boolean }) => c.channelId === message.channel.id && c.enabled
@@ -520,6 +521,8 @@ export function wireBotEvents(client: Client): void {
     safeListener('GuildCreate', async (guild) => {
       // Make sure a config document exists as soon as the bot joins.
       await getGuildConfig(guild.id);
+      await markGuildsServed([guild.id], client.user!.id);
+      await cancelGuildDataDeletion([guild.id]);
       console.log(`[NightBot] Joined guild ${guild.name} (${guild.id})`);
     })
   );
@@ -528,7 +531,8 @@ export function wireBotEvents(client: Client): void {
     Events.GuildDelete,
     safeListener('GuildDelete', async (guild) => {
       invalidateGuildConfig(guild.id);
-      console.log(`[NightBot] Removed from guild ${guild.id}`);
+      await scheduleGuildDataDeletion(guild.id, client.user!.id);
+      console.log(`[NightBot] Removed from guild ${guild.id}; its data is deleted in 30 days`);
     })
   );
 

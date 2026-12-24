@@ -5,6 +5,7 @@ import { RecurringReminderModel } from '../db/models/Automation.js';
 import { ModCaseModel } from '../db/models/Moderation.js';
 import { renderMessagePayload } from '../services/messageRenderer.js';
 import { getGuildConfig } from '../services/guildConfigCache.js';
+import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
 
 export type RecurringIntervalUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
 
@@ -154,6 +155,12 @@ export class TaskScheduler {
             }
           }
           task.status = 'done';
+        } else if (task.kind === 'guild_data_delete' && task.guildId) {
+          const client = this.client;
+          const due = isGuildDeletionDue(task, client.user?.id, (id) => client.guilds.cache.has(id));
+          if (due === 'not_ours') continue;
+          if (due === 'delete') await deleteGuildData(task.guildId);
+          task.status = due === 'delete' ? 'done' : 'cancelled';
         } else if (task.kind === 'personal_reminder') {
           const user = await this.client.users.fetch(task.targetId).catch(() => null);
           const reminderText = String((task.payload as { text?: string })?.text ?? 'Reminder');
