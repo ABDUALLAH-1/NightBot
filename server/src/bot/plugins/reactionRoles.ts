@@ -1,18 +1,64 @@
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   MessageFlags,
   PermissionsBitField,
   type ButtonInteraction,
   type Guild,
+  type GuildMember,
   type MessageReaction,
   type Role,
   type User,
 } from 'discord.js';
 import { ReactionRolePanelModel } from '../../db/models/Automation.js';
 
-interface PanelRoleEntry {
+export interface PanelRoleEntry {
   emoji?: string;
+  label?: string;
+  style?: string;
   roleId: string;
   mode?: string;
+}
+
+interface Panel {
+  roles?: PanelRoleEntry[];
+  globalAllowedRoles?: string[];
+  globalIgnoredRoles?: string[];
+  dmOnToggle?: boolean;
+}
+
+const BUTTON_STYLES: Record<string, ButtonStyle> = {
+  blurple: ButtonStyle.Primary,
+  green: ButtonStyle.Success,
+  red: ButtonStyle.Danger,
+};
+
+/** The role buttons of a published panel, five in a row. Roles that no longer exist are skipped. */
+export function panelButtonRows(guild: Guild, entries: PanelRoleEntry[]): ActionRowBuilder<ButtonBuilder>[] {
+  const buttons = entries.flatMap((entry, idx) => {
+    const role = guild.roles.cache.get(entry.roleId);
+    if (!role) return [];
+    const button = new ButtonBuilder()
+      .setCustomId(`nb_rr:${entry.roleId}:${idx}`)
+      .setLabel((entry.label || role.name).slice(0, 80))
+      .setStyle(BUTTON_STYLES[entry.style ?? ''] ?? ButtonStyle.Secondary);
+    if (entry.emoji) button.setEmoji(entry.emoji);
+    return [button];
+  });
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  for (let i = 0; i < buttons.length; i += 5) {
+    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(buttons.slice(i, i + 5)));
+  }
+  return rows;
+}
+
+async function tellMember(panel: Panel, member: GuildMember, role: Role, guild: Guild, added: boolean): Promise<void> {
+  if (!panel.dmOnToggle) return;
+  const text = added
+    ? `You now have the role **${role.name}** in **${guild.name}**.`
+    : `The role **${role.name}** in **${guild.name}** was taken away.`;
+  await member.send(text).catch(() => null);
 }
 
 /**
@@ -56,7 +102,7 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
     guildId: interaction.guild.id,
     messageId: interaction.message.id,
     'roles.roleId': roleId,
-  }).lean<{ roles?: PanelRoleEntry[]; globalAllowedRoles?: string[]; globalIgnoredRoles?: string[] } | null>();
+  }).lean<Panel | null>();
   if (!panel) {
     await reply('This button is not linked to a reaction role panel.');
     return;
@@ -88,6 +134,7 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
     }
     await member.roles.remove(roleId, 'NightBot Reaction Roles').catch(() => null);
     await reply(`Removed role **${role.name}**.`);
+    await tellMember(panel, member, role, interaction.guild, false);
   } else {
     if (entry?.mode === 'remove_only') {
       await reply(`**${role.name}** can only be removed with this panel.`);
@@ -95,6 +142,7 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
     }
     await member.roles.add(roleId, 'NightBot Reaction Roles').catch(() => null);
     await reply(`Added role **${role.name}**.`);
+    await tellMember(panel, member, role, interaction.guild, true);
   }
 }
 
@@ -104,7 +152,7 @@ export async function handleReactionRoleReaction(reaction: MessageReaction, user
   const panel = await ReactionRolePanelModel.findOne({
     guildId: guild.id,
     messageId: reaction.message.id,
-  }).lean<{ roles?: PanelRoleEntry[]; globalAllowedRoles?: string[]; globalIgnoredRoles?: string[] } | null>();
+  }).lean<Panel | null>();
   if (!panel) return;
 
   const member = await guild.members.fetch(user.id).catch(() => null);
@@ -121,7 +169,9 @@ export async function handleReactionRoleReaction(reaction: MessageReaction, user
 
   if (add && match.mode !== 'remove_only') {
     await member.roles.add(match.roleId, 'NightBot Reaction Role').catch(() => null);
+    await tellMember(panel, member, role, guild, true);
   } else if (!add && match.mode !== 'add_only' && match.mode !== 'permanent') {
     await member.roles.remove(match.roleId, 'NightBot Reaction Role removed').catch(() => null);
+    await tellMember(panel, member, role, guild, false);
   }
 }

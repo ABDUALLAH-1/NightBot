@@ -9,6 +9,7 @@ import {
 import { getGuildConfig } from '../services/guildConfigCache.js';
 import { executeBuiltInCommand, handleChatInputCommand, handleSlashAutocomplete } from './commands/dispatcher.js';
 import { toReplyBody, type UnifiedCommandContext } from './commands/helpers.js';
+import { handleModlogsButton } from './plugins/modlogPages.js';
 import { handleReactionRoleButton } from './plugins/reactionRoles.js';
 import {
   buildReportForm,
@@ -72,6 +73,7 @@ async function runPrivately(
 async function routeButton(interaction: ButtonInteraction): Promise<void> {
   const id = interaction.customId;
   if (id.startsWith('nb_rr:')) return handleReactionRoleButton(interaction);
+  if (id.startsWith('nb_ml:')) return handleModlogsButton(interaction);
   if (id === SUGGESTION_OPEN_ID && interaction.guild) {
     const cfg = await getGuildConfig(interaction.guild.id);
     await interaction.showModal(buildSuggestionForm(cfg.suggestions));

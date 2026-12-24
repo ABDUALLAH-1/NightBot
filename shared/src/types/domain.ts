@@ -498,7 +498,6 @@ export interface BanAppealConfig {
   logChannelId?: string;
   turnaroundMode: 'manual' | 'automatic';
   turnaroundDays: number;
-  managerRoles: string[];
   alertRoles: string[];
   bannedReasonSnippets: string[];
   allowTempAppeals: boolean;

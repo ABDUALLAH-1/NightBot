@@ -7,7 +7,8 @@ import { AppShell } from '../../components/layout/AppShell.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { EmojiPicker } from '../../components/common/EmojiPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
-import { SingleRolePicker } from '../../components/common/RolePicker.js';
+import { SwitchField } from '../../components/common/fields.js';
+import { MultiRolePicker, SingleRolePicker } from '../../components/common/RolePicker.js';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { apiFetch } from '../../lib/api.js';
 
@@ -18,7 +19,10 @@ interface PanelDoc {
   channelId: string;
   messageId?: string | null;
   message: MessagePayload;
-  roles: Array<{ roleId: string; label?: string; emoji?: string; mode: string }>;
+  roles: Array<{ roleId: string; label?: string; emoji?: string; style?: string; mode: string }>;
+  globalAllowedRoles?: string[];
+  globalIgnoredRoles?: string[];
+  dmOnToggle?: boolean;
 }
 
 const EMPTY_PANEL: PanelDoc = {
@@ -215,8 +219,61 @@ export function ReactionRolesPage() {
                       >
                         Remove
                       </Button>
+                      {editing.creationType === 'buttons' && (
+                        <>
+                          <Input
+                            className="sm:col-span-2"
+                            maxLength={80}
+                            aria-label="Button text"
+                            placeholder="Button text (default: role name)"
+                            value={r.label ?? ''}
+                            onChange={(e) => {
+                              const copy = [...editing.roles];
+                              copy[idx] = { ...r, label: e.target.value };
+                              setEditing({ ...editing, roles: copy });
+                            }}
+                          />
+                          <select
+                            aria-label="Button color"
+                            value={r.style ?? 'grey'}
+                            onChange={(e) => {
+                              const copy = [...editing.roles];
+                              copy[idx] = { ...r, style: e.target.value };
+                              setEditing({ ...editing, roles: copy });
+                            }}
+                            className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-xs"
+                          >
+                            <option value="grey">Grey</option>
+                            <option value="blurple">Blue</option>
+                            <option value="green">Green</option>
+                            <option value="red">Red</option>
+                          </select>
+                        </>
+                      )}
                     </div>
                   ))}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label>Only These Roles Can Use It</Label>
+                    <MultiRolePicker
+                      values={editing.globalAllowedRoles ?? []}
+                      onChange={(globalAllowedRoles) => setEditing({ ...editing, globalAllowedRoles })}
+                    />
+                  </div>
+                  <div>
+                    <Label>These Roles Cannot Use It</Label>
+                    <MultiRolePicker
+                      values={editing.globalIgnoredRoles ?? []}
+                      onChange={(globalIgnoredRoles) => setEditing({ ...editing, globalIgnoredRoles })}
+                    />
+                  </div>
+                  <SwitchField
+                    label="DM Members When Their Role Changes"
+                    value={Boolean(editing.dmOnToggle)}
+                    onChange={(dmOnToggle) => setEditing({ ...editing, dmOnToggle })}
+                  />
                 </div>
 
                 <UnifiedMessageEditor

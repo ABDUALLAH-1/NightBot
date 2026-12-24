@@ -5,6 +5,7 @@ import type { ModerationConfig } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { DurationField, SelectField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker, SingleRolePicker } from '../../components/common/RolePicker.js';
 import { useSectionConfig } from './useSectionConfig.js';
@@ -75,6 +76,39 @@ export function ModerationPage() {
                   onChange={(e) => setData({ ...data, banDeleteDays: Number(e.target.value) || 0 })}
                 />
               </div>
+              <DurationField
+                label="Default Mute Length"
+                hint="Used when a moderator gives no length."
+                placeholder="1 hour"
+                valueMs={data.defaultMuteDurationMs}
+                onChange={(defaultMuteDurationMs) => setData({ ...data, defaultMuteDurationMs })}
+              />
+              <DurationField
+                label="Default Ban Length"
+                hint="Leave empty for permanent bans."
+                placeholder="Permanent"
+                valueMs={data.defaultBanDurationMs}
+                onChange={(defaultBanDurationMs) => setData({ ...data, defaultBanDurationMs })}
+              />
+              <SelectField
+                label="/modlogs Opens On"
+                value={data.defaultModlogsPage}
+                options={[
+                  ['overview', 'Overview'],
+                  ['modlogs', 'Modlogs'],
+                  ['notes', 'Notes'],
+                ]}
+                onChange={(defaultModlogsPage) => setData({ ...data, defaultModlogsPage })}
+              />
+              <SelectField
+                label="Order of Cases"
+                value={data.modlogsSortOrder}
+                options={[
+                  ['newest', 'Newest first'],
+                  ['oldest', 'Oldest first'],
+                ]}
+                onChange={(modlogsSortOrder) => setData({ ...data, modlogsSortOrder })}
+              />
             </Card.Content>
           </Card>
 

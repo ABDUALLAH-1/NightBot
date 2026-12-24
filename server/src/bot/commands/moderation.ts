@@ -9,12 +9,12 @@ import {
   createModCase,
   editModCaseReason,
   getGuildModStats,
-  getUserCases,
   resolvePresetReason,
   transferModCases,
   voidAllUserCases,
   voidModCase,
 } from '../../services/caseService.js';
+import { buildModlogsPage } from '../plugins/modlogPages.js';
 import {
   buildNightEmbed,
   checkModerationTarget,
@@ -701,16 +701,9 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
 
     case 'modlogs': {
       const userId = parseSnowflake(tokens[0]) ?? ctx.authorId;
-      const cases = await getUserCases(guild.id, userId, config.moderation.showVoidedCases);
-      if (config.moderation.modlogsSortOrder === 'oldest') cases.reverse();
-      if (cases.length === 0) {
-        await ctx.reply(`No moderation cases found for <@${userId}>.`);
-        return true;
-      }
-      const lines = cases
-        .slice(0, 10)
-        .map((c) => `**#${c.caseNumber}** [${c.action.toUpperCase()}]${c.voided ? ' ~~VOIDED~~' : ''} — ${c.reason}`);
-      await ctx.reply({ embed: buildNightEmbed(`Modlogs for ${userId} (${cases.length})`, lines.join('\n')) });
+      await ctx.reply(
+        await buildModlogsPage(guild.id, userId, config.moderation.defaultModlogsPage ?? 'modlogs', config)
+      );
       return true;
     }
 

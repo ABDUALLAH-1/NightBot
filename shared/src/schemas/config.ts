@@ -393,7 +393,6 @@ export const BanAppealConfigSchema = z.object({
   logChannelId: z.string().optional(),
   turnaroundMode: z.enum(['manual', 'automatic']).default('manual'),
   turnaroundDays: z.number().int().min(1).max(365).default(3),
-  managerRoles: z.array(z.string()).default([]),
   alertRoles: z.array(z.string()).default([]),
   bannedReasonSnippets: z.array(z.string()).default([]),
   allowTempAppeals: z.boolean().default(false),

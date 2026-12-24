@@ -5,6 +5,7 @@ import type { BanAppealConfig } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { NumberField, SelectField, TextField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { TagInput } from '../../components/common/TagInput.js';
@@ -45,6 +46,9 @@ export function BanAppealPage() {
     toast.success(`Appeal ${decision}`);
     await loadAppeals();
   };
+
+  const setAppearance = (patch: Partial<BanAppealConfig['appearance']>) =>
+    data && setData({ ...data, appearance: { ...data.appearance, ...patch } });
 
   const portalUrl = data?.vanitySlug
     ? `${window.location.origin}/appeal/${data.vanitySlug}`
@@ -190,6 +194,85 @@ export function BanAppealPage() {
                     Allow Re-Appealing After Cooldown
                   </Switch.Content>
                 </Switch>
+                {data.allowTempAppeals && (
+                  <NumberField
+                    label="Temporary Bans Must Be at Least (Days)"
+                    max={365}
+                    value={data.minTempBanDays}
+                    onChange={(minTempBanDays) => setData({ ...data, minTempBanDays })}
+                  />
+                )}
+                {data.allowMultipleAppeals && (
+                  <NumberField
+                    label="Days Between Appeals"
+                    max={365}
+                    value={data.appealCooldownDays}
+                    onChange={(appealCooldownDays) => setData({ ...data, appealCooldownDays })}
+                  />
+                )}
+                <SelectField
+                  label="Waiting Time Shown to Members"
+                  value={data.turnaroundMode}
+                  options={[
+                    ['manual', 'A number I set'],
+                    ['automatic', 'Average of past reviews'],
+                  ]}
+                  onChange={(turnaroundMode) => setData({ ...data, turnaroundMode })}
+                />
+                <NumberField
+                  label={data.turnaroundMode === 'manual' ? 'Waiting Time (Days)' : 'Days Until There Are Past Reviews'}
+                  min={1}
+                  max={365}
+                  value={data.turnaroundDays}
+                  onChange={(turnaroundDays) => setData({ ...data, turnaroundDays })}
+                />
+              </Card.Content>
+            </Card>
+
+            <Card className="nb-glow-card">
+              <Card.Header>
+                <Card.Title>Page Appearance</Card.Title>
+              </Card.Header>
+              <Card.Content className="grid gap-4 sm:grid-cols-2">
+                <TextField
+                  label="Title"
+                  hint="{server.name} becomes your server's name."
+                  maxLength={200}
+                  value={data.appearance.title ?? ''}
+                  onChange={(title) => setAppearance({ title })}
+                />
+                <TextField
+                  label="Submit Button Text"
+                  maxLength={80}
+                  value={data.appearance.submitLabel ?? ''}
+                  onChange={(submitLabel) => setAppearance({ submitLabel })}
+                />
+                <div className="sm:col-span-2">
+                  <TextField
+                    label="Description"
+                    hint="{appealTurnover} becomes the waiting time in days."
+                    maxLength={2000}
+                    value={data.appearance.description ?? ''}
+                    onChange={(description) => setAppearance({ description })}
+                  />
+                </div>
+                <TextField
+                  label="Banner Image Link"
+                  placeholder="https://"
+                  maxLength={2048}
+                  value={data.appearance.bannerUrl ?? ''}
+                  onChange={(bannerUrl) => setAppearance({ bannerUrl })}
+                />
+                <div>
+                  <Label htmlFor="appeal-accent">Button Color</Label>
+                  <input
+                    id="appeal-accent"
+                    type="color"
+                    className="block h-9 w-16 cursor-pointer rounded-lg border border-field-border bg-transparent"
+                    value={data.appearance.accentColor ?? '#3b82f6'}
+                    onChange={(e) => setAppearance({ accentColor: e.target.value })}
+                  />
+                </div>
               </Card.Content>
             </Card>
 

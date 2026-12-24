@@ -5,6 +5,7 @@ import type { AutoSlowmodeManagedChannel } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { NumberField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { useSectionConfig } from './useSectionConfig.js';
 
@@ -120,6 +121,19 @@ export function AutoSlowmodePage() {
                     />
                   </div>
                 </div>
+                {ch.mode === 'threshold' && (
+                  <NumberField
+                    label="Change by (s)"
+                    min={1}
+                    max={600}
+                    value={ch.stepSeconds}
+                    onChange={(stepSeconds) => {
+                      const copy = [...data.channels];
+                      copy[idx] = { ...ch, stepSeconds };
+                      setData({ channels: copy });
+                    }}
+                  />
+                )}
                 <div className="sm:col-span-3 lg:col-span-4 flex items-center justify-between pt-2 border-t border-separator">
                   <Switch
                     isSelected={ch.enabled}

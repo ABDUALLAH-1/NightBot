@@ -6,6 +6,7 @@ import { ModCaseModel } from '../../db/models/Moderation.js';
 import { UserSessionModel } from '../../db/models/System.js';
 import { buildNightEmbed } from '../../bot/commands/helpers.js';
 import { loadEnv } from '../../config/env.js';
+import { appealAppearance } from '../../services/appealPage.js';
 import { decryptToken } from '../../services/tokenCrypto.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireGuildRbac, resolveOptionalAuthUser } from '../middleware/auth.js';
@@ -180,10 +181,8 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
         iconUrl: guild.iconURL({ size: 128 }),
       },
       config: {
-        appearance: cfg.banAppeal.appearance,
+        appearance: await appealAppearance(guild, cfg.banAppeal),
         questions: cfg.banAppeal.questions,
-        turnaroundMode: cfg.banAppeal.turnaroundMode,
-        turnaroundDays: cfg.banAppeal.turnaroundDays,
       },
       viewer: user ? { userId: user.userId, username: user.username, globalName: user.globalName } : null,
       eligibility,

@@ -1,4 +1,4 @@
-import type { Client, TextChannel } from 'discord.js';
+import type { Client, MessageCreateOptions, TextChannel } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   AutoReplySchema,
@@ -29,6 +29,7 @@ import { editModCaseReason, voidModCase } from '../../services/caseService.js';
 import { createCommandExport, resolveCommandExport } from '../../services/exportCodeService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
+import { panelButtonRows, type PanelRoleEntry } from '../../bot/plugins/reactionRoles.js';
 import { postRobloxPrompt } from '../../bot/plugins/robloxPrompt.js';
 import { searchRobloxUsers } from '../../services/robloxService.js';
 import { syncMemberEverywhere } from '../../services/robloxSync.js';
@@ -63,7 +64,6 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   banAppeal: 'ban-appeal',
   logging: 'logging',
   moderation: 'moderation',
-  reactionRolesSettings: 'reaction-roles',
   report: 'report',
   roblox: 'roblox',
   starboard: 'starboard',
@@ -481,7 +481,10 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         guild: { id: guild.id, name: guild.name, memberCount: guild.memberCount },
       });
 
-      const sent = await (ch as TextChannel).send(rendered);
+      const buttons =
+        panel.creationType === 'buttons' ? panelButtonRows(guild, (panel.roles ?? []) as PanelRoleEntry[]) : [];
+      const components = [...(rendered.components ?? []), ...buttons];
+      const sent = await (ch as TextChannel).send({ ...rendered, components } as MessageCreateOptions);
       if (panel.creationType === 'reactions') {
         for (const entry of (panel.roles ?? []) as Array<{ emoji?: string }>) {
           if (entry.emoji) await sent.react(entry.emoji).catch(() => null);

@@ -101,9 +101,6 @@ export interface GuildConfigDoc {
   banAppeal: BanAppealConfig;
   logging: LoggingConfig;
   moderation: ModerationConfig;
-  reactionRolesSettings: {
-    dmOnToggle: boolean;
-  };
   report: ReportConfig;
   roblox: RobloxConfig;
   starboard: StarboardConfig;
@@ -176,7 +173,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         enabled: false,
         turnaroundMode: 'manual',
         turnaroundDays: 3,
-        managerRoles: [],
         alertRoles: [],
         bannedReasonSnippets: [],
         allowTempAppeals: false,
@@ -229,10 +225,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         defaultModlogsPage: 'modlogs',
         presetReasons: [],
       }),
-    },
-    reactionRolesSettings: {
-      type: Schema.Types.Mixed,
-      default: () => ({ dmOnToggle: false }),
     },
     report: {
       type: Schema.Types.Mixed,

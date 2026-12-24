@@ -2,18 +2,22 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Label, Switch, TextArea, toast } from '@heroui/react';
 import { AppShell } from '../components/layout/AppShell.js';
+import type { BanAppealConfig } from '@nightbot/shared';
+import { SwitchField } from '../components/common/fields.js';
 import { apiFetch, type ApiError } from '../lib/api.js';
+import { readableTextColor } from '../lib/color.js';
 import { useTranslation } from 'react-i18next';
 
 interface PublicAppealData {
   guild: { id: string; name: string; iconUrl: string | null };
   config: {
-    appearance: { title?: string; description?: string; submitLabel?: string };
+    appearance: BanAppealConfig['appearance'];
     questions: Array<{ id: string; type: string; title: string; required?: boolean }>;
   };
   viewer: { userId: string; username: string; globalName: string } | null;
   eligibility: { eligible: boolean; reasonCode?: string; message?: string } | null;
   banReason: string;
+  hasGuildsJoinScope: boolean;
 }
 
 export function PublicBanAppealPage() {
@@ -22,6 +26,7 @@ export function PublicBanAppealPage() {
   const [data, setData] = useState<PublicAppealData | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [dmOnReview, setDmOnReview] = useState(true);
+  const [autoRejoin, setAutoRejoin] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -44,7 +49,7 @@ export function PublicBanAppealPage() {
     try {
       await apiFetch(`/api/v1/portal/appeals/${guildOrVanity}/submit`, {
         method: 'POST',
-        body: JSON.stringify({ answers, dmOnReview }),
+        body: JSON.stringify({ answers, dmOnReview, autoRejoin }),
       });
     } catch {
       return; // apiFetch already showed the error message
@@ -67,6 +72,14 @@ export function PublicBanAppealPage() {
           </Card>
         ) : (
           <Card className="nb-glow-card">
+            {data.config.appearance.bannerUrl && (
+              <img
+                src={data.config.appearance.bannerUrl}
+                alt=""
+                className="h-40 w-full rounded-t-2xl object-cover"
+                referrerPolicy="no-referrer"
+              />
+            )}
             <Card.Header className="border-b border-separator pb-4">
               <div className="text-xs font-semibold uppercase text-accent">{data.guild.name}</div>
               <Card.Title className="text-2xl">{data.config.appearance.title || t('appeals.portalTitle')}</Card.Title>
@@ -121,7 +134,27 @@ export function PublicBanAppealPage() {
                     </Switch.Content>
                   </Switch>
 
-                  <Button type="submit" variant="primary" fullWidth>
+                  {data.hasGuildsJoinScope && (
+                    <SwitchField
+                      label="Add me back to the server if my appeal is accepted"
+                      value={autoRejoin}
+                      onChange={setAutoRejoin}
+                    />
+                  )}
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    style={
+                      data.config.appearance.accentColor
+                        ? {
+                            backgroundColor: data.config.appearance.accentColor,
+                            color: readableTextColor(data.config.appearance.accentColor),
+                          }
+                        : undefined
+                    }
+                  >
                     {data.config.appearance.submitLabel || t('appeals.submitAppeal')}
                   </Button>
                 </form>
