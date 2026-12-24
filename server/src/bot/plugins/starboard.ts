@@ -1,4 +1,6 @@
-import type { GuildEmoji, MessageReaction, TextChannel, User } from 'discord.js';
+import { createHash } from 'node:crypto';
+import type { StarboardConfig } from '@nightbot/shared';
+import { ReactionType, type MessageReaction, type TextChannel, type User } from 'discord.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { StarboardPostModel } from '../../db/models/Community.js';
 import { buildNightEmbed } from '../commands/helpers.js';
@@ -18,6 +20,53 @@ export function computeStarboardWeight(params: {
   }
   const weight = Math.max(1, params.superReactionWeight);
   return reg.size + sup.size * weight;
+}
+
+/** Stars on a message: ordinary reactions count once, super reactions by the configured weight. */
+export async function countStars(
+  reaction: MessageReaction,
+  authorId: string,
+  sb: Pick<StarboardConfig, 'allowSelfStar' | 'superReactionValue'>
+): Promise<number> {
+  const idsOf = async (type: ReactionType) => {
+    const users = await reaction.users.fetch({ type }).catch(() => null);
+    return users ? [...users.keys()] : [];
+  };
+  return computeStarboardWeight({
+    regularUsers: await idsOf(ReactionType.Normal),
+    superUsers: await idsOf(ReactionType.Super),
+    authorId,
+    allowSelfStar: sb.allowSelfStar,
+    superReactionWeight: sb.superReactionValue ?? 1,
+  });
+}
+
+export function starboardColor(
+  sb: Pick<StarboardConfig, 'colorChoice' | 'embedColor'>,
+  messageId: string,
+  authorColor: string | null | undefined,
+  botColor: string | null | undefined
+): string {
+  const chosen = sb.embedColor || '#f5a524';
+  // Discord uses black for "no role color".
+  const roleColor = (hex: string | null | undefined) => (hex && hex !== '#000000' ? hex : chosen);
+  switch (sb.colorChoice) {
+    case 'user_role':
+      return roleColor(authorColor);
+    case 'bot_role':
+      return roleColor(botColor);
+    case 'random':
+      // Taken from the message id, so the color doesn't change every time someone adds a star.
+      return `#${createHash('sha256').update(messageId).digest('hex').slice(0, 6)}`;
+    default:
+      return chosen;
+  }
+}
+
+export function replyQuote(authorName: string, content: string): string {
+  const oneLine = content.replace(/\s+/g, ' ').trim();
+  const shown = oneLine.length > 200 ? `${oneLine.slice(0, 200)}…` : oneLine;
+  return `> **Replying to ${authorName}:** ${shown || '*attachment*'}`;
 }
 
 export function shouldBlockStarboardAttachments(isSourceChannelNsfw: boolean, isTargetChannelNsfw: boolean): boolean {
@@ -55,15 +104,7 @@ export async function handleStarboardReaction(
   const targetChannel = await msg.guild.channels.fetch(sb.channelId).catch(() => null);
   if (!targetChannel || !targetChannel.isTextBased() || targetChannel.isDMBased()) return;
 
-  const users = await reaction.users.fetch().catch(() => null);
-  const regularUsers = users ? [...users.keys()] : [];
-  const totalScore = computeStarboardWeight({
-    regularUsers,
-    superUsers: [],
-    authorId: msg.author.id,
-    allowSelfStar: sb.allowSelfStar,
-    superReactionWeight: sb.superReactionValue ?? 1,
-  });
+  const totalScore = await countStars(reaction, msg.author.id, sb);
 
   const existing = await StarboardPostModel.findOne({
     guildId: msg.guild.id,
@@ -77,16 +118,17 @@ export async function handleStarboardReaction(
   const blockAtt = shouldBlockStarboardAttachments(sourceNsfw, targetNsfw);
 
   const authorName = sb.showNickname && authorMember ? authorMember.displayName : msg.author.username;
-  const embedColor =
-    sb.colorChoice === 'user_role' && authorMember?.displayHexColor && authorMember.displayHexColor !== '#000000'
-      ? authorMember.displayHexColor
-      : sb.colorChoice === 'bot_role' &&
-          msg.guild.members.me?.displayHexColor &&
-          msg.guild.members.me.displayHexColor !== '#000000'
-        ? msg.guild.members.me.displayHexColor
-        : sb.embedColor || '#f5a524';
+  const embedColor = starboardColor(sb, msg.id, authorMember?.displayHexColor, msg.guild.members.me?.displayHexColor);
 
-  const embed = buildNightEmbed('', `${msg.content || ''}\n\n[Jump to Message](${msg.url})`.trim(), embedColor)
+  const repliedTo =
+    sb.showReplyContext && msg.reference?.messageId ? await msg.fetchReference().catch(() => null) : null;
+  const quote = repliedTo ? `${replyQuote(repliedTo.author.username, repliedTo.content)}\n\n` : '';
+
+  const embed = buildNightEmbed(
+    '',
+    `${quote}${(msg.content || '').slice(0, 3500)}\n\n[Jump to Message](${msg.url})`.trim(),
+    embedColor
+  )
     .setTitle(null)
     .setAuthor({ name: authorName, iconURL: msg.author.displayAvatarURL() });
 
@@ -117,5 +159,3 @@ export async function handleStarboardReaction(
     }
   }
 }
-
-export type _UnusedEmojiImport = GuildEmoji;

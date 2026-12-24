@@ -8,7 +8,7 @@ import {
   handleSlashAutocomplete,
   handlePrefixMessage,
 } from './commands/dispatcher.js';
-import { isMemberAdmin, isMemberMod, type CommandReplyPayload } from './commands/helpers.js';
+import { isMemberAdmin, isMemberMod, toReplyBody, type CommandReplyPayload } from './commands/helpers.js';
 import {
   automodState,
   pruneAutomodState,
@@ -24,7 +24,7 @@ import { wireServerLogs } from './plugins/serverLogs.js';
 import { handleReportInteraction } from './plugins/reports.js';
 import { handleStarboardReaction } from './plugins/starboard.js';
 import { handleSuggestionInteraction } from './plugins/suggestions.js';
-import { handleMemberWelcomeJoin, handleMemberWelcomeLeave } from './plugins/welcome.js';
+import { handleMemberWelcomeJoin, handleMemberWelcomeLeave, noteBan } from './plugins/welcome.js';
 
 type FlaggedMessage = {
   partial: boolean;
@@ -126,13 +126,7 @@ export function wireBotEvents(client: Client): void {
               repliedMessageAuthorId: null,
               alwaysRespond: true,
               reply: async (p: string | CommandReplyPayload) => {
-                const body =
-                  typeof p === 'string'
-                    ? { content: p }
-                    : p.embed
-                      ? { embeds: [p.embed] }
-                      : { content: p.content ?? 'Done.' };
-                await interaction.editReply(body).catch(() => null);
+                await interaction.editReply(toReplyBody(p, cfg)).catch(() => null);
               },
             });
           }
@@ -154,13 +148,7 @@ export function wireBotEvents(client: Client): void {
             repliedMessageAuthorId: null,
             alwaysRespond: true,
             reply: async (p: string | CommandReplyPayload) => {
-              const body =
-                typeof p === 'string'
-                  ? { content: p }
-                  : p.embed
-                    ? { embeds: [p.embed] }
-                    : { content: p.content ?? 'Reported.' };
-              await interaction.editReply(body).catch(() => null);
+              await interaction.editReply(toReplyBody(p, cfg)).catch(() => null);
             },
           });
         }
@@ -189,7 +177,7 @@ export function wireBotEvents(client: Client): void {
     Events.GuildMemberRemove,
     safeListener('GuildMemberRemove', async (member) => {
       const cfg = await getGuildConfig(member.guild.id);
-      await handleMemberWelcomeLeave(member, false, cfg);
+      await handleMemberWelcomeLeave(member, cfg);
       await emitGuildLog({
         guild: member.guild,
         cfg,
@@ -214,6 +202,7 @@ export function wireBotEvents(client: Client): void {
   client.on(
     Events.GuildBanAdd,
     safeListener('GuildBanAdd', async (ban) => {
+      noteBan(ban.guild.id, ban.user.id);
       const cfg = await getGuildConfig(ban.guild.id);
       await emitGuildLog({
         guild: ban.guild,

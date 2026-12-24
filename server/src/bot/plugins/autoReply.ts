@@ -1,28 +1,10 @@
 import type { Message } from 'discord.js';
-import type { MessagePayload } from '@nightbot/shared';
+import type { AutoReplyTriggerType, MessagePayload } from '@nightbot/shared';
 import { AutoReplyModel } from '../../db/models/Automation.js';
 import { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
-
-export type AutoReplyTriggerType =
-  | 'text'
-  | 'boost'
-  | 'boost_level_1'
-  | 'boost_level_2'
-  | 'boost_level_3'
-  | 'pin'
-  | 'discord_invite'
-  | 'spotify_invite'
-  | 'poll'
-  | 'sticker'
-  | 'specific_sticker'
-  | 'custom_emoji'
-  | 'specific_emoji'
-  | 'image'
-  | 'video'
-  | 'file';
 
 export interface AutoReplyTriggerRule {
   type: AutoReplyTriggerType;

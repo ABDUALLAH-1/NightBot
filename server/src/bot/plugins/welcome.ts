@@ -86,10 +86,22 @@ export async function handleMemberWelcomeJoin(member: GuildMember, cfg: GuildCon
   await dispatchWelcomeMessages(member, 'join', cfg);
 }
 
+const BAN_NOTICE_WAIT_MS = 1_500;
+const recentBans = new Map<string, number>();
+
+/** Discord reports a ban as "banned" plus "left", in either order. This remembers the first half. */
+export function noteBan(guildId: string, userId: string, now = Date.now()): void {
+  for (const [key, at] of recentBans) if (now - at > 60_000) recentBans.delete(key);
+  recentBans.set(`${guildId}:${userId}`, now);
+}
+
 export async function handleMemberWelcomeLeave(
   member: GuildMember | PartialGuildMember,
-  wasBanned: boolean,
   cfg: GuildConfigDoc
 ): Promise<void> {
-  await dispatchWelcomeMessages(member, wasBanned ? 'ban' : 'goodbye', cfg);
+  if (!cfg.enabledPlugins?.welcome) return;
+  const hasBanMessage = cfg.welcome.messages.some((m) => m.type === 'ban');
+  if (hasBanMessage) await new Promise((resolve) => setTimeout(resolve, BAN_NOTICE_WAIT_MS));
+  const banned = recentBans.has(`${member.guild.id}:${member.id}`);
+  await dispatchWelcomeMessages(member, banned && hasBanMessage ? 'ban' : 'goodbye', cfg);
 }

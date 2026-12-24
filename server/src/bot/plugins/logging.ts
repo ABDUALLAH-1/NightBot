@@ -61,7 +61,7 @@ export function resolveLogChannelId(
   if (log.separateEvents && evCfg.channelId) {
     return evCfg.channelId;
   }
-  return evCfg.channelId || log.defaultChannelId || null;
+  return log.defaultChannelId || null;
 }
 
 /** Role ids for the "Ignored Roles" setting. */

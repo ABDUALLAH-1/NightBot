@@ -18,6 +18,7 @@ import {
   isMemberAdmin,
   isMemberMod,
   memberMeetsLevel,
+  toReplyBody,
   type CommandPermissionLevel,
   type CommandReplyPayload,
   type UnifiedCommandContext,
@@ -170,9 +171,7 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
       }
       return;
     }
-    const opts = normalized.embed
-      ? { embeds: [normalized.embed], allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } }
-      : { content: normalized.content ?? '', allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } };
+    const opts = toReplyBody(normalized, cfg);
 
     if (cfg.core.useDiscordReply) {
       await message.reply(opts).catch(() => null);
@@ -260,9 +259,7 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
     interaction,
     reply: async (payload) => {
       const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
-      const body = p.embed
-        ? { embeds: [p.embed], allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } }
-        : { content: p.content || 'Done.', allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } };
+      const body = toReplyBody(p, cfg);
       const isPrivate = p.ephemeral || p.silent;
       if (isPrivate && !responded && (interaction.deferred || interaction.replied)) {
         // The defer was public; drop it and answer privately so ephemeral text is not shown to everyone.

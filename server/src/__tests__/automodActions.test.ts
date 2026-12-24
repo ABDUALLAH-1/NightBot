@@ -51,7 +51,10 @@ function setup(filter: object, automod: object = {}, logging: object | null = nu
   return { run, message, dms };
 }
 
-const LOG_ON = { events: { discordAutomodActionExecution: { enabled: true, channelId: 'logs' } } };
+const LOG_ON = {
+  separateEvents: true,
+  events: { discordAutomodActionExecution: { enabled: true, channelId: 'logs' } },
+};
 
 beforeEach(() => vi.clearAllMocks());
 

@@ -1,6 +1,7 @@
 import {
   EmbedBuilder,
   PermissionsBitField,
+  type BaseMessageOptions,
   type ChatInputCommandInteraction,
   type Guild,
   type GuildMember,
@@ -13,6 +14,7 @@ import { loadEnv } from '../../config/env.js';
 export interface CommandReplyPayload {
   content?: string;
   embed?: EmbedBuilder;
+  components?: BaseMessageOptions['components'];
   ephemeral?: boolean;
   silent?: boolean;
 }
@@ -48,8 +50,27 @@ export function buildNightEmbed(
   return new EmbedBuilder()
     .setTitle(title.slice(0, 256))
     .setDescription(description.slice(0, 4096))
-    .setColor(Number.parseInt(colorHex.replace('#', ''), 16))
+    .setColor(
+      Number.parseInt((/^#[0-9a-f]{6}$/i.test(colorHex) ? colorHex : NIGHTBOT_BRAND.COLOR_PRIMARY_HEX).slice(1), 16)
+    )
     .setTimestamp();
+}
+
+/** The Discord message for a command reply, honoring "Respond with embeds". Replies never ping anyone. */
+export function toReplyBody(
+  payload: CommandReplyPayload | string,
+  cfg: Pick<GuildConfigDoc, 'core'>,
+  emptyText = 'Done.'
+): Pick<BaseMessageOptions, 'content' | 'embeds' | 'components' | 'allowedMentions'> {
+  const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
+  const shared = { allowedMentions: { parse: [] }, ...(p.components ? { components: p.components } : {}) };
+  if (p.embed) return { embeds: [p.embed], ...shared };
+  const text = p.content || emptyText;
+  if (!cfg.core.respondWithEmbeds) return { content: text, ...shared };
+  const embed = new EmbedBuilder()
+    .setDescription(text.slice(0, 4096))
+    .setColor(Number.parseInt(NIGHTBOT_BRAND.COLOR_PRIMARY_HEX.slice(1), 16));
+  return { embeds: [embed], ...shared };
 }
 
 export function isMemberAdmin(member: GuildMember): boolean {

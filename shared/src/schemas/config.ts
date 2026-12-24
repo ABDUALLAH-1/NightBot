@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AUTO_REPLY_TRIGGERS } from '../constants/autoReply.js';
 import { DISCORD_LIMITS, NIGHTBOT_BRAND } from '../constants/limits.js';
 
 const urlString = z.string().max(DISCORD_LIMITS.EMBED_MAX_URL).url().or(z.literal(''));
@@ -185,21 +186,7 @@ export const CustomCommandSchema = z.object({
 });
 
 export const AutoReplyTriggerSchema = z.object({
-  type: z.enum([
-    'text',
-    'message_pinned',
-    'boost',
-    'boost_level_1',
-    'boost_level_2',
-    'boost_level_3',
-    'any_sticker',
-    'specific_sticker',
-    'any_emoji',
-    'specific_emoji',
-    'discord_invite',
-    'spotify_invite',
-    'poll',
-  ]),
+  type: z.enum(AUTO_REPLY_TRIGGERS.map((t) => t.type)),
   value: z.string().max(500).default(''),
   wildcard: z.boolean().default(false),
 });

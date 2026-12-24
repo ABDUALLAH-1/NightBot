@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Modal, Switch, toast } from '@heroui/react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
-import type { MessagePayload } from '@nightbot/shared';
+import { AUTO_REPLY_TRIGGERS, type MessagePayload } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { EmojiPicker } from '../../components/common/EmojiPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
@@ -33,6 +33,8 @@ const EMPTY_AR: AutoReplyDoc = {
   deleteTrigger: false,
   allowMentions: false,
 };
+
+const placeholderFor = (type: string) => AUTO_REPLY_TRIGGERS.find((t) => t.type === type)?.placeholder ?? null;
 
 export function AutoReplyPage() {
   const { guildId } = useParams();
@@ -168,23 +170,17 @@ export function AutoReplyPage() {
                         }}
                         className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-xs"
                       >
-                        <option value="text">Text Match ({'{*}'} = any)</option>
-                        <option value="boost">Server Boost</option>
-                        <option value="boost_level_1">Boost Level 1</option>
-                        <option value="boost_level_2">Boost Level 2</option>
-                        <option value="boost_level_3">Boost Level 3</option>
-                        <option value="pin">Message Pinned</option>
-                        <option value="discord_invite">Discord Invite</option>
-                        <option value="spotify_invite">Spotify Link</option>
-                        <option value="poll">Poll</option>
-                        <option value="sticker">Sticker</option>
-                        <option value="specific_emoji">Specific Emoji ID</option>
-                        <option value="image">Image Attachment</option>
+                        {AUTO_REPLY_TRIGGERS.map((t) => (
+                          <option key={t.type} value={t.type}>
+                            {t.label}
+                          </option>
+                        ))}
                       </select>
                       <Input
                         className="sm:col-span-2"
                         value={tr.value}
-                        placeholder="Keyword, {*}, or emoji ID"
+                        disabled={!placeholderFor(tr.type)}
+                        placeholder={placeholderFor(tr.type) ?? 'Nothing to fill in'}
                         onChange={(e) => {
                           const copy = [...editing.triggers];
                           copy[idx] = { ...tr, value: e.target.value };
