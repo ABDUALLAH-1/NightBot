@@ -43,3 +43,39 @@ _Avoid_: Ticket log
 **Image Card**:
 A picture NightBot draws for a member, such as a welcome card or a level card.
 _Avoid_: Banner, embed
+
+**Join Verification**:
+The check a new member passes to prove they are a real person before they can use the server.
+_Avoid_: Verification on its own, captcha, Roblox verification
+
+**Roblox Link**:
+The connection between a member's Discord account and their Roblox account, made with `/verify`.
+_Avoid_: Verification
+
+**Trusted Staff**:
+People the server owner picked to have higher anti-nuke limits. They are still limited; only the owner is exempt.
+_Avoid_: Whitelist, exempt staff
+
+**Raid**:
+A wave of accounts joining within seconds, handled and recorded as one event.
+_Avoid_: Nuke, spam
+
+**Nuke**:
+Mass damage to a server by someone who already has power in it, such as deleting many channels.
+_Avoid_: Raid
+
+**Case**:
+The numbered record of one moderation action against one member.
+_Avoid_: Ticket, modlog, punishment
+
+**Points**:
+The punishment score Auto Punish adds to a member for breaking rules.
+_Avoid_: XP, coins, score
+
+**XP**:
+What a member earns by taking part in chat and voice, which raises their Level.
+_Avoid_: Points, coins
+
+**Coins**:
+The play currency members earn and spend inside one server. It has no real-money value.
+_Avoid_: Points, credits, XP
