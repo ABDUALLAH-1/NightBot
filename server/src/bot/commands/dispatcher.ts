@@ -7,6 +7,7 @@ import {
 } from 'discord.js';
 import { BUILT_IN_COMMANDS, FUN_COMMANDS } from '@nightbot/shared';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
@@ -154,6 +155,7 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
     const normalized: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
     if (normalized.silent) {
       if (message.deletable && cfg.moderation.deleteModInvocation) {
+        markOwnDeletion(message.id);
         await message.delete().catch(() => null);
       }
       return;

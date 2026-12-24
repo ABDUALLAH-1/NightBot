@@ -2,6 +2,7 @@ import type { Message } from 'discord.js';
 import type { MessagePayload } from '@nightbot/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
+import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { resolveVariables } from '../../services/variableEngine.js';
@@ -149,6 +150,7 @@ export async function handleCustomCommand(
   }
 
   if (cmd.deleteTrigger && message.deletable) {
+    markOwnDeletion(message.id);
     await message.delete().catch(() => null);
   }
 

@@ -31,7 +31,11 @@ export async function cacheMessageSnapshot(message: Message, cfg: GuildConfigDoc
   ).catch(() => null);
 }
 
-function resolveLogChannelId(cfg: GuildConfigDoc, eventKey: LoggingEventKey, sourceChannelId?: string): string | null {
+export function resolveLogChannelId(
+  cfg: GuildConfigDoc,
+  eventKey: LoggingEventKey,
+  sourceChannelId?: string
+): string | null {
   const log = cfg.logging;
   const evCfg = log.events?.[eventKey];
   if (!evCfg || !evCfg.enabled) return null;

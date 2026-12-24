@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { AutoPunishConfig, AutoPunishRule } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
+import { DurationField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { useSectionConfig } from './useSectionConfig.js';
 
@@ -87,7 +88,7 @@ export function AutoPunishPage() {
               {data.rules.map((r, idx) => (
                 <div
                   key={r.id}
-                  className="grid gap-3 sm:grid-cols-5 rounded-xl border border-border bg-surface-secondary/40 p-3 items-end"
+                  className="grid gap-3 sm:grid-cols-3 rounded-xl border border-border bg-surface-secondary/40 p-3 items-end"
                 >
                   {data.mode === 'thresholds' && (
                     <div>
@@ -105,6 +106,8 @@ export function AutoPunishPage() {
                         <option value="warn">Warns</option>
                         <option value="mute">Mutes</option>
                         <option value="kick">Kicks</option>
+                        <option value="softban">Softbans</option>
+                        <option value="ban">Bans</option>
                       </select>
                     </div>
                   )}
@@ -131,6 +134,7 @@ export function AutoPunishPage() {
                       }}
                       className="w-full rounded-xl border border-field-border bg-field-background px-2.5 py-2 text-sm"
                     >
+                      <option value="warn">Warn</option>
                       <option value="temp_mute">Temp Mute</option>
                       <option value="perm_mute">Perm Mute</option>
                       <option value="kick">Kick</option>
@@ -139,6 +143,28 @@ export function AutoPunishPage() {
                       <option value="perm_ban">Perm Ban</option>
                     </select>
                   </div>
+                  <DurationField
+                    label="Only Count the Last"
+                    placeholder="All time"
+                    valueMs={r.timeframeMs}
+                    onChange={(timeframeMs) => {
+                      const copy = [...data.rules];
+                      copy[idx] = { ...r, timeframeMs };
+                      setData({ ...data, rules: copy });
+                    }}
+                  />
+                  {(r.action === 'temp_mute' || r.action === 'temp_ban') && (
+                    <DurationField
+                      label="Punishment Length"
+                      placeholder={r.action === 'temp_mute' ? '1 hour' : '1 day'}
+                      valueMs={r.durationMs}
+                      onChange={(durationMs) => {
+                        const copy = [...data.rules];
+                        copy[idx] = { ...r, durationMs };
+                        setData({ ...data, rules: copy });
+                      }}
+                    />
+                  )}
                   <div>
                     <Label>Reason</Label>
                     <Input

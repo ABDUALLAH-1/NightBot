@@ -4,6 +4,7 @@ import type { Message, TextChannel } from 'discord.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
 import { evaluateAutoPunish } from '../../services/autoPunishService.js';
+import { applyAutomaticPunishment } from '../../services/punishmentService.js';
 import {
   createModCase,
   editModCaseReason,
@@ -86,57 +87,14 @@ async function runAutoPunishHook(ctx: UnifiedCommandContext, targetId: string) {
   const evalRes = evaluateAutoPunish(ctx.config.autoPunish, cases as never[]);
   if (!evalRes) return;
 
-  const member = await ctx.guild.members.fetch(targetId).catch(() => null);
   const { action, durationMs, reason } = evalRes.rule;
-  const ruleReason = reason || `Auto Punish triggered (${evalRes.currentScore})`;
-
-  if (action === 'temp_mute' || action === 'perm_mute') {
-    if (member && member.moderatable) {
-      await member.timeout(durationMs ?? 3_600_000, ruleReason).catch(() => null);
-    }
-    await createModCase({
-      guildId: ctx.guild.id,
-      action: 'mute',
-      targetId,
-      moderatorId: ctx.guild.client.user?.id ?? ctx.authorId,
-      reason: ruleReason,
-      durationMs: action === 'temp_mute' ? (durationMs ?? 3_600_000) : null,
-      automatic: true,
-    });
-  } else if (action === 'kick') {
-    if (member && member.kickable) await member.kick(ruleReason).catch(() => null);
-    await createModCase({
-      guildId: ctx.guild.id,
-      action: 'kick',
-      targetId,
-      moderatorId: ctx.guild.client.user?.id ?? ctx.authorId,
-      reason: ruleReason,
-      automatic: true,
-    });
-  } else if (action === 'temp_ban' || action === 'perm_ban') {
-    if (member && !member.bannable) return;
-    await ctx.guild.members.ban(targetId, { reason: ruleReason }).catch(() => null);
-    const banDuration = action === 'temp_ban' ? (durationMs ?? 86_400_000) : null;
-    const created = await createModCase({
-      guildId: ctx.guild.id,
-      action: 'ban',
-      targetId,
-      moderatorId: ctx.guild.client.user?.id ?? ctx.authorId,
-      reason: ruleReason,
-      durationMs: banDuration,
-      automatic: true,
-    });
-    if (banDuration) {
-      // Without this the "temporary" ban would never be lifted.
-      await ScheduledTaskModel.create({
-        kind: 'temp_ban_expire',
-        guildId: ctx.guild.id,
-        targetId,
-        caseNumber: created.caseNumber,
-        executeAt: new Date(Date.now() + banDuration),
-      });
-    }
-  }
+  await applyAutomaticPunishment({
+    guild: ctx.guild,
+    targetId,
+    action,
+    durationMs,
+    reason: reason || `Auto Punish triggered (${evalRes.currentScore})`,
+  });
 }
 
 async function dmUserNotice(

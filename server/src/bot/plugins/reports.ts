@@ -8,6 +8,7 @@ import {
 } from 'discord.js';
 import { ReportModel } from '../../db/models/Community.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { buildNightEmbed, parseSnowflake, type UnifiedCommandContext } from '../commands/helpers.js';
 
 export function evaluateReportThreshold(params: {
@@ -95,6 +96,7 @@ export async function handleReportSubmission(ctx: UnifiedCommandContext): Promis
   if (evalRes.shouldAutoDelete && targetType === 'message' && !reportDoc.autoDeleted) {
     const ch = await guild.channels.fetch(msgChannelId).catch(() => null);
     if (ch && ch.isTextBased() && !ch.isDMBased()) {
+      markOwnDeletion(targetId);
       await (ch as TextChannel).messages.delete(targetId).catch(() => null);
       reportDoc.autoDeleted = true;
     }

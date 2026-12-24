@@ -123,7 +123,7 @@ export function normalizeForBadWords(text: string): string {
 }
 
 function isExempt(
-  input: AutomodMessageInput,
+  input: Pick<AutomodMessageInput, 'channelId' | 'parentId' | 'memberRoleIds'>,
   ignoredChannels?: string[],
   ignoredCategories?: string[],
   ignoredRoles?: string[]
@@ -392,6 +392,36 @@ export function evaluateAutomodMessage(
   }
 
   return null;
+}
+
+export interface GhostMentionInput {
+  channelId: string;
+  parentId: string | null;
+  authorId: string;
+  memberRoleIds: string[];
+  isBot: boolean;
+  isModeratorOrAdmin: boolean;
+  mentionedUserIds: string[];
+  mentionedRoleIds: string[];
+  createdAtMs: number;
+  deletedAtMs: number;
+}
+
+/** A Ghost Mention: pinging someone and deleting the message soon after, so they find nothing. */
+export function evaluateGhostMention(
+  input: GhostMentionInput,
+  settings: Pick<AutomodSettingsInput, 'ignoredChannels' | 'ignoredCategories' | 'ignoredRoles' | 'filters'>
+): AutomodHit | null {
+  const f = settings.filters.ghostMentions;
+  if (!f || f.action === 'disabled' || input.isBot || input.isModeratorOrAdmin) return null;
+  if (isExempt(input, settings.ignoredChannels, settings.ignoredCategories, settings.ignoredRoles)) return null;
+  if (isExempt(input, f.ignoredChannels, f.ignoredCategories, f.ignoredRoles)) return null;
+  if (input.deletedAtMs - input.createdAtMs > (f.windowSec ?? 60) * 1000) return null;
+
+  const pinged = input.mentionedUserIds.filter((id) => id !== input.authorId);
+  if (pinged.length === 0 && input.mentionedRoleIds.length === 0) return null;
+  const names = [...pinged.map((id) => `<@${id}>`), ...input.mentionedRoleIds.map((id) => `<@&${id}>`)];
+  return hit('ghostMentions', f, `Deleted a message that mentioned ${names.slice(0, 5).join(', ')}`);
 }
 
 export interface TimeoutableMember {

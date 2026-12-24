@@ -5,6 +5,7 @@ import type { AutomodAction, AutomodConfig, AutomodFilterConfig, AutomodFilterKe
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { MultiChannelPicker, SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { NumberField, TextField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { TagInput } from '../../components/common/TagInput.js';
@@ -38,7 +39,7 @@ const FILTER_META: Array<{ key: AutomodFilterKey; label: string; desc: string }>
   {
     key: 'ghostMentions',
     label: 'Ghost Mentions',
-    desc: 'Warns or applies non-overwriting timeout when pings are deleted.',
+    desc: 'Catches members who ping someone and delete the message right after.',
   },
   { key: 'imageSpam', label: 'Image Spam', desc: 'Caps image attachments per message.' },
   { key: 'files', label: 'Blocked File Extensions', desc: 'Blocks dangerous attachments such as .exe, .bat, .msi.' },
@@ -171,7 +172,9 @@ export function AutomodPage() {
                       <option value="temp_mute">Temp Mute</option>
                       <option value="perm_mute">Perm Mute</option>
                       <option value="kick">Kick</option>
+                      <option value="softban">Softban</option>
                       <option value="temp_ban">Temp Ban</option>
+                      <option value="perm_ban">Perm Ban</option>
                     </select>
                   </div>
                   <div>
@@ -270,6 +273,24 @@ export function AutomodPage() {
                     />
                   </div>
                 </div>
+
+                <TextField
+                  label="Custom Warning Message"
+                  hint="Posted in the channel for 10 seconds and used in the DM. {user} mentions the member. Only for actions that warn."
+                  value={activeFilter.customWarningMessage ?? ''}
+                  maxLength={500}
+                  onChange={(customWarningMessage) => updateFilter(editingKey, { customWarningMessage })}
+                />
+
+                {editingKey === 'ghostMentions' && (
+                  <NumberField
+                    label="Count as a Ghost Mention When Deleted Within (Seconds)"
+                    min={5}
+                    max={600}
+                    value={activeFilter.windowSec ?? 60}
+                    onChange={(windowSec) => updateFilter(editingKey, { windowSec })}
+                  />
+                )}
 
                 {editingKey === 'badWords' && (
                   <div className="space-y-3">
@@ -376,6 +397,15 @@ export function AutomodPage() {
                         />
                       </div>
                     )}
+                    {editingKey === 'multiUserSpam' && (
+                      <NumberField
+                        label="Different Members Needed"
+                        min={2}
+                        max={50}
+                        value={activeFilter.maxUsers ?? 3}
+                        onChange={(maxUsers) => updateFilter(editingKey, { maxUsers })}
+                      />
+                    )}
                   </div>
                 )}
 
@@ -417,6 +447,14 @@ export function AutomodPage() {
                     <MultiChannelPicker
                       values={activeFilter.ignoredChannels}
                       onChange={(ignoredChannels) => updateFilter(editingKey, { ignoredChannels })}
+                    />
+                  </div>
+                  <div>
+                    <Label>Per-Filter Ignored Categories</Label>
+                    <MultiChannelPicker
+                      filter="category"
+                      values={activeFilter.ignoredCategories}
+                      onChange={(ignoredCategories) => updateFilter(editingKey, { ignoredCategories })}
                     />
                   </div>
                   <div>
