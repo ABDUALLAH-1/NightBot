@@ -1,6 +1,7 @@
 import { AuditLogEvent, type Message, type PartialMessage, type TextChannel } from 'discord.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { AutomodInfractionModel } from '../../db/models/Moderation.js';
+import { findRecentAuditEntry } from '../../services/auditLog.js';
 import { createModCase } from '../../services/caseService.js';
 import { isOwnDeletion, markOwnDeletion } from '../../services/ownDeletions.js';
 import { applyAutomaticPunishment } from '../../services/punishmentService.js';
@@ -162,15 +163,16 @@ export async function runAutomodOnMessage(message: Message, cfg: GuildConfigDoc)
 
 /** Discord never says who deleted a message; the audit log only lists deletions by someone else. */
 async function wasDeletedByModerator(message: Message): Promise<boolean> {
-  const logs = await message.guild!.fetchAuditLogs({ type: AuditLogEvent.MessageDelete, limit: 5 }).catch(() => null);
-  return Boolean(
-    logs?.entries.some(
-      (e) =>
-        e.targetId === message.author.id &&
-        e.extra.channel.id === message.channel.id &&
-        Date.now() - e.createdTimestamp < MOD_DELETE_WINDOW_MS
-    )
+  const entry = await findRecentAuditEntry(
+    message.guild!,
+    [AuditLogEvent.MessageDelete],
+    (e) =>
+      e.targetId === message.author.id &&
+      (e.extra as unknown as { channel?: { id: string } } | null)?.channel?.id === message.channel.id,
+    // Several deletions in a row are added to the first entry, which keeps its original time.
+    MOD_DELETE_WINDOW_MS
   );
+  return entry !== null;
 }
 
 export async function runGhostMentionCheck(message: Message | PartialMessage, cfg: GuildConfigDoc): Promise<void> {

@@ -10,6 +10,7 @@ import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
+import { logCommandUse } from '../plugins/logging.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
 import { executeAdminCommand } from './admin.js';
 import { executeFunCommand } from './fun.js';
@@ -114,6 +115,15 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
       .trim()
       .slice(0, 120),
     dangerous: meta?.category === 'moderation' || meta?.category === 'admin',
+  });
+
+  void logCommandUse({
+    guild,
+    cfg: config,
+    member,
+    userId: ctx.authorId,
+    channelId: ctx.channelId,
+    text: `/${canonicalName} ${ctx.rawArgs}`,
   });
 
   if (await executeInfoCommand(ctx)) return true;

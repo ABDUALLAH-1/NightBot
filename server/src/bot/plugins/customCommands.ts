@@ -6,6 +6,7 @@ import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { resolveVariables } from '../../services/variableEngine.js';
+import { logCommandUse } from './logging.js';
 
 const cooldownBuckets = new Map<string, number>();
 
@@ -15,6 +16,11 @@ const cooldownSweep = setInterval(() => {
   for (const [key, readyAt] of cooldownBuckets) if (readyAt <= now) cooldownBuckets.delete(key);
 }, 10 * 60_000);
 cooldownSweep.unref?.();
+
+/** A "global" cooldown is shared by the whole server; otherwise every member has their own. */
+export function cooldownKey(guildId: string, command: string, userId: string, type?: 'user' | 'global'): string {
+  return type === 'global' ? `${guildId}:${command}` : `${guildId}:${command}:${userId}`;
+}
 
 export async function handleCustomCommand(
   message: Message,
@@ -65,10 +71,9 @@ export async function handleCustomCommand(
   }
 
   // Cooldown enforcement
-  const cd = (cmd.cooldown ?? {}) as { seconds?: number; type?: 'user' | 'server'; message?: string };
+  const cd = (cmd.cooldown ?? {}) as { seconds?: number; type?: 'user' | 'global'; message?: string };
   if (cd.seconds && cd.seconds > 0) {
-    const scopeKey =
-      cd.type === 'server' ? `${message.guild.id}:${cmd.name}` : `${message.guild.id}:${cmd.name}:${message.author.id}`;
+    const scopeKey = cooldownKey(message.guild.id, cmd.name, message.author.id, cd.type);
     const nextReadyAt = cooldownBuckets.get(scopeKey) ?? 0;
     const now = Date.now();
     if (nextReadyAt > now) {
@@ -84,6 +89,15 @@ export async function handleCustomCommand(
     }
     cooldownBuckets.set(scopeKey, now + cd.seconds * 1000);
   }
+
+  void logCommandUse({
+    guild: message.guild,
+    cfg,
+    member: message.member,
+    userId: message.author.id,
+    channelId: message.channel.id,
+    text: message.content,
+  });
 
   const varCtx = {
     scope: 'custom_command' as const,

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { requiredLevelFor } from '../bot/commands/dispatcher.js';
 import { checkModerationTarget, memberMeetsLevel } from '../bot/commands/helpers.js';
 import { pruneAutomodState } from '../bot/plugins/automodActions.js';
-import { safeListener } from '../bot/wireEvents.js';
+import { safeListener } from '../bot/safeListener.js';
 import { isSafeRedirect } from '../api/routes/auth.js';
 import { sanitizeAnswers, toPublicQuestions } from '../api/routes/forms.js';
 import {

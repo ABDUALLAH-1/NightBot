@@ -24,6 +24,7 @@ export function createDiscordClient(): Client {
       GatewayIntentBits.GuildIntegrations,
       GatewayIntentBits.GuildInvites,
       GatewayIntentBits.GuildVoiceStates,
+      GatewayIntentBits.GuildScheduledEvents,
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.GuildMessageReactions,
       GatewayIntentBits.DirectMessages,

@@ -30,7 +30,7 @@ interface CustomCmdDoc {
   };
   cooldown: {
     seconds: number;
-    type: 'user' | 'server';
+    type: 'user' | 'global';
     message?: string;
   };
 }
@@ -212,13 +212,13 @@ export function CustomCommandsPage() {
                       onChange={(e) =>
                         setEditing({
                           ...editing,
-                          cooldown: { ...editing.cooldown, type: e.target.value as 'user' | 'server' },
+                          cooldown: { ...editing.cooldown, type: e.target.value as 'user' | 'global' },
                         })
                       }
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
                       <option value="user">Per User</option>
-                      <option value="server">Per Server</option>
+                      <option value="global">Per Server</option>
                     </select>
                   </div>
                 </div>

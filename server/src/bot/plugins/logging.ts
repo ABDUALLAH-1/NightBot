@@ -1,4 +1,11 @@
-import { AttachmentBuilder, type Guild, type Message, type PartialMessage, type TextChannel } from 'discord.js';
+import {
+  AttachmentBuilder,
+  type Guild,
+  type GuildMember,
+  type Message,
+  type PartialMessage,
+  type TextChannel,
+} from 'discord.js';
 import type { LoggingEventKey } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { MessageCacheModel } from '../../db/models/System.js';
@@ -57,6 +64,11 @@ export function resolveLogChannelId(
   return evCfg.channelId || log.defaultChannelId || null;
 }
 
+/** Role ids for the "Ignored Roles" setting. */
+export function roleIdsOf(member: GuildMember | null | undefined): string[] | undefined {
+  return member ? [...member.roles.cache.keys()] : undefined;
+}
+
 export async function emitGuildLog(params: {
   guild: Guild;
   cfg: GuildConfigDoc;
@@ -64,18 +76,18 @@ export async function emitGuildLog(params: {
   title: string;
   description: string;
   sourceChannelId?: string;
-  actorRoleIds?: string[];
+  memberRoleIds?: string[];
   attachmentText?: { filename: string; content: string };
 }): Promise<void> {
-  const { guild, cfg, eventKey, title, description, sourceChannelId, actorRoleIds, attachmentText } = params;
+  const { guild, cfg, eventKey, title, description, sourceChannelId, memberRoleIds, attachmentText } = params;
   if (!cfg.enabledPlugins?.logging) return;
 
   const evCfg = cfg.logging.events?.[eventKey];
   if (!evCfg?.enabled) return;
 
-  if (actorRoleIds) {
-    if (actorRoleIds.some((r) => cfg.logging.ignoredRoles.includes(r))) return;
-    if (actorRoleIds.some((r) => evCfg.ignoredRoles?.includes(r))) return;
+  if (memberRoleIds) {
+    if (memberRoleIds.some((r) => cfg.logging.ignoredRoles.includes(r))) return;
+    if (memberRoleIds.some((r) => evCfg.ignoredRoles?.includes(r))) return;
   }
 
   const targetChannelId = resolveLogChannelId(cfg, eventKey, sourceChannelId);
@@ -108,6 +120,26 @@ export async function emitGuildLog(params: {
   await (ch as TextChannel).send({ embeds: [buildNightEmbed(title, description, colorHex)], files }).catch(() => null);
 }
 
+export function logCommandUse(use: {
+  guild: Guild;
+  cfg: GuildConfigDoc;
+  member: GuildMember | null;
+  userId: string;
+  channelId: string;
+  text: string;
+}): Promise<void> {
+  const shown = use.text.trim().replaceAll('`', "'").slice(0, 300);
+  return emitGuildLog({
+    guild: use.guild,
+    cfg: use.cfg,
+    eventKey: 'commandLogs',
+    sourceChannelId: use.channelId,
+    memberRoleIds: roleIdsOf(use.member),
+    title: 'Command Used',
+    description: `**User:** <@${use.userId}>\n**Channel:** <#${use.channelId}>\n**Command:** \`${shown}\``,
+  });
+}
+
 export async function handleLoggedMessageDelete(message: Message | PartialMessage, cfg: GuildConfigDoc): Promise<void> {
   if (!message.guild || message.author?.bot) return;
   const cached = await MessageCacheModel.findById(message.id).lean<{
@@ -123,12 +155,14 @@ export async function handleLoggedMessageDelete(message: Message | PartialMessag
   }
 
   const authorId = message.author?.id ?? cached?.authorId ?? 'Unknown';
+  const member = message.member ?? message.guild.members.cache.get(authorId);
   const content = message.content || cached?.content || '[Unavailable / Uncached]';
   await emitGuildLog({
     guild: message.guild,
     cfg,
     eventKey: 'messageDelete',
     sourceChannelId: message.channel.id,
+    memberRoleIds: roleIdsOf(member),
     title: 'Message Deleted',
     description: `**Author:** <@${authorId}>\n**Channel:** <#${message.channel.id}>\n**Content:** ${content.slice(0, 1500)}`,
   });

@@ -17,27 +17,32 @@ import {
 } from './plugins/automodActions.js';
 import { handleAutoReply } from './plugins/autoReply.js';
 import { autoSlowmodeController } from './plugins/autoSlowmode.js';
-import { cacheMessageSnapshot, emitGuildLog, handleLoggedMessageDelete } from './plugins/logging.js';
+import { cacheMessageSnapshot, emitGuildLog, handleLoggedMessageDelete, roleIdsOf } from './plugins/logging.js';
+import { safeListener } from './safeListener.js';
 import { handleReactionRoleButton, handleReactionRoleReaction } from './plugins/reactionRoles.js';
+import { wireServerLogs } from './plugins/serverLogs.js';
 import { handleReportInteraction } from './plugins/reports.js';
 import { handleStarboardReaction } from './plugins/starboard.js';
 import { handleSuggestionInteraction } from './plugins/suggestions.js';
 import { handleMemberWelcomeJoin, handleMemberWelcomeLeave } from './plugins/welcome.js';
 
-/**
- * Wraps an async event listener so a rejected promise is logged instead of becoming an
- * unhandled rejection (which would stop the Node process).
- */
-export function safeListener<A extends unknown[]>(
-  name: string,
-  fn: (...args: A) => Promise<unknown>
-): (...args: A) => void {
-  return (...args: A) => {
-    fn(...args).catch((err) => console.error(`[NightBot] ${name} handler error:`, err));
-  };
+type FlaggedMessage = {
+  partial: boolean;
+  editedTimestamp: number | null;
+  flags: { has: (flag: MessageFlags) => boolean } | null;
+};
+
+/** Publishing an announcement arrives as an edit that adds the "crossposted" flag. */
+export function wasJustPublished(before: FlaggedMessage, after: FlaggedMessage): boolean {
+  if (!after.flags?.has(MessageFlags.Crossposted)) return false;
+  // For a message NightBot never saw, an edit time means it was published earlier and is now being edited.
+  if (before.partial) return after.editedTimestamp === null;
+  return !before.flags?.has(MessageFlags.Crossposted);
 }
 
 export function wireBotEvents(client: Client): void {
+  wireServerLogs(client);
+
   client.on(
     Events.MessageCreate,
     safeListener('MessageCreate', async (message) => {
@@ -189,6 +194,7 @@ export function wireBotEvents(client: Client): void {
         guild: member.guild,
         cfg,
         eventKey: 'memberLeave',
+        memberRoleIds: member.partial ? undefined : roleIdsOf(member),
         title: 'Member Left',
         description: `<@${member.id}> (**${member.user?.username ?? member.id}**) left the server.`,
       });
@@ -236,14 +242,26 @@ export function wireBotEvents(client: Client): void {
   client.on(
     Events.MessageUpdate,
     safeListener('MessageUpdate', async (oldMsg, newMsg) => {
-      if (!newMsg.guild || newMsg.author?.bot) return;
+      if (!newMsg.guild) return;
       const cfg = await getGuildConfig(newMsg.guild.id);
+      if (wasJustPublished(oldMsg, newMsg)) {
+        await emitGuildLog({
+          guild: newMsg.guild,
+          cfg,
+          eventKey: 'messagePublish',
+          sourceChannelId: newMsg.channel.id,
+          title: 'Announcement Published',
+          description: `**Author:** <@${newMsg.author?.id}>\n**Channel:** <#${newMsg.channel.id}>\n[Jump to Message](${newMsg.url})`,
+        });
+      }
+      if (newMsg.author?.bot) return;
       if (oldMsg.content === newMsg.content) return;
       await emitGuildLog({
         guild: newMsg.guild,
         cfg,
         eventKey: 'messageEdit',
         sourceChannelId: newMsg.channel.id,
+        memberRoleIds: roleIdsOf(newMsg.member),
         title: 'Message Edited',
         description: `**Author:** <@${newMsg.author?.id}>\n**Channel:** <#${newMsg.channel.id}>\n**Before:** ${(oldMsg.content ?? '[Uncached]').slice(0, 700)}\n**After:** ${(newMsg.content ?? '').slice(0, 700)}`,
       });
@@ -303,6 +321,7 @@ export function wireBotEvents(client: Client): void {
           cfg,
           eventKey: 'voiceJoin',
           sourceChannelId: newState.channelId,
+          memberRoleIds: roleIdsOf(newState.member),
           title: 'Voice Join',
           description: `<@${newState.id}> joined <#${newState.channelId}>`,
         });
@@ -312,6 +331,7 @@ export function wireBotEvents(client: Client): void {
           cfg,
           eventKey: 'voiceLeave',
           sourceChannelId: oldState.channelId,
+          memberRoleIds: roleIdsOf(oldState.member),
           title: 'Voice Leave',
           description: `<@${newState.id}> left <#${oldState.channelId}>`,
         });
@@ -321,6 +341,7 @@ export function wireBotEvents(client: Client): void {
           cfg,
           eventKey: 'voiceSwitch',
           sourceChannelId: newState.channelId,
+          memberRoleIds: roleIdsOf(newState.member),
           title: 'Voice Switch',
           description: `<@${newState.id}> moved from <#${oldState.channelId}> to <#${newState.channelId}>`,
         });
