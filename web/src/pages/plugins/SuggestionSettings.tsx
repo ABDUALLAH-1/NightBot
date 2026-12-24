@@ -57,7 +57,7 @@ function FormFields({ data, onChange }: SettingsProps) {
 
   return (
     <Card className="nb-glow-card">
-      <Card.Header className="flex items-center justify-between">
+      <Card.Header className="flex flex-row items-center justify-between">
         <Card.Title>
           Form Questions ({data.modalFields.length}/{max})
         </Card.Title>
@@ -230,7 +230,7 @@ function ActionFields(props: {
 function ReviewButtons({ data, onChange, columns }: SettingsProps) {
   return (
     <Card className="nb-glow-card">
-      <Card.Header className="flex items-center justify-between">
+      <Card.Header className="flex flex-row items-center justify-between">
         <Card.Title>Review Buttons ({data.reviewButtons.length}/5)</Card.Title>
         {data.reviewButtons.length < 5 && (
           <Button size="sm" variant="secondary" onPress={() => onChange(addReviewButton(data, String(Date.now())))}>

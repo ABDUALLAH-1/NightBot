@@ -39,15 +39,15 @@
 
 Each task: failing test, watch it fail, implement, watch it pass, run the checks, commit.
 
-- [ ] **1. Saving.** `validation.ts`: `OPTIONAL_SECTION_FIELDS: Record<string, Record<string, 'snowflake' | 'text'>>` holds the 14 optional fields; `validateSectionPatch(shape, body, optional)` accepts them; `null` clears. Web: `lib/sectionPatch.ts` `buildSectionPatch(saved, data)` sends `null` for a cleared key. Tests: every optional field saves on a new server; clearing removes it; unknown fields still 400.
-- [ ] **2. Privacy and data removal.** `cacheMessageSnapshot(message, cfg)` stores only when Logging is on and a message event is on. `services/guildDataService.ts`: `scheduleGuildDataDeletion(guildId, now)`, `cancelGuildDataDeletion(guildId)`, `reconcileDepartedGuilds(presentIds, now)`, `deleteGuildData(guildId)` (every model with a `guildId`). Task kind `guild_data_delete`, 30 days, rechecks that the bot is still gone.
-- [ ] **3. Automatic punishments.** `services/punishmentService.ts` `applyAutomaticPunishment(input)` handles all 7 actions once for Automod and Auto Punish (Warn and Softban did nothing). Dashboard: rule duration and time window, all tracked actions.
-- [ ] **4. Automod.** `evaluateGhostMention(input, settings)`, log channels (filter, then global), custom warning message, per-filter ignored categories and user count on the dashboard.
-- [ ] **5. Logging.** `shared/constants/logEvents.ts` is the one catalog of 37 events with sub-events. `bot/plugins/serverLogs.ts` handles the 26 missing ones. Ignored Roles is passed on every member event. Dashboard: all events, per-event options.
-- [ ] **6. Auto Reply, Welcome, Core, Starboard.** One shared trigger list; ban message; `toReplyBody(payload, cfg)` for embeds; reply context, random color, super reactions.
-- [ ] **7. Reports.** `resolveReportReason(kind, text, cfg)`, exempt roles, reason form, anonymous, one report per message.
-- [ ] **8. Suggestions.** Form style, forum channels, notify roles, review actions with reason and message modes, bad-word filter, Components V2 safe updates, full dashboard editor.
-- [ ] **9. Roblox.** `services/robloxVerification.ts` is the one place for codes (15 minute expiry); prompt message with button; logs; keep in sync on join and verify; honest reply when too new or excluded.
-- [ ] **10. Reaction Roles, Moderation, Ban Appeal, Auto Slowmode.** Buttons mode really adds buttons; DM on toggle; `/modlogs` pages; remaining controls.
-- [ ] **11. Guard tests.** `scripts/settings-audit.mjs`; a setting with no reader or no control fails the build, except a short list with reasons.
-- [ ] **12. Verify.** All checks, production build, the dashboard in a real browser, release notes in `docs/releases/stage-1a.md`.
+- [x] **1. Saving.** `validation.ts`: `OPTIONAL_SECTION_FIELDS: Record<string, Record<string, 'snowflake' | 'text'>>` holds the 14 optional fields; `validateSectionPatch(shape, body, optional)` accepts them; `null` clears. Web: `lib/sectionPatch.ts` `buildSectionPatch(saved, data)` sends `null` for a cleared key. Tests: every optional field saves on a new server; clearing removes it; unknown fields still 400.
+- [x] **2. Privacy and data removal.** `cacheMessageSnapshot(message, cfg)` stores only when Logging is on and a message event is on. `services/guildDataService.ts`: `scheduleGuildDataDeletion(guildId, now)`, `cancelGuildDataDeletion(guildId)`, `reconcileDepartedGuilds(presentIds, now)`, `deleteGuildData(guildId)` (every model with a `guildId`). Task kind `guild_data_delete`, 30 days, rechecks that the bot is still gone.
+- [x] **3. Automatic punishments.** `services/punishmentService.ts` `applyAutomaticPunishment(input)` handles all 7 actions once for Automod and Auto Punish (Warn and Softban did nothing). Dashboard: rule duration and time window, all tracked actions.
+- [x] **4. Automod.** `evaluateGhostMention(input, settings)`, log channels (filter, then global), custom warning message, per-filter ignored categories and user count on the dashboard.
+- [x] **5. Logging.** `shared/constants/logEvents.ts` is the one catalog of 37 events with sub-events. `bot/plugins/serverLogs.ts` handles the 26 missing ones. Ignored Roles is passed on every member event. Dashboard: all events, per-event options.
+- [x] **6. Auto Reply, Welcome, Core, Starboard.** One shared trigger list; ban message; `toReplyBody(payload, cfg)` for embeds; reply context, random color, super reactions.
+- [x] **7. Reports.** `resolveReportReason(kind, text, cfg)`, exempt roles, reason form, anonymous, one report per message.
+- [x] **8. Suggestions.** Form style, forum channels, notify roles, review actions with reason and message modes, bad-word filter, Components V2 safe updates, full dashboard editor.
+- [x] **9. Roblox.** `services/robloxVerification.ts` is the one place for codes (15 minute expiry); prompt message with button; logs; keep in sync on join and verify; honest reply when too new or excluded.
+- [x] **10. Reaction Roles, Moderation, Ban Appeal, Auto Slowmode.** Buttons mode really adds buttons; DM on toggle; `/modlogs` pages; remaining controls.
+- [x] **11. Guard tests.** `scripts/settings-audit.mjs`; a setting with no reader or no control fails the build, except a short list with reasons.
+- [x] **12. Verify.** All checks, production build, the dashboard in a real browser, release notes in `docs/releases/stage-1a.md`.

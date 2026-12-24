@@ -5,6 +5,7 @@ describe('text on a chosen button color', () => {
   it.each([
     ['#ffffff', '#000000'],
     ['#ffff00', '#000000'],
+    ['#3b82f6', '#ffffff'],
     ['#000000', '#ffffff'],
     ['#7f1d1d', '#ffffff'],
     ['not a color', '#ffffff'],

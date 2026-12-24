@@ -66,7 +66,7 @@ export function DocsPage() {
         <div className="space-y-4">
           {filtered.map((doc) => (
             <Card key={doc.slug} id={doc.slug} className="nb-glow-card">
-              <Card.Header className="flex flex-wrap items-center justify-between gap-2 pb-2">
+              <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
                 <Card.Title className="text-lg">{doc.title}</Card.Title>
                 <Chip size="sm" variant="soft" color="accent">
                   <Chip.Label>{doc.category}</Chip.Label>

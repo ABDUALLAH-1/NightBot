@@ -1,7 +1,7 @@
 # NightBot all-in-one: plan
 
 **Date:** 2026-12-24
-**Status:** waiting for approval. Nothing here is built yet.
+**Status:** approved. Stage 1A is built and waiting for a test on "NightBot Test".
 **Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
 
 ## Goal
@@ -43,6 +43,12 @@ Each stage is one release, tested on the "NightBot Test" bot before it is merged
 **Unfinished settings with no dashboard control**
 - 16 more log events: server, emoji, sticker, scheduled event, Discord AutoMod rule, message publish, member prune and command logs.
 - About 20 settings, mainly suggestion form fields, custom report reasons, Roblox messages and logs, reaction role DMs and the default modlogs page.
+
+**Found while building**
+- 14 channel and role pickers in 8 Plugins could not be saved on a server that had never set them.
+- Forms could not be created or saved at all. The editor and the public page were rebuilt.
+- Reaction Roles in Buttons mode posted no buttons. Components V2 suggestions lost their content.
+- Forms still to do later: several pages, themes, editing a sent answer, showing the right answers after a quiz.
 
 **Privacy**
 - Save message copies only in servers where Logging is on. Today every message is saved for 5 days everywhere.

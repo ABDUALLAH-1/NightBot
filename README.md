@@ -79,7 +79,23 @@ Backups cover the app files only. Keep your own copy of `.env`; the bot's data l
 
 `npm run build && npm run package` makes the same archive locally in `release/`.
 
+## Testing on a second bot
+
+Test a release before it reaches your members:
+
+1. Create a second application, such as "NightBot Test", in the Discord Developer Portal and invite it to a private server.
+2. Run it with its own `.env`: its own `DISCORD_*` values and **its own `MONGODB_DB_NAME`**, for example `nightbot_test`.
+   Never point it at the live database.
+
+## Data NightBot keeps
+
+- Copies of messages are stored only in servers where Logging is on with a message event switched on, for 5 days.
+- When a server removes the bot, everything stored for it is deleted after 30 days. Adding the bot back cancels that.
+
 ## Permissions model
+
+- **View Audit Log** lets NightBot name who made a change in its logs, and tell a moderator's deletion from a ghost ping.
+  Without it, logs still work but leave the name out.
 
 - **Bot commands:** each built-in command has a level in `shared/src/constants/commands.ts`
   (`everyone`, `moderator`, `admin`). Moderators are members with Timeout/Ban permission or a role listed in

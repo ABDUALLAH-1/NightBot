@@ -70,7 +70,7 @@ export function AccountRobloxPage() {
     <AppShell>
       <div className="mx-auto max-w-xl py-6">
         <Card className="nb-glow-card">
-          <Card.Header className="flex items-center gap-3">
+          <Card.Header className="flex flex-row items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
               <Gamepad2 className="h-5 w-5" />
             </span>

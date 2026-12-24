@@ -150,7 +150,7 @@ export function RobloxPage() {
           </Card>
 
           <Card className="nb-glow-card">
-            <Card.Header className="flex flex-wrap items-center justify-between gap-2">
+            <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
               <Card.Title>Verification Message</Card.Title>
               <Button
                 size="sm"
@@ -211,7 +211,7 @@ export function RobloxPage() {
           </Card>
 
           <Card className="nb-glow-card">
-            <Card.Header className="flex items-center justify-between">
+            <Card.Header className="flex flex-row items-center justify-between">
               <Card.Title>Role Binds ({data.binds.length})</Card.Title>
               <Button size="sm" variant="primary" onPress={addBind}>
                 <Plus className="h-3.5 w-3.5 me-1" /> Add Role Bind

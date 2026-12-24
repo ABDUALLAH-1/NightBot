@@ -59,6 +59,14 @@
   --danger: #f31260;
 }
 
+/* Text boxes fill their field, so the label sits above them. Width utilities (w-36, flex-1) still win. */
+@layer components {
+  .input,
+  .textarea {
+    width: 100%;
+  }
+}
+
 html,
 body {
   min-height: 100%;

@@ -92,7 +92,7 @@ export function BanAppealPage() {
           <Tabs.Panel id="queue" className="space-y-3">
             {appeals.map((a) => (
               <Card key={a._id} className="nb-glow-card">
-                <Card.Header className="flex flex-wrap items-center justify-between gap-2 pb-2">
+                <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
                   <div>
                     <Card.Title className="text-base">{a.userTag || a.userId}</Card.Title>
                     <Card.Description className="text-xs">
@@ -280,7 +280,7 @@ export function BanAppealPage() {
             </Card>
 
             <Card className="nb-glow-card">
-              <Card.Header className="flex items-center justify-between">
+              <Card.Header className="flex flex-row items-center justify-between">
                 <Card.Title>Appeal Questions ({data.questions.length})</Card.Title>
                 <Button
                   size="sm"

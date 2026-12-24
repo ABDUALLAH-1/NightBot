@@ -87,12 +87,21 @@ export async function handleMemberWelcomeJoin(member: GuildMember, cfg: GuildCon
 }
 
 const BAN_NOTICE_WAIT_MS = 1_500;
+const BAN_MEMORY_MS = 60_000;
 const recentBans = new Map<string, number>();
 
 /** Discord reports a ban as "banned" plus "left", in either order. This remembers the first half. */
 export function noteBan(guildId: string, userId: string, now = Date.now()): void {
-  for (const [key, at] of recentBans) if (now - at > 60_000) recentBans.delete(key);
+  for (const [key, at] of recentBans) if (now - at > BAN_MEMORY_MS) recentBans.delete(key);
   recentBans.set(`${guildId}:${userId}`, now);
+}
+
+/** True once per ban, and only right after it: the member may be unbanned and leave again later. */
+function takeRecentBan(guildId: string, userId: string): boolean {
+  const key = `${guildId}:${userId}`;
+  const at = recentBans.get(key);
+  recentBans.delete(key);
+  return at !== undefined && Date.now() - at <= BAN_MEMORY_MS;
 }
 
 export async function handleMemberWelcomeLeave(
@@ -102,6 +111,6 @@ export async function handleMemberWelcomeLeave(
   if (!cfg.enabledPlugins?.welcome) return;
   const hasBanMessage = cfg.welcome.messages.some((m) => m.type === 'ban');
   if (hasBanMessage) await new Promise((resolve) => setTimeout(resolve, BAN_NOTICE_WAIT_MS));
-  const banned = recentBans.has(`${member.guild.id}:${member.id}`);
+  const banned = takeRecentBan(member.guild.id, member.id);
   await dispatchWelcomeMessages(member, banned && hasBanMessage ? 'ban' : 'goodbye', cfg);
 }

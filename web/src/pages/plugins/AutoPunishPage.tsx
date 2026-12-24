@@ -78,7 +78,7 @@ export function AutoPunishPage() {
           </Card>
 
           <Card className="nb-glow-card">
-            <Card.Header className="flex items-center justify-between">
+            <Card.Header className="flex flex-row items-center justify-between">
               <Card.Title>Escalation Rules ({data.rules.length})</Card.Title>
               <Button size="sm" variant="primary" onPress={addRule}>
                 <Plus className="h-3.5 w-3.5 me-1" /> Add Rule

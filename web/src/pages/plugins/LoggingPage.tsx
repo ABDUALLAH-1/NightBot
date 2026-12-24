@@ -178,7 +178,7 @@ export function LoggingPage() {
           </Card>
 
           <Card className="nb-glow-card">
-            <Card.Header className="flex items-center justify-between">
+            <Card.Header className="flex flex-row items-center justify-between">
               <Card.Title>Private Channel Log Isolation Rules</Card.Title>
               <Button
                 size="sm"

@@ -239,7 +239,7 @@ export function SettingsPage() {
 
           <Tabs.Panel id="permissions" className="space-y-4">
             <Card className="nb-glow-card">
-              <Card.Header className="flex flex-wrap items-center justify-between gap-4 pb-2">
+              <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-4 pb-2">
                 <div className="flex items-center gap-2">
                   <Shield className="h-5 w-5 text-accent" />
                   <Card.Title>Role-Based Dashboard Access</Card.Title>

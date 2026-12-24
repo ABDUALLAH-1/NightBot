@@ -185,8 +185,8 @@ export function wireBotEvents(client: Client): void {
     safeListener('MessageDelete', async (message) => {
       if (!message.guild) return;
       const cfg = await getGuildConfig(message.guild.id);
-      await runGhostMentionCheck(message, cfg);
-      await handleLoggedMessageDelete(message, cfg);
+      // Side by side: both wait a moment for Discord, and neither may stop the other.
+      await Promise.all([runGhostMentionCheck(message, cfg), handleLoggedMessageDelete(message, cfg)]);
     })
   );
 

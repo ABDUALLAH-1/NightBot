@@ -1,4 +1,4 @@
-/** Black or white, whichever is easier to read on the given background (WCAG contrast). */
+/** White like the rest of the site, or black where white would be hard to read (WCAG contrast below 3:1). */
 export function readableTextColor(background: string): '#000000' | '#ffffff' {
   const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(background);
   if (!match) return '#ffffff';
@@ -7,5 +7,5 @@ export function readableTextColor(background: string): '#000000' | '#ffffff' {
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff';
+  return 1.05 / (luminance + 0.05) < 3 ? '#000000' : '#ffffff';
 }

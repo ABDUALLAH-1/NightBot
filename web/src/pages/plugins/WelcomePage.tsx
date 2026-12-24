@@ -95,7 +95,7 @@ export function WelcomePage() {
 
           {data.messages.map((item, idx) => (
             <Card key={item.id} className="nb-glow-card">
-              <Card.Header className="flex flex-wrap items-center justify-between gap-3">
+              <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <select
                     value={item.type}

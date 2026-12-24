@@ -110,6 +110,17 @@ describe('Welcome: banned members', () => {
     expect(sent).toEqual(['goodbye message']);
   });
 
+  it('a ban from earlier is not repeated when the member is back and leaves again', async () => {
+    noteBan(guild.id, 'u5', Date.now() - 2 * 60_000);
+    await leave('u5', cfg('goodbye', 'ban'));
+    vi.useFakeTimers();
+    noteBan(guild.id, 'u6');
+    await leave('u6', cfg('goodbye', 'ban'));
+    vi.useFakeTimers();
+    await leave('u6', cfg('goodbye', 'ban'));
+    expect(sent).toEqual(['goodbye message', 'ban message', 'goodbye message']);
+  });
+
   it('members who simply leave get the goodbye', async () => {
     await leave('u4', cfg('goodbye', 'ban'));
     expect(sent).toEqual(['goodbye message']);

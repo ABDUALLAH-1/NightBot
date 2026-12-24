@@ -53,7 +53,7 @@ export function FormReviewPage() {
         <h1 className="text-2xl font-bold">Form Responses ({responses.length})</h1>
         {responses.map((r) => (
           <Card key={r._id} className="nb-glow-card">
-            <Card.Header className="flex flex-wrap items-center justify-between gap-2 pb-2">
+            <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
               <div>
                 <Card.Title className="text-base">
                   {r.respondentTag} ({r.respondentId})
