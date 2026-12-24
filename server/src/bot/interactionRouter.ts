@@ -9,6 +9,7 @@ import {
 import { getGuildConfig } from '../services/guildConfigCache.js';
 import { executeBuiltInCommand, handleChatInputCommand, handleSlashAutocomplete } from './commands/dispatcher.js';
 import { toReplyBody, type UnifiedCommandContext } from './commands/helpers.js';
+import { buildModerationForm, readModerationForm } from './moderationForm.js';
 import { handleModlogsButton } from './plugins/modlogPages.js';
 import { handleReactionRoleButton } from './plugins/reactionRoles.js';
 import {
@@ -89,6 +90,11 @@ async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
   if (isSuggestionReason(interaction.customId)) return handleSuggestionReason(interaction);
   if (isRobloxPrompt(interaction.customId)) return handleRobloxForm(interaction);
   const cfg = await getGuildConfig(interaction.guild.id);
+  const moderation = readModerationForm(interaction, cfg);
+  if (moderation) {
+    const { command, args, explicitDuration } = moderation;
+    return runPrivately(interaction, command, args, { explicitDuration });
+  }
   if (isReportForm(interaction.customId)) {
     const { args, ...answers } = readReportForm(interaction, cfg);
     return runPrivately(interaction, 'report', args, answers);
@@ -119,6 +125,9 @@ export async function routeInteraction(interaction: Interaction): Promise<void> 
   if (interaction.isMessageContextMenuCommand()) return routeMessageMenu(interaction);
   if (interaction.isUserContextMenuCommand()) {
     const command = USER_MENU_COMMANDS[interaction.commandName];
-    if (command) await runPrivately(interaction, command, [interaction.targetId]);
+    if (!command || !interaction.guild) return;
+    const form = buildModerationForm(command, interaction.targetId, await getGuildConfig(interaction.guild.id));
+    if (form) await interaction.showModal(form);
+    else await runPrivately(interaction, command, [interaction.targetId]);
   }
 }

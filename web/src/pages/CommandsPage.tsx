@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Modal, Switch, toast } from '@heroui/react';
 import { SlidersHorizontal, Terminal } from 'lucide-react';
-import type { CommandMeta, CommandOverrideConfig } from '@nightbot/shared';
+import { ARABIC_COMMAND_NAMES, type CommandMeta, type CommandOverrideConfig } from '@nightbot/shared';
 import { AppShell } from '../components/layout/AppShell.js';
 import { MultiChannelPicker } from '../components/common/ChannelPicker.js';
 import { MultiRolePicker } from '../components/common/RolePicker.js';
@@ -18,7 +18,7 @@ interface CommandEntry {
 
 export function CommandsPage() {
   const { guildId } = useParams();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [commands, setCommands] = useState<CommandEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -198,6 +198,11 @@ export function CommandsPage() {
                           )}
                         </div>
                         <p className="mt-1 text-xs text-muted line-clamp-2">{txListed(entry.meta.description)}</p>
+                        {i18n.language === 'ar' && ARABIC_COMMAND_NAMES[entry.meta.name] && (
+                          <p className="mt-1 text-xs text-accent">
+                            {tx('Also typed as: {names}', { names: ARABIC_COMMAND_NAMES[entry.meta.name]!.join('، ') })}
+                          </p>
+                        )}
                       </div>
                     </div>
                     {entry.meta.canDisable && (

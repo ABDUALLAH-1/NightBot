@@ -1,5 +1,7 @@
 import type { Language } from '@nightbot/shared';
+import { SuggestionColumnModel } from '../db/models/Community.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
+import { tr } from './index.js';
 
 /** The texts a new server starts with (see `GuildConfig`), in Arabic. Staff can rewrite all of them. */
 export const DEFAULT_TEXTS = {
@@ -27,6 +29,9 @@ export const DEFAULT_TEXTS = {
   Downvote: 'معارضة',
 } as const satisfies Record<string, string>;
 
+/** The columns a new suggestion board starts with. */
+export const DEFAULT_COLUMNS = ['Pending Review', 'Under Consideration', 'Planned', 'Implemented'] as const;
+
 const TO_ARABIC = new Map<string, string>(Object.entries(DEFAULT_TEXTS));
 const TO_ENGLISH = new Map<string, string>(Object.entries(DEFAULT_TEXTS).map(([en, ar]) => [ar, en]));
 
@@ -51,6 +56,17 @@ export function translateDefaultTexts(
   return Object.fromEntries(
     Object.entries(next).filter(
       ([key, section]) => JSON.stringify(section) !== JSON.stringify(config[key as keyof typeof next])
+    )
+  );
+}
+
+/** Renames board columns that still have their default name. */
+export async function translateDefaultColumns(guildId: string, to: Language): Promise<void> {
+  const other = { core: { language: to === 'ar' ? 'en' : 'ar' } } as const;
+  const next = { core: { language: to } };
+  await Promise.all(
+    DEFAULT_COLUMNS.map((name) =>
+      SuggestionColumnModel.updateMany({ guildId, name: tr(other, name) }, { $set: { name: tr(next, name) } })
     )
   );
 }

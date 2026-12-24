@@ -25,11 +25,11 @@
 
 ## Tasks
 
-- [ ] **1. Core.** `fillText`, `createTranslator` (typed, plus template matching for texts that arrive finished, such as API errors), Arabic for the shared lists.
-- [ ] **2. Bot.** `core.language`, `tr(config, text, vars)`, every reply, log, DM, form and button; durations in Arabic.
-- [ ] **3. Arabic input.** Bad words, spam and excluded phrases; typed command names; typed durations.
-- [ ] **4. Default messages** follow the Bot Language until staff edit them.
-- [ ] **5. Dashboard.** `tx(text, vars)` on every page, right-to-left check.
-- [ ] **6. API errors and usage logs** in the reader's language.
-- [ ] **7. Guards.** `scripts/text-audit.mjs`: text outside the translator, texts without Arabic, different placeholders and unused entries all fail.
-- [ ] **8. Verify** in a real browser in Arabic, release notes, word list for review.
+- [x] **1. Core.** `fillText`, `createTranslator` (typed, plus template matching for texts that arrive finished, such as API errors), Arabic for the shared lists.
+- [x] **2. Bot.** `core.language`, `tr(config, text, vars)`, every reply, log, DM, form and button; durations in Arabic.
+- [x] **3. Arabic input.** Bad words, spam and excluded phrases; typed command names; typed durations.
+- [x] **4. Default messages** follow the Bot Language until staff edit them.
+- [x] **5. Dashboard.** `tx(text, vars)` on every page, right-to-left check.
+- [x] **6. API errors and usage logs** in the reader's language.
+- [x] **7. Guards.** `scripts/text-audit.mjs`: text outside the translator, texts without Arabic, different placeholders and unused entries all fail.
+- [x] **8. Verify** in a real browser in Arabic, release notes, word list for review.

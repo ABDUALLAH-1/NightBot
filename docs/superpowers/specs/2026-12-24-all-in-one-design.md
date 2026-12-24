@@ -1,7 +1,7 @@
 # NightBot all-in-one: plan
 
 **Date:** 2026-12-24
-**Status:** approved. Stage 1A is built and waiting for a test on "NightBot Test".
+**Status:** approved. Stages 1A and 1B are built and waiting for a test on "NightBot Test".
 **Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
 
 ## Goal

@@ -361,7 +361,12 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
           respondentId: response.respondentId,
           dmConsent: Boolean(response.dmConsent),
           actions,
-          vars: { user: `<@${response.respondentId}>`, form: form.name, decision, comment: cleanComment },
+          vars: {
+            user: `<@${response.respondentId}>`,
+            form: form.name,
+            decision: tr(req.guildConfig!, decision),
+            comment: cleanComment,
+          },
         });
 
         if (!dmSent && response.dmConsent) {
@@ -572,7 +577,12 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
           respondentId: user.userId,
           dmConsent: body.dmConsent === true,
           actions: ((status === 'approved' ? form.approvalActions : form.rejectionActions) ?? []) as FormAction[],
-          vars: { user: `<@${user.userId}>`, form: form.name, decision: status, comment: '' },
+          vars: {
+            user: `<@${user.userId}>`,
+            form: form.name,
+            decision: tr(await getGuildConfig(guild.id), status),
+            comment: '',
+          },
         });
       }
     }

@@ -126,6 +126,19 @@ select:user-invalid {
   background: var(--surface);
 }
 
+/* Arabic pages: commands, variables and typed text such as "n!" keep their own direction. */
+[dir='rtl'] :is(code, kbd, span.font-mono) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] pre {
+  direction: ltr;
+  text-align: left;
+}
+[dir='rtl'] :is(input, textarea) {
+  unicode-bidi: plaintext;
+}
+
 /* Isolated Discord Embed / Components V2 Preview surfaces */
 .discord-preview-dark {
   color-scheme: dark;

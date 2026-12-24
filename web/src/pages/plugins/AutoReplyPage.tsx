@@ -183,7 +183,7 @@ export function AutoReplyPage() {
                         className="sm:col-span-2"
                         value={tr.value}
                         disabled={!placeholderFor(tr.type)}
-                        placeholder={placeholderFor(tr.type) ?? tx('Nothing to fill in')}
+                        placeholder={txListed(placeholderFor(tr.type) ?? 'Nothing to fill in')}
                         onChange={(e) => {
                           const copy = [...editing.triggers];
                           copy[idx] = { ...tr, value: e.target.value };

@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { I18nProvider } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 import { tx } from './i18n/tx.js';
 
@@ -68,51 +69,54 @@ const WelcomePage = lazy(() => import('./pages/plugins/WelcomePage.js').then((m)
 
 export function App() {
   // Draws every page again when the language changes, without losing what is being edited.
-  useTranslation();
+  const { i18n } = useTranslation();
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted">
-          {tx('Loading NightBot...')}
-        </div>
-      }
-    >
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/servers" element={<ServersPage />} />
-        <Route path="/docs" element={<DocsPage />} />
-        <Route path="/account/roblox" element={<AccountRobloxPage />} />
-        <Route path="/forms/:formId" element={<PublicFormPage />} />
-        <Route path="/appeal/:guildOrVanity" element={<PublicBanAppealPage />} />
+    // Tells the components which way the arrow keys go and what to say to screen readers.
+    <I18nProvider locale={i18n.language === 'ar' ? 'ar-AE-u-nu-latn' : 'en-US'}>
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted">
+            {tx('Loading NightBot...')}
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/servers" element={<ServersPage />} />
+          <Route path="/docs" element={<DocsPage />} />
+          <Route path="/account/roblox" element={<AccountRobloxPage />} />
+          <Route path="/forms/:formId" element={<PublicFormPage />} />
+          <Route path="/appeal/:guildOrVanity" element={<PublicBanAppealPage />} />
 
-        <Route path="/dashboard/:guildId" element={<DashboardHome />} />
-        <Route path="/dashboard/:guildId/settings" element={<SettingsPage />} />
-        <Route path="/dashboard/:guildId/commands" element={<CommandsPage />} />
-        <Route path="/dashboard/:guildId/usage-logs" element={<UsageLogsPage />} />
+          <Route path="/dashboard/:guildId" element={<DashboardHome />} />
+          <Route path="/dashboard/:guildId/settings" element={<SettingsPage />} />
+          <Route path="/dashboard/:guildId/commands" element={<CommandsPage />} />
+          <Route path="/dashboard/:guildId/usage-logs" element={<UsageLogsPage />} />
 
-        <Route path="/dashboard/:guildId/automod" element={<AutomodPage />} />
-        <Route path="/dashboard/:guildId/auto-punish" element={<AutoPunishPage />} />
-        <Route path="/dashboard/:guildId/auto-reply" element={<AutoReplyPage />} />
-        <Route path="/dashboard/:guildId/auto-slowmode" element={<AutoSlowmodePage />} />
-        <Route path="/dashboard/:guildId/ban-appeal" element={<BanAppealPage />} />
-        <Route path="/dashboard/:guildId/custom-commands" element={<CustomCommandsPage />} />
-        <Route path="/dashboard/:guildId/forms" element={<FormsListPage />} />
-        <Route path="/dashboard/:guildId/forms/:formId" element={<FormEditorPage />} />
-        <Route path="/dashboard/:guildId/forms/:formId/responses" element={<FormReviewPage />} />
-        <Route path="/dashboard/:guildId/logging" element={<LoggingPage />} />
-        <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />
-        <Route path="/dashboard/:guildId/moderation" element={<ModerationPage />} />
-        <Route path="/dashboard/:guildId/reaction-roles" element={<ReactionRolesPage />} />
-        <Route path="/dashboard/:guildId/recurring-reminders" element={<RecurringRemindersPage />} />
-        <Route path="/dashboard/:guildId/report" element={<ReportPage />} />
-        <Route path="/dashboard/:guildId/roblox" element={<RobloxPage />} />
-        <Route path="/dashboard/:guildId/starboard" element={<StarboardPage />} />
-        <Route path="/dashboard/:guildId/suggestions" element={<SuggestionsPage />} />
-        <Route path="/dashboard/:guildId/welcome" element={<WelcomePage />} />
+          <Route path="/dashboard/:guildId/automod" element={<AutomodPage />} />
+          <Route path="/dashboard/:guildId/auto-punish" element={<AutoPunishPage />} />
+          <Route path="/dashboard/:guildId/auto-reply" element={<AutoReplyPage />} />
+          <Route path="/dashboard/:guildId/auto-slowmode" element={<AutoSlowmodePage />} />
+          <Route path="/dashboard/:guildId/ban-appeal" element={<BanAppealPage />} />
+          <Route path="/dashboard/:guildId/custom-commands" element={<CustomCommandsPage />} />
+          <Route path="/dashboard/:guildId/forms" element={<FormsListPage />} />
+          <Route path="/dashboard/:guildId/forms/:formId" element={<FormEditorPage />} />
+          <Route path="/dashboard/:guildId/forms/:formId/responses" element={<FormReviewPage />} />
+          <Route path="/dashboard/:guildId/logging" element={<LoggingPage />} />
+          <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />
+          <Route path="/dashboard/:guildId/moderation" element={<ModerationPage />} />
+          <Route path="/dashboard/:guildId/reaction-roles" element={<ReactionRolesPage />} />
+          <Route path="/dashboard/:guildId/recurring-reminders" element={<RecurringRemindersPage />} />
+          <Route path="/dashboard/:guildId/report" element={<ReportPage />} />
+          <Route path="/dashboard/:guildId/roblox" element={<RobloxPage />} />
+          <Route path="/dashboard/:guildId/starboard" element={<StarboardPage />} />
+          <Route path="/dashboard/:guildId/suggestions" element={<SuggestionsPage />} />
+          <Route path="/dashboard/:guildId/welcome" element={<WelcomePage />} />
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </I18nProvider>
   );
 }
 

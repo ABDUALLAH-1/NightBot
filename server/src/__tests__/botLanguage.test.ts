@@ -7,6 +7,7 @@ import { allStrings, unwrappedBotTexts } from '../../../scripts/text-audit.mjs';
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => ({}), updateGuildConfig: vi.fn() }));
 
 const { BOT_ARABIC } = await import('../i18n/ar.js');
+const { DEFAULT_COLUMNS } = await import('../i18n/defaultTexts.js');
 const { tr, trAction, trDuration, trListed } = await import('../i18n/index.js');
 const { toReplyBody, checkModerationTarget } = await import('../bot/commands/helpers.js');
 const { executeInfoCommand } = await import('../bot/commands/info.js');
@@ -32,7 +33,7 @@ describe('Bot Language', () => {
   it('nothing goes to Discord without a translation, and no Arabic text is left over', () => {
     const SRC = path.resolve(import.meta.dirname, '..');
     expect(unwrappedBotTexts([path.join(SRC, 'bot'), path.join(SRC, 'scheduler')])).toEqual([]);
-    const used = allStrings(SRC);
+    const used = new Set([...allStrings(SRC), ...DEFAULT_COLUMNS]);
     const actions = ['WARN', 'MUTE', 'UNMUTE', 'KICK', 'SOFTBAN', 'BAN', 'UNBAN', 'LOCK', 'UNLOCK', 'Yes', 'No'];
     expect(Object.keys(BOT_ARABIC).filter((key) => !used.has(key) && !actions.includes(key))).toEqual([]);
   });
@@ -78,7 +79,7 @@ describe('Bot Language', () => {
 
   it('command replies follow the server, and so does the list of commands', async () => {
     expect(await run(english, 'prefix')).toBe('Current server prefix is `!`');
-    expect(await run(arabic, 'prefix')).toBe('البادئة الحالية للسيرفر هي `!`');
+    expect(await run(arabic, 'prefix')).toBe('البادئة الحالية للسيرفر هي \u2066`!`\u2069');
     expect(await run(arabic, 'prefix', ['?'])).toMatch(ARABIC_LETTERS);
     for (const args of [[], ['ban'], ['moderation'], ['plugins']]) {
       expect(await run(arabic, 'help', args)).toMatch(ARABIC_LETTERS);

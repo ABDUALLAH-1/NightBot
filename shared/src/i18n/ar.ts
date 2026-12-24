@@ -18,7 +18,7 @@ export const SHARED_ARABIC = {
   'Auto Reply': 'الرد التلقائي',
   'Auto Slowmode': 'الوضع البطيء التلقائي',
   'Automatically detect spam, scams, bad words, mass mentions, and unwanted behavior.':
-    'كشف السبام والاحتيال والكلمات السيئة والإشارات الجماعية والسلوك غير المرغوب تلقائياً.',
+    'كشف السبام والاحتيال والكلمات السيئة والمنشن الجماعي والسلوك غير المرغوب تلقائياً.',
   'Automatically escalate moderation actions using points or infraction thresholds.':
     'تصعيد العقوبات تلقائياً حسب النقاط أو عدد المخالفات.',
   'Automatically respond to keywords, boosts, stickers, custom emojis, invites, and polls.':
@@ -69,7 +69,7 @@ export const SHARED_ARABIC = {
   'Delete an existing server role safely.': 'حذف رتبة من السيرفر بأمان.',
   Description: 'الوصف',
   'Design, save, publish, and live-edit reusable Embed and Components V2 messages.':
-    'صمّم رسائل Embed و Components V2 واحفظها وانشرها وعدّلها بعد النشر.',
+    'صمّم رسائل إيمبد و Components V2 واحفظها وانشرها وعدّلها بعد النشر.',
   'Diagnose NightBot permissions, channel access, and plugin configuration.':
     'فحص صلاحيات NightBot ووصوله للقنوات وإعدادات الإضافات.',
   'Digits only': 'أرقام فقط',
@@ -199,11 +199,11 @@ export const SHARED_ARABIC = {
   'Scheduled Event Created': 'إنشاء فعالية مجدولة',
   'Scheduled Event Deleted': 'حذف فعالية مجدولة',
   'Scheduled Event Updated': 'تحديث فعالية مجدولة',
-  'Search and link directly to NightBot documentation articles.': 'البحث في توثيق NightBot وفتح مقالاته مباشرة.',
+  'Search and link directly to NightBot documentation articles.': 'البحث في شروحات NightBot وفتح مقالاته مباشرة.',
   'Search, inspect, or list all server custom emojis and slot usage.':
     'البحث في إيموجي السيرفر وعرضه وعدد الأماكن المتبقية.',
   'Send a plain or embedded message as NightBot to current or target channel.':
-    'إرسال رسالة عادية أو Embed باسم NightBot.',
+    'إرسال رسالة عادية أو إيمبد باسم NightBot.',
   Server: 'السيرفر',
   'Server Boost': 'بوست للسيرفر',
   'Server Updated': 'تحديث السيرفر',

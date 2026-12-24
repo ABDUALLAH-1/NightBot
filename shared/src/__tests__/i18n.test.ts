@@ -49,6 +49,34 @@ describe('translating interface text', () => {
   });
 });
 
+describe('Latin pieces inside Arabic', () => {
+  const LRI = '\u2066';
+  const PDI = '\u2069';
+  const { translate: say } = createTranslator({
+    'Prefix is `{prefix}`.': 'البادئة `{prefix}`.',
+    'Use /say, #general or .exe': 'استخدم /say أو #general أو .exe',
+    '<#{channel}> case #{number}\n```\n{code}\n```': '<#{channel}> حالة #{number}\n```\n{code}\n```',
+    'See {url}/docs': 'راجع {url}/docs',
+    'With --silent or {c!...}': 'مع --silent أو {c!...}',
+  });
+
+  it('keep their order, so `n!` is not shown as `!n`', () => {
+    expect(say('ar', 'Prefix is `{prefix}`.', { prefix: 'n!' })).toBe(`البادئة ${LRI}\`n!\`${PDI}.`);
+    expect(say('ar', 'Use /say, #general or .exe')).toBe(
+      `استخدم ${LRI}/say${PDI} أو ${LRI}#general${PDI} أو ${LRI}.exe${PDI}`
+    );
+    expect(say('ar', 'With --silent or {c!...}')).toBe(`مع ${LRI}--silent${PDI} أو ${LRI}{c!...}${PDI}`);
+  });
+
+  it('never touch mentions, code blocks, links or English', () => {
+    const vars = { channel: '1', number: 2, code: 'x', url: 'https://a.b' };
+    const text = say('ar', '<#{channel}> case #{number}\n```\n{code}\n```', vars);
+    expect(text).toBe('<#1> حالة #2\n```\nx\n```');
+    expect(say('ar', 'See {url}/docs', vars)).toBe('راجع https://a.b/docs');
+    expect(say('en', 'Prefix is `{prefix}`.', { prefix: 'n!' })).toBe('Prefix is `n!`.');
+  });
+});
+
 describe('Arabic for the shared lists', () => {
   const used = new Set<string>([
     ...PLUGINS_REGISTRY.flatMap((p) => [p.defaultName, p.defaultDescription]),

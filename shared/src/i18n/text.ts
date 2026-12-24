@@ -23,9 +23,22 @@ function toPattern(template: string): { regex: RegExp; names: string[] } {
   return { regex: new RegExp(`^${source}$`, 's'), names };
 }
 
+/**
+ * Marks Latin pieces such as `n!`, /say or .exe as left-to-right. Without it, their first or last sign
+ * jumps to the other side in an Arabic line. The marks are invisible and stay outside of code.
+ */
+const isolateLatin = (arabic: string): string =>
+  arabic
+    .replace(/(?<!`)`[^`\n]+`(?!`)/g, '\u2066$&\u2069')
+    .replace(/(?<![\p{L}\p{N}<>}\]`\u2066\u200E/.:])(?:(?:[/#.]|--)[A-Za-z]|\/\{)[\w}-]*/gu, '\u2066$&\u2069')
+    .replace(/\{\w*[^\w}\s.][^}\s]*\}/g, '\u2066$&\u2069');
+
 /** Translates between English texts and one dictionary keyed by them (docs/adr/0002). */
-export function createTranslator<Dictionary extends Record<string, string>>(arabic: Dictionary) {
+export function createTranslator<Dictionary extends Record<string, string>>(dictionary: Dictionary) {
   type Text = keyof Dictionary & string;
+  const arabic: Record<string, string> = Object.fromEntries(
+    Object.entries(dictionary).map(([english, text]) => [english, isolateLatin(text)])
+  );
   const lookup = (text: string): string | undefined => (Object.hasOwn(arabic, text) ? arabic[text] : undefined);
 
   let patterns: Array<{ regex: RegExp; names: string[]; key: string }> | null = null;

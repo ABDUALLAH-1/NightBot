@@ -76,7 +76,7 @@ export function DashboardHome() {
               },
             ].map((kpi) => (
               <Card key={kpi.label} className="nb-glow-card">
-                <Card.Content className="flex items-center justify-between p-4">
+                <Card.Content className="flex flex-row items-center justify-between p-4">
                   <div>
                     <p className="text-xs font-medium text-muted">{kpi.label}</p>
                     <p className={`mt-1 text-2xl font-extrabold ${kpi.color}`}>{kpi.val}</p>

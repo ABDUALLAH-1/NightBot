@@ -312,7 +312,7 @@ export function SettingsPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Chip size="sm" color="accent" variant="soft">
-                              <Chip.Label>{entry.targetType.toUpperCase()}</Chip.Label>
+                              <Chip.Label>{txWord(entry.targetType)}</Chip.Label>
                             </Chip>
                             <span className="font-semibold text-sm">{roleName}</span>
                           </div>

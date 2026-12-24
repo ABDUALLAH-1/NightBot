@@ -18,7 +18,7 @@ import { apiFetch } from '../../lib/api.js';
 import { SuggestionSettings } from './SuggestionSettings.js';
 import { useSectionConfig } from './useSectionConfig.js';
 import { useTranslation } from 'react-i18next';
-import { tx } from '../../i18n/tx.js';
+import { tx, txListed } from '../../i18n/tx.js';
 
 interface ColumnDoc {
   _id: string;
@@ -65,7 +65,7 @@ function SuggestionCard({
           <span>#{item.suggestionNumber}</span>
         </div>
         <Chip size="sm" variant="soft" color="accent">
-          <Chip.Label>{item.status}</Chip.Label>
+          <Chip.Label>{txListed(item.status)}</Chip.Label>
         </Chip>
       </div>
 

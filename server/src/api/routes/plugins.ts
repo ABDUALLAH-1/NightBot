@@ -41,6 +41,8 @@ import {
   startVerification,
   VERIFICATION_TTL_MS,
 } from '../../services/robloxVerification.js';
+import { DEFAULT_COLUMNS } from '../../i18n/defaultTexts.js';
+import { tr } from '../../i18n/index.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireAuth, requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
@@ -754,13 +756,9 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const { guildId } = req.params as { guildId: string };
       let columns = await SuggestionColumnModel.find({ guildId }).sort({ order: 1 }).lean();
       if (columns.length === 0) {
-        const defaults = [
-          { guildId, name: 'Pending Review', order: 0 },
-          { guildId, name: 'Under Consideration', order: 1 },
-          { guildId, name: 'Planned', order: 2 },
-          { guildId, name: 'Implemented', order: 3 },
-        ];
-        const inserted = await SuggestionColumnModel.insertMany(defaults);
+        const inserted = await SuggestionColumnModel.insertMany(
+          DEFAULT_COLUMNS.map((name, order) => ({ guildId, name: tr(req.guildConfig!, name), order }))
+        );
         columns = inserted.map((d) => d.toObject());
       }
       const suggestions = await SuggestionModel.find({ guildId }).sort({ order: 1, suggestionNumber: -1 }).lean();

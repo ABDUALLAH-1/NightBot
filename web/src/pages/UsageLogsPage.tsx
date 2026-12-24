@@ -90,7 +90,7 @@ export function UsageLogsPage() {
                 header: tx('Action'),
                 render: (row) => (
                   <div className="flex items-center gap-2">
-                    <span>{txListed(row.summary)}</span>
+                    <span dir="auto">{txListed(row.summary)}</span>
                     {row.dangerous && (
                       <Chip size="sm" color="danger" variant="soft">
                         <Chip.Label>{tx('Dangerous')}</Chip.Label>

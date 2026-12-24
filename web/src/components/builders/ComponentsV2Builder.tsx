@@ -5,7 +5,7 @@ import type { ComponentsV2Block, ComponentsV2Button, ComponentsV2InnerBlock } fr
 import { DiscordMarkdown } from './DiscordMarkdown.js';
 import { countComponentsV2Stats, validateComponentsV2Message } from './validation.js';
 import { SingleRolePicker } from '../common/RolePicker.js';
-import { tx, txNodes } from '../../i18n/tx.js';
+import { tx, txNodes, txWord } from '../../i18n/tx.js';
 
 export function ComponentsV2Builder({
   blocks,
@@ -49,7 +49,7 @@ export function ComponentsV2Builder({
     <div className="rounded-xl border border-border bg-surface p-3 space-y-2.5">
       <div className="flex items-center justify-between">
         <Chip size="sm" variant="soft" color="accent">
-          <Chip.Label>{item.type.replace('_', ' ').toUpperCase()}</Chip.Label>
+          <Chip.Label>{txWord(item.type)}</Chip.Label>
         </Chip>
         <Button type="button" size="sm" variant="ghost" isIconOnly onPress={removeItem}>
           <Trash2 className="h-3.5 w-3.5 text-red-400" />
