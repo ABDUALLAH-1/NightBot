@@ -146,16 +146,52 @@ export function isGuildChannel(guild: Guild, channelId: unknown): channelId is s
 
 export type SectionShapeError = { error: string; field?: string; message: string };
 
+type OptionalFieldKind = 'snowflake' | 'text';
+
 /**
- * Light structural validation for plugin config sections stored as Mixed:
- * only known top-level keys are accepted and each value must keep the JSON type of the default.
+ * Settings with no default value. A server that never set them has no such key stored, so they are
+ * listed here: without this, the first save of e.g. the Starboard channel would look like an unknown field.
+ */
+export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFieldKind>> = {
+  automod: { logChannelId: 'snowflake' },
+  autoPunish: {},
+  autoSlowmode: {},
+  banAppeal: { vanitySlug: 'text', logChannelId: 'snowflake' },
+  logging: { defaultChannelId: 'snowflake' },
+  moderation: { modlogChannelId: 'snowflake', mutedRoleId: 'snowflake' },
+  report: { queueChannelId: 'snowflake' },
+  roblox: {
+    verifiedRoleId: 'snowflake',
+    unverifiedRoleId: 'snowflake',
+    verificationChannelId: 'snowflake',
+    verificationLogChannelId: 'snowflake',
+  },
+  starboard: { channelId: 'snowflake' },
+  suggestions: { channelId: 'snowflake', defaultBoardColumnId: 'text' },
+  welcome: {},
+};
+
+/**
+ * Light structural validation for plugin config sections stored as Mixed: only known top-level keys
+ * are accepted and each value must keep the JSON type of the default (or of its optional field kind).
  */
 export function validateSectionPatch(
   shape: Record<string, unknown>,
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  optional: Record<string, OptionalFieldKind> = {}
 ): SectionShapeError | null {
   for (const [key, value] of Object.entries(body)) {
-    if (!(key in shape)) {
+    const kind = Object.hasOwn(optional, key) ? optional[key] : undefined;
+    if (kind) {
+      if (value === null || value === '') continue; // cleared
+      const valid = kind === 'snowflake' ? isSnowflake(value) : typeof value === 'string' && value.length <= 200;
+      if (!valid) {
+        const wanted = kind === 'snowflake' ? 'a channel or role from this server' : 'a short text';
+        return { error: 'INVALID_FIELD_TYPE', field: key, message: `"${key}" must be ${wanted}.` };
+      }
+      continue;
+    }
+    if (!Object.hasOwn(shape, key)) {
       return { error: 'UNKNOWN_FIELD', field: key, message: `Unknown setting "${key}".` };
     }
     const expected = shape[key];
@@ -176,4 +212,17 @@ export function validateSectionPatch(
     }
   }
   return null;
+}
+
+/** Merges a validated patch into the stored section. Clearing an optional field removes it. */
+export function applySectionPatch(
+  existing: Record<string, unknown>,
+  body: Record<string, unknown>,
+  optional: Record<string, OptionalFieldKind> = {}
+): Record<string, unknown> {
+  const merged = { ...existing, ...body };
+  for (const key of Object.keys(optional)) {
+    if (merged[key] === null || merged[key] === '') delete merged[key];
+  }
+  return merged;
 }

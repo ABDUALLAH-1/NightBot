@@ -39,12 +39,14 @@ import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireAuth, requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
 import {
+  applySectionPatch,
   containsMongoOperators,
   isBodyTooLarge,
   isGuildChannel,
   isPlainObject,
   isSnowflake,
   isSnowflakeArray,
+  OPTIONAL_SECTION_FIELDS,
   rejectUnsafeRoles,
   stripReserved,
   validateSectionPatch,
@@ -229,11 +231,12 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         unknown
       >;
       const defaults = (sectionDefaults()[section] ?? {}) as Record<string, unknown>;
-      const shapeError = validateSectionPatch({ ...defaults, ...existing }, body);
+      const optional = OPTIONAL_SECTION_FIELDS[section];
+      const shapeError = validateSectionPatch({ ...defaults, ...existing }, body, optional);
       if (shapeError) return reply.code(400).send(shapeError);
 
       if (section === 'banAppeal') {
-        const parsed = BanAppealConfigSchema.partial().safeParse(body);
+        const parsed = BanAppealConfigSchema.partial().safeParse(applySectionPatch({}, body, optional));
         if (!parsed.success) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
       }
 
@@ -253,7 +256,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       // Autoroles, Roblox binds, form/suggestion role actions etc. must not hand out roles above the editor.
       if (rejectUnsafeRoles(req, reply, body)) return;
 
-      const merged = { ...existing, ...body };
+      const merged = applySectionPatch(existing, body, optional);
       const updated = await updateGuildConfig(guildId, { $set: { [section]: merged } });
 
       await log(

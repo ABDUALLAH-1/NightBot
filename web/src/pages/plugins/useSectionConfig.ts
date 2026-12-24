@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { toast } from '@heroui/react';
 import { apiFetch } from '../../lib/api.js';
+import { buildSectionPatch } from '../../lib/sectionPatch.js';
 import { useTranslation } from 'react-i18next';
 
-export function useSectionConfig<T>(section: string) {
+export function useSectionConfig<T extends object>(section: string) {
   const { guildId } = useParams();
   const { t } = useTranslation();
   const [data, setData] = useState<T | null>(null);
@@ -31,11 +32,13 @@ export function useSectionConfig<T>(section: string) {
     try {
       const res = await apiFetch<{ data: T }>(`/api/v1/guilds/${guildId}/config/${section}`, {
         method: 'PATCH',
-        body: JSON.stringify(data),
+        body: JSON.stringify(buildSectionPatch(saved ?? data, data)),
       });
       setData(res.data);
       setSaved(res.data);
       toast.success(t('common.savedSuccess'));
+    } catch {
+      // apiFetch already showed the reason; keep the edits so they can be corrected.
     } finally {
       setSaving(false);
     }

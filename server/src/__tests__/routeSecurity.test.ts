@@ -198,3 +198,20 @@ describe('dashboard route security', () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+describe('saving plugin settings through the API', () => {
+  it('a channel can be picked for the first time and cleared again', async () => {
+    const app = await buildApp();
+    grant({ automod: { view: true, edit: true } });
+    state.updates = [];
+    const save = (payload: Record<string, unknown>) =>
+      app.inject({ method: 'PATCH', url: `/api/v1/guilds/${GUILD_ID}/config/automod`, cookies, payload });
+
+    expect((await save({ logChannelId: CHANNEL_ID })).statusCode).toBe(200);
+    expect(state.updates.at(-1)).toMatchObject({ $set: { automod: { logChannelId: CHANNEL_ID } } });
+
+    expect((await save({ logChannelId: null })).statusCode).toBe(200);
+    const cleared = (state.updates.at(-1) as { $set: { automod: object } }).$set.automod;
+    expect(cleared).not.toHaveProperty('logChannelId');
+  });
+});
