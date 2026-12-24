@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, Input, Label, Switch, toast } from '@heroui/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Send, Trash2 } from 'lucide-react';
 import type { RobloxBind, RobloxConfig } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { SelectField, SwitchField, TextField } from '../../components/common/fields.js';
+import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { SingleRolePicker } from '../../components/common/RolePicker.js';
 import { apiFetch } from '../../lib/api.js';
@@ -16,6 +18,12 @@ interface ExclusionDoc {
   robloxUsername: string;
   reason: string;
 }
+
+const LOG_KINDS = [
+  { toggle: 'logVerified', message: 'verifiedMessage', label: 'Log Verified Members' },
+  { toggle: 'logTooNew', message: 'tooNewMessage', label: 'Log Accounts That Are Too New' },
+  { toggle: 'logExcluded', message: 'excludedMessage', label: 'Log Excluded Accounts' },
+] as const;
 
 export function RobloxPage() {
   const { guildId, data, setData, loading, saving, dirty, save, reset } = useSectionConfig<RobloxConfig>('roblox');
@@ -32,6 +40,16 @@ export function RobloxPage() {
   useEffect(() => {
     void loadExclusions();
   }, [guildId]);
+
+  const setLog = (patch: Partial<RobloxConfig['logSettings']>) =>
+    data && setData({ ...data, logSettings: { ...data.logSettings, ...patch } });
+
+  const postPrompt = async () => {
+    if (!guildId) return;
+    await apiFetch(`/api/v1/guilds/${guildId}/roblox/prompt`, { method: 'POST' })
+      .then(() => toast.success('Posted the verification message'))
+      .catch(() => null); // apiFetch already showed the reason
+  };
 
   const addBind = () => {
     if (!data) return;
@@ -124,10 +142,71 @@ export function RobloxPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Auto-Sync Roles on Re-verify / Update
+                    Keep Roles in Sync When Members Join or Verify on the Website
                   </Switch.Content>
                 </Switch>
               </div>
+            </Card.Content>
+          </Card>
+
+          <Card className="nb-glow-card">
+            <Card.Header className="flex flex-wrap items-center justify-between gap-2">
+              <Card.Title>Verification Message</Card.Title>
+              <Button
+                size="sm"
+                variant="primary"
+                isDisabled={dirty || !data.verificationChannelId}
+                onPress={() => void postPrompt()}
+              >
+                <Send className="h-3.5 w-3.5 me-1" /> Post in Prompt Channel
+              </Button>
+            </Card.Header>
+            <Card.Content className="space-y-3">
+              <p className="text-xs text-muted">
+                Members press the button to link their Roblox account. Pick a prompt channel and save before posting.
+              </p>
+              <TextField
+                label="Button Text"
+                maxLength={80}
+                value={data.promptButtonLabel}
+                onChange={(promptButtonLabel) => setData({ ...data, promptButtonLabel })}
+              />
+              <UnifiedMessageEditor
+                value={data.promptMessage}
+                onChange={(promptMessage) => setData({ ...data, promptMessage })}
+              />
+            </Card.Content>
+          </Card>
+
+          <Card className="nb-glow-card">
+            <Card.Header>
+              <Card.Title>Log Messages</Card.Title>
+            </Card.Header>
+            <Card.Content className="space-y-5">
+              <SelectField
+                label="When an Excluded Account Verifies"
+                value={data.logSettings.excludedAction}
+                options={[
+                  ['alert', 'Only log it'],
+                  ['ban', 'Ban the member and log it'],
+                ]}
+                onChange={(excludedAction) => setLog({ excludedAction })}
+              />
+              {LOG_KINDS.map(({ toggle, message, label }) => (
+                <div key={toggle} className="space-y-3 border-t border-separator pt-4">
+                  <SwitchField
+                    label={label}
+                    value={data.logSettings[toggle]}
+                    onChange={(on) => setLog({ [toggle]: on })}
+                  />
+                  {data.logSettings[toggle] && (
+                    <UnifiedMessageEditor
+                      value={data.logSettings[message]}
+                      onChange={(next) => setLog({ [message]: next })}
+                    />
+                  )}
+                </div>
+              ))}
             </Card.Content>
           </Card>
 

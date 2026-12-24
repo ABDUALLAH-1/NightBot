@@ -1,18 +1,9 @@
-import { RobloxLinkModel } from '../../db/models/Community.js';
-import {
-  bioContainsVerificationCode,
-  generateVerificationCode,
-  lookupRobloxUserByUsername,
-  syncMemberRobloxRoles,
-} from '../../services/robloxService.js';
+import { lookupRobloxUserByUsername, syncMemberRobloxRoles } from '../../services/robloxService.js';
+import { applyRobloxLink, robloxResultText } from '../../services/robloxSync.js';
+import { confirmVerification, saveRobloxLink, startVerification } from '../../services/robloxVerification.js';
 import { buildNightEmbed, isMemberAdmin, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
 
 const ROBLOX_COMMANDS = new Set(['getroles', 'update', 'verify']);
-
-const pendingVerifications = new Map<
-  string,
-  { robloxUserId: number; robloxUsername: string; createdAtMs: number | null; code: string }
->();
 
 export async function executeRobloxCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, args, guild, member, config } = ctx;
@@ -66,72 +57,41 @@ export async function executeRobloxCommand(ctx: UnifiedCommandContext): Promise<
           await ctx.reply(`Roblox user \`${rbxName}\` not found.`);
           return true;
         }
-        await RobloxLinkModel.findOneAndUpdate(
-          { discordUserId: target.id },
-          {
-            discordUserId: target.id,
-            robloxUserId: profile.id,
-            robloxUsername: profile.name,
-            robloxCreatedAtMs: Date.parse(profile.created) || null,
-            verifiedAt: new Date(),
-          },
-          { upsert: true }
-        );
-        await syncMemberRobloxRoles(guild, target, config.roblox);
+        await saveRobloxLink(target.id, profile);
+        await applyRobloxLink(guild, target, config.roblox);
         await ctx.reply(`Bypass-verified <@${target.id}> as **${profile.name}** (\`${profile.id}\`).`);
         return true;
       }
 
-      const existingPending = pendingVerifications.get(member.id);
       const rbxName = args[0];
-      if (!rbxName && existingPending) {
-        const profile = await lookupRobloxUserByUsername(existingPending.robloxUsername);
-        if (profile && bioContainsVerificationCode(profile.description, existingPending.code)) {
-          pendingVerifications.delete(member.id);
-          await RobloxLinkModel.findOneAndUpdate(
-            { discordUserId: member.id },
-            {
-              discordUserId: member.id,
-              robloxUserId: profile.id,
-              robloxUsername: profile.name,
-              robloxCreatedAtMs: existingPending.createdAtMs,
-              verifiedAt: new Date(),
-            },
-            { upsert: true }
+      if (!rbxName) {
+        const result = await confirmVerification(member.id);
+        if (result.ok) {
+          const synced = await applyRobloxLink(guild, member, config.roblox);
+          await ctx.reply(robloxResultText(synced, config.roblox));
+        } else if (result.error === 'CODE_NOT_FOUND') {
+          await ctx.reply(`Verification code \`${result.code}\` was not found in your Roblox About bio yet.`);
+        } else {
+          await ctx.reply(
+            'Usage: `verify <robloxUsername>`, then run `verify` again once your code is in your Roblox bio.'
           );
-          await syncMemberRobloxRoles(guild, member, config.roblox);
-          await ctx.reply(`Successfully verified as **${profile.name}**! Your roles have been synced.`);
-          return true;
         }
-        await ctx.reply(`Verification code \`${existingPending.code}\` was not found in your Roblox About bio yet.`);
         return true;
       }
 
-      if (!rbxName) {
+      const started = await startVerification(member.id, rbxName);
+      if (!started.ok) {
         await ctx.reply(
-          'Usage: `verify <robloxUsername>` — then run `verify` again once your code is in your Roblox bio.'
+          started.error === 'NOT_FOUND'
+            ? `Could not find Roblox account \`${rbxName}\`.`
+            : 'Too many people are verifying right now. Please try again in a few minutes.'
         );
         return true;
       }
-
-      const profile = await lookupRobloxUserByUsername(rbxName);
-      if (!profile) {
-        await ctx.reply(`Could not find Roblox account \`${rbxName}\`.`);
-        return true;
-      }
-
-      const code = generateVerificationCode();
-      pendingVerifications.set(member.id, {
-        robloxUserId: profile.id,
-        robloxUsername: profile.name,
-        createdAtMs: Date.parse(profile.created) || null,
-        code,
-      });
-
       await ctx.reply({
         embed: buildNightEmbed(
           'Roblox Verification Started',
-          `Place this exact code anywhere in your Roblox profile **About** section for **${profile.name}**, then run \`verify\` again:\n\n\`\`\`\n${code}\n\`\`\``
+          `Place this exact code anywhere in your Roblox profile **About** section for **${started.profile.name}**, then run \`verify\` again within 15 minutes:\n\n\`\`\`\n${started.code}\n\`\`\``
         ),
       });
       return true;

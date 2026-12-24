@@ -29,12 +29,16 @@ import { editModCaseReason, voidModCase } from '../../services/caseService.js';
 import { createCommandExport, resolveCommandExport } from '../../services/exportCodeService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
+import { postRobloxPrompt } from '../../bot/plugins/robloxPrompt.js';
+import { searchRobloxUsers } from '../../services/robloxService.js';
+import { syncMemberEverywhere } from '../../services/robloxSync.js';
 import {
-  bioContainsVerificationCode,
-  generateVerificationCode,
-  lookupRobloxUserByUsername,
-  searchRobloxUsers,
-} from '../../services/robloxService.js';
+  cancelVerification,
+  confirmVerification,
+  getPendingVerification,
+  startVerification,
+  VERIFICATION_TTL_MS,
+} from '../../services/robloxVerification.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { requireAuth, requireGuildRbac, runGuildRbacCheck } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
@@ -69,34 +73,6 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
 
 const INTERVAL_UNITS: RecurringIntervalUnit[] = ['minutes', 'hours', 'days', 'weeks', 'months'];
 const AUTO_DELETE_MODES = ['none', 'sticky_if_not_bottom', 'always_delete_resend'];
-const PENDING_VERIFY_TTL_MS = 15 * 60_000;
-const PENDING_VERIFY_MAX = 5_000;
-
-interface PendingVerify {
-  code: string;
-  robloxUserId: number;
-  robloxUsername: string;
-  createdAtMs: number | null;
-  issuedAt: number;
-}
-
-const pendingWebVerify = new Map<string, PendingVerify>();
-
-function getPendingVerify(userId: string): PendingVerify | undefined {
-  const entry = pendingWebVerify.get(userId);
-  if (entry && Date.now() - entry.issuedAt > PENDING_VERIFY_TTL_MS) {
-    pendingWebVerify.delete(userId);
-    return undefined;
-  }
-  return entry;
-}
-
-const verifySweep = setInterval(() => {
-  const now = Date.now();
-  for (const [k, v] of pendingWebVerify) if (now - v.issuedAt > PENDING_VERIFY_TTL_MS) pendingWebVerify.delete(k);
-}, 5 * 60_000);
-verifySweep.unref?.();
-
 let sectionDefaultsCache: Record<string, unknown> | null = null;
 function sectionDefaults(): Record<string, unknown> {
   if (!sectionDefaultsCache) {
@@ -899,8 +875,31 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
 
   app.get('/api/v1/roblox/account', { preHandler: [requireAuth] }, async (req) => {
     const link = await RobloxLinkModel.findOne({ discordUserId: req.authUser!.userId }).lean();
-    return { link, pendingCode: getPendingVerify(req.authUser!.userId)?.code ?? null };
+    return { link, pendingCode: getPendingVerification(req.authUser!.userId)?.code ?? null };
   });
+
+  app.post(
+    '/api/v1/guilds/:guildId/roblox/prompt',
+    { preHandler: [requireGuildRbac(discordClient, 'roblox', 'edit')] },
+    async (req, reply) => {
+      const { guildId } = req.params as { guildId: string };
+      const guild = discordClient.guilds.cache.get(guildId)!;
+      const cfg = req.guildConfig!.roblox;
+      const channel = cfg.verificationChannelId
+        ? await guild.channels.fetch(cfg.verificationChannelId).catch(() => null)
+        : null;
+      if (!channel?.isTextBased() || channel.isDMBased()) {
+        return badRequest(reply, 'INVALID_CHANNEL', 'Pick and save a prompt channel first.');
+      }
+      try {
+        await postRobloxPrompt(guild, channel, cfg);
+      } catch {
+        return badRequest(reply, 'CANNOT_POST', "NightBot can't post in that channel. Check its permissions there.");
+      }
+      await log(req, 'Posted the Roblox verification message');
+      return { ok: true };
+    }
+  );
 
   app.get('/api/v1/roblox/search', { preHandler: [requireAuth, verifyLimiter] }, async (req) => {
     const { q } = req.query as { q?: string };
@@ -912,51 +911,33 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
     if (typeof username !== 'string' || !username.trim() || username.length > 50) {
       return reply.code(400).send({ error: 'MISSING_USERNAME' });
     }
-    const profile = await lookupRobloxUserByUsername(username.trim());
-    if (!profile) return reply.code(404).send({ error: 'ROBLOX_USER_NOT_FOUND' });
-    if (pendingWebVerify.size >= PENDING_VERIFY_MAX && !pendingWebVerify.has(req.authUser!.userId)) {
-      return reply.code(503).send({ error: 'TRY_AGAIN_LATER' });
+    const started = await startVerification(req.authUser!.userId, username);
+    if (!started.ok) {
+      return started.error === 'NOT_FOUND'
+        ? reply.code(404).send({ error: 'ROBLOX_USER_NOT_FOUND' })
+        : reply.code(503).send({ error: 'TRY_AGAIN_LATER' });
     }
-    const code = generateVerificationCode();
-    pendingWebVerify.set(req.authUser!.userId, {
-      code,
-      robloxUserId: profile.id,
-      robloxUsername: profile.name,
-      createdAtMs: Date.parse(profile.created) || null,
-      issuedAt: Date.now(),
-    });
-    return { code, profile, expiresInSec: PENDING_VERIFY_TTL_MS / 1000 };
+    return { code: started.code, profile: started.profile, expiresInSec: VERIFICATION_TTL_MS / 1000 };
   });
 
   app.post('/api/v1/roblox/verify/confirm', { preHandler: [requireAuth, verifyLimiter] }, async (req, reply) => {
-    const pending = getPendingVerify(req.authUser!.userId);
-    if (!pending) return reply.code(400).send({ error: 'NO_PENDING_VERIFICATION' });
-    const profile = await lookupRobloxUserByUsername(pending.robloxUsername);
-    if (
-      !profile ||
-      profile.id !== pending.robloxUserId ||
-      !bioContainsVerificationCode(profile.description, pending.code)
-    ) {
-      return reply.code(400).send({ error: 'CODE_NOT_FOUND_IN_BIO', code: pending.code });
+    const userId = req.authUser!.userId;
+    const result = await confirmVerification(userId);
+    if (!result.ok) {
+      return result.error === 'CODE_NOT_FOUND'
+        ? reply.code(400).send({ error: 'CODE_NOT_FOUND_IN_BIO', code: result.code })
+        : reply.code(400).send({ error: 'NO_PENDING_VERIFICATION' });
     }
-    pendingWebVerify.delete(req.authUser!.userId);
-    const link = await RobloxLinkModel.findOneAndUpdate(
-      { discordUserId: req.authUser!.userId },
-      {
-        discordUserId: req.authUser!.userId,
-        robloxUserId: profile.id,
-        robloxUsername: profile.name,
-        robloxCreatedAtMs: pending.createdAtMs,
-        verifiedAt: new Date(),
-      },
-      { upsert: true, returnDocument: 'after' }
-    ).lean();
-    return { link };
+    // Discord and Roblox can be slow; the page should not wait for every shared server.
+    void syncMemberEverywhere(discordClient, userId).catch((err) =>
+      console.error('[NightBot] Roblox sync after website verification failed:', err)
+    );
+    return { link: result.link };
   });
 
   app.delete('/api/v1/roblox/account', { preHandler: [requireAuth] }, async (req) => {
     await RobloxLinkModel.deleteOne({ discordUserId: req.authUser!.userId });
-    pendingWebVerify.delete(req.authUser!.userId);
+    cancelVerification(req.authUser!.userId);
     return { ok: true };
   });
 }

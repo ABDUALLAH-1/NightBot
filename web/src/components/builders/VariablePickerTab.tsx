@@ -34,6 +34,7 @@ const VARIABLE_CATALOG: Array<{ category: string; token: string; desc: string }>
   { category: 'Suggestions', token: '{reviewer.reason}', desc: 'The reason they gave (review actions only)' },
   { category: 'Roblox', token: '{roblox.username}', desc: 'Verified Roblox username' },
   { category: 'Roblox', token: '{roblox.id}', desc: 'Verified Roblox user ID' },
+  { category: 'Roblox', token: '{roblox.daysOld}', desc: 'Age of the Roblox account in days' },
 ];
 
 export function VariablePickerTab({ onInsert }: { onInsert?: (token: string) => void }) {

@@ -2,6 +2,7 @@ import { Events, MessageFlags, type Client } from 'discord.js';
 import { MessageCacheModel } from '../db/models/System.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
 import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
+import { syncJoiningMember } from '../services/robloxSync.js';
 import { handlePrefixMessage } from './commands/dispatcher.js';
 import { isMemberMod } from './commands/helpers.js';
 import { routeInteraction } from './interactionRouter.js';
@@ -84,6 +85,7 @@ export function wireBotEvents(client: Client): void {
     safeListener('GuildMemberAdd', async (member) => {
       const cfg = await getGuildConfig(member.guild.id);
       await handleMemberWelcomeJoin(member, cfg);
+      await syncJoiningMember(member, cfg);
       await emitGuildLog({
         guild: member.guild,
         cfg,

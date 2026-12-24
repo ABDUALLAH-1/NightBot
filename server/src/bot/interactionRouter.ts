@@ -17,6 +17,7 @@ import {
   needsReportForm,
   readReportForm,
 } from './plugins/reports.js';
+import { handleRobloxButton, handleRobloxForm, isRobloxPrompt } from './plugins/robloxPrompt.js';
 import {
   buildSuggestionForm,
   handleSuggestionInteraction,
@@ -78,11 +79,13 @@ async function routeButton(interaction: ButtonInteraction): Promise<void> {
   }
   if (id.startsWith('nb_sug_')) return handleSuggestionInteraction(interaction);
   if (id.startsWith('nb_rep_')) return handleReportInteraction(interaction);
+  if (isRobloxPrompt(id)) return handleRobloxButton(interaction);
 }
 
 async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
   if (!interaction.guild) return;
   if (isSuggestionReason(interaction.customId)) return handleSuggestionReason(interaction);
+  if (isRobloxPrompt(interaction.customId)) return handleRobloxForm(interaction);
   const cfg = await getGuildConfig(interaction.guild.id);
   if (isReportForm(interaction.customId)) {
     const { args, ...answers } = readReportForm(interaction, cfg.report);
