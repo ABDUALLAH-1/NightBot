@@ -2,6 +2,15 @@ import { BUILT_IN_COMMANDS, PLUGINS_REGISTRY } from '@nightbot/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import { loadEnv } from '../../config/env.js';
 import { buildNightEmbed, type UnifiedCommandContext } from './helpers.js';
+import { tr, trDuration, trListed, type BotText } from '../../i18n/index.js';
+
+const CATEGORY_NAMES: Record<string, BotText> = {
+  information: 'Information',
+  moderation: 'Moderation',
+  admin: 'Admin',
+  roblox: 'Roblox',
+  utility: 'Utility',
+};
 
 export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, args, guild, config } = ctx;
@@ -12,17 +21,12 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       const wsMs = Math.max(0, Math.round(guild.client.ws.ping));
       const inMs = args[0]?.toLowerCase() === 'ms';
       const val = inMs ? `${wsMs}ms` : `${(wsMs / 1000).toFixed(3)}s`;
-      await ctx.reply(`Pong! Gateway latency is **${val}**.`);
+      await ctx.reply(tr(config, 'Pong! Gateway latency is **{val}**.', { val }));
       return true;
     }
 
     case 'uptime': {
-      const upSec = Math.floor(process.uptime());
-      const days = Math.floor(upSec / 86400);
-      const hrs = Math.floor((upSec % 86400) / 3600);
-      const mins = Math.floor((upSec % 3600) / 60);
-      const secs = upSec % 60;
-      await ctx.reply(`NightBot uptime: **${days}d ${hrs}h ${mins}m ${secs}s**`);
+      await ctx.reply(tr(config, 'NightBot uptime: **{time}**', { time: trDuration(config, process.uptime() * 1000) }));
       return true;
     }
 
@@ -30,7 +34,12 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       const shardId = guild.shardId ?? 0;
       const total = guild.client.shard?.count ?? 1;
       await ctx.reply(
-        `Server **${guild.name}** is running on Shard **#${shardId}** of **${total}** (${Math.max(0, Math.round(guild.client.ws.ping))}ms).`
+        tr(config, 'Server **{name}** is running on Shard **#{shardId}** of **{total}** ({value}ms).', {
+          name: guild.name,
+          shardId,
+          total,
+          value: Math.max(0, Math.round(guild.client.ws.ping)),
+        })
       );
       return true;
     }
@@ -40,8 +49,12 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       const ping = Math.max(0, Math.round(guild.client.ws.ping));
       await ctx.reply({
         embed: buildNightEmbed(
-          'NightBot System Status',
-          `**Gateway:** Operational (${ping}ms)\n**Database:** Connected\n**Active Servers:** ${guildsCount}\n**Dashboard:** ${env.publicUrl}`
+          tr(config, 'NightBot System Status'),
+          tr(
+            config,
+            '**Gateway:** Operational ({ping}ms)\n**Database:** Connected\n**Active Servers:** {guildsCount}\n**Dashboard:** {publicUrl}',
+            { ping, guildsCount, publicUrl: env.publicUrl }
+          )
         ),
       });
       return true;
@@ -50,8 +63,17 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
     case 'info': {
       await ctx.reply({
         embed: buildNightEmbed(
-          'NightBot — All-in-One Discord Platform',
-          `**Prefix:** \`${config.core.prefix}\`\n**Servers:** ${guild.client.guilds.cache.size}\n**Dashboard:** ${env.publicUrl}/dashboard/${guild.id}\n**Documentation:** ${env.publicUrl}/docs`
+          tr(config, 'NightBot — All-in-One Discord Platform'),
+          tr(
+            config,
+            '**Prefix:** `{prefix}`\n**Servers:** {count}\n**Dashboard:** {publicUrl}/dashboard/{guild}\n**Documentation:** {publicUrl}/docs',
+            {
+              prefix: config.core.prefix,
+              count: guild.client.guilds.cache.size,
+              publicUrl: env.publicUrl,
+              guild: guild.id,
+            }
+          )
         ),
       });
       return true;
@@ -64,9 +86,12 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         if (filter === 'enabled') return isOn;
         if (filter === 'disabled') return !isOn;
         return true;
-      }).map((p) => `${config.enabledPlugins?.[p.id] ? '🟢' : '⚫'} **${p.defaultName}** — ${p.defaultDescription}`);
+      }).map(
+        (p) =>
+          `${config.enabledPlugins?.[p.id] ? '🟢' : '⚫'} **${trListed(config, p.defaultName)}** — ${trListed(config, p.defaultDescription)}`
+      );
       await ctx.reply({
-        embed: buildNightEmbed(`NightBot Plugins (${rows.length})`, rows.join('\n')),
+        embed: buildNightEmbed(tr(config, 'NightBot Plugins ({count})', { count: rows.length }), rows.join('\n')),
       });
       return true;
     }
@@ -74,14 +99,28 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
     case 'docs': {
       const q = args.join(' ').trim().toLowerCase();
       if (!q) {
-        await ctx.reply(`Browse all NightBot guides & plugin docs: ${env.publicUrl}/docs`);
+        await ctx.reply(
+          tr(config, 'Browse all NightBot guides & plugin docs: {publicUrl}/docs', { publicUrl: env.publicUrl })
+        );
         return true;
       }
       const pluginMatch = PLUGINS_REGISTRY.find((p) => p.slug.includes(q) || p.defaultName.toLowerCase().includes(q));
       if (pluginMatch) {
-        await ctx.reply(`**${pluginMatch.defaultName} Docs:** ${env.publicUrl}/docs#${pluginMatch.slug}`);
+        await ctx.reply(
+          tr(config, '**{defaultName} Docs:** {publicUrl}/docs#{slug}', {
+            defaultName: trListed(config, pluginMatch.defaultName),
+            publicUrl: env.publicUrl,
+            slug: pluginMatch.slug,
+          })
+        );
       } else {
-        await ctx.reply(`Search NightBot Docs for \`${q}\`: ${env.publicUrl}/docs?q=${encodeURIComponent(q)}`);
+        await ctx.reply(
+          tr(config, 'Search NightBot Docs for `{q}`: {publicUrl}/docs?q={value}', {
+            q,
+            publicUrl: env.publicUrl,
+            value: encodeURIComponent(q),
+          })
+        );
       }
       return true;
     }
@@ -92,9 +131,11 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         const customs = await CustomCommandModel.find({ guildId: guild.id, enabled: true }).lean();
         const list =
           customs.length > 0
-            ? customs.map((c) => `\`${config.core.prefix}${c.name}\` — ${c.description || 'Custom command'}`).join('\n')
-            : 'No custom commands enabled in this server.';
-        await ctx.reply({ embed: buildNightEmbed('Custom Commands', list) });
+            ? customs
+                .map((c) => `\`${config.core.prefix}${c.name}\` — ${c.description || tr(config, 'Custom command')}`)
+                .join('\n')
+            : tr(config, 'No custom commands enabled in this server.');
+        await ctx.reply({ embed: buildNightEmbed(tr(config, 'Custom Commands'), list) });
         return true;
       }
 
@@ -103,8 +144,17 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         if (cmd) {
           await ctx.reply({
             embed: buildNightEmbed(
-              `Command: ${config.core.prefix}${cmd.name}`,
-              `${cmd.description}\n\n**Usage:**\n${cmd.usages.map((u) => `\`${config.core.prefix}${u}\``).join('\n')}\n\n**Aliases:** ${cmd.defaultAliases.join(', ') || 'None'}\n**Docs:** ${env.publicUrl}/docs#commands`
+              tr(config, 'Command: {prefix}{name}', { prefix: config.core.prefix, name: cmd.name }),
+              tr(
+                config,
+                '{description}\n\n**Usage:**\n{value}\n\n**Aliases:** {value2}\n**Docs:** {publicUrl}/docs#commands',
+                {
+                  description: trListed(config, cmd.description),
+                  value: cmd.usages.map((u) => `\`${config.core.prefix}${u}\``).join('\n'),
+                  value2: cmd.defaultAliases.join(', ') || tr(config, 'None'),
+                  publicUrl: env.publicUrl,
+                }
+              )
             ),
           });
           return true;
@@ -113,7 +163,10 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
         if (byCat.length > 0) {
           await ctx.reply({
             embed: buildNightEmbed(
-              `${query.toUpperCase()} Commands (${byCat.length})`,
+              tr(config, 'Commands: {category} ({count})', {
+                category: tr(config, CATEGORY_NAMES[query]!),
+                count: byCat.length,
+              }),
               byCat.map((c) => `\`${c.name}\``).join(', ')
             ),
           });
@@ -125,13 +178,17 @@ export async function executeInfoCommand(ctx: UnifiedCommandContext): Promise<bo
       const summary = categories
         .map((cat) => {
           const items = BUILT_IN_COMMANDS.filter((c) => c.category === cat).map((c) => `\`${c.name}\``);
-          return `**${cat.charAt(0).toUpperCase() + cat.slice(1)} (${items.length})**\n${items.join(', ')}`;
+          return `**${tr(config, CATEGORY_NAMES[cat]!)} (${items.length})**\n${items.join(', ')}`;
         })
         .join('\n\n');
       await ctx.reply({
         embed: buildNightEmbed(
-          `NightBot Commands (${BUILT_IN_COMMANDS.length})`,
-          `${summary}\n\nUse \`${config.core.prefix}help <command>\` for detailed usage or visit ${env.publicUrl}/docs`
+          tr(config, 'NightBot Commands ({count})', { count: BUILT_IN_COMMANDS.length }),
+          tr(config, '{summary}\n\nUse `{prefix}help <command>` for detailed usage or visit {publicUrl}/docs', {
+            summary,
+            prefix: config.core.prefix,
+            publicUrl: env.publicUrl,
+          })
         ),
       });
       return true;

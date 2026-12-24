@@ -1,0 +1,56 @@
+import type { Language } from '@nightbot/shared';
+import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
+
+/** The texts a new server starts with (see `GuildConfig`), in Arabic. Staff can rewrite all of them. */
+export const DEFAULT_TEXTS = {
+  'Appeal Your Ban — {server.name}': 'طلب فك الحظر — {server.name}',
+  'Estimated turnaround: {appealTurnover} day(s).': 'مدة المراجعة المتوقعة بالأيام: {appealTurnover}.',
+  'Submit Appeal': 'إرسال الطلب',
+  'Roblox Verification': 'توثيق روبلوكس',
+  'Click the button below to verify your Roblox account in {server.name}.':
+    'اضغط على الزر أدناه لتوثيق حسابك في روبلوكس داخل {server.name}.',
+  'Verify with Roblox': 'التوثيق عبر روبلوكس',
+  'Roblox Verified': 'تم توثيق حساب روبلوكس',
+  '{user} verified as **{roblox.username}** (`{roblox.id}`).':
+    'تم توثيق {user} بحساب **{roblox.username}** (`{roblox.id}`).',
+  'Verification Blocked (Account Too New)': 'تم منع التوثيق (الحساب جديد جدًا)',
+  '{user} attempted to verify with {roblox.username} ({roblox.daysOld}d old).':
+    'محاولة توثيق من {user} بحساب {roblox.username} (عمر الحساب بالأيام: {roblox.daysOld}).',
+  'Excluded Roblox User Alert': 'تنبيه: حساب روبلوكس مستبعد',
+  '{user} attempted to verify as excluded user {roblox.username} (`{roblox.id}`).':
+    'محاولة توثيق من {user} بالحساب المستبعد {roblox.username} (`{roblox.id}`).',
+  'Submit a Suggestion': 'إرسال اقتراح',
+  Suggestion: 'الاقتراح',
+  'New Suggestion': 'اقتراح جديد',
+  'Status: {suggestion.status}': 'الحالة: {suggestion.status}',
+  Upvote: 'تأييد',
+  Downvote: 'معارضة',
+} as const satisfies Record<string, string>;
+
+const TO_ARABIC = new Map<string, string>(Object.entries(DEFAULT_TEXTS));
+const TO_ENGLISH = new Map<string, string>(Object.entries(DEFAULT_TEXTS).map(([en, ar]) => [ar, en]));
+
+function replaceTexts<T>(value: T, words: Map<string, string>): T {
+  if (typeof value === 'string') return (words.get(value) ?? value) as T;
+  if (Array.isArray(value)) return value.map((item) => replaceTexts(item, words)) as T;
+  if (value === null || typeof value !== 'object' || value instanceof Date) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceTexts(item, words)])) as T;
+}
+
+/**
+ * The sections that change when a server switches its Bot Language: texts still equal to the default
+ * are translated, and anything staff wrote themselves stays exactly as it is.
+ */
+export function translateDefaultTexts(
+  config: Pick<GuildConfigDoc, 'banAppeal' | 'roblox' | 'suggestions'>,
+  to: Language
+): Partial<Pick<GuildConfigDoc, 'banAppeal' | 'roblox' | 'suggestions'>> {
+  const words = to === 'ar' ? TO_ARABIC : TO_ENGLISH;
+  const { banAppeal, roblox, suggestions } = config;
+  const next = replaceTexts({ banAppeal, roblox, suggestions }, words);
+  return Object.fromEntries(
+    Object.entries(next).filter(
+      ([key, section]) => JSON.stringify(section) !== JSON.stringify(config[key as keyof typeof next])
+    )
+  );
+}

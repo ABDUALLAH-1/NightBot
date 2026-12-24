@@ -46,7 +46,7 @@ function setup(filter: object, automod: object = {}, logging: object | null = nu
     enforceAutomodHit(
       message as never,
       cfg as never,
-      { filterKey: 'badWords', action, reason: 'Blocked word' } as never
+      { filterKey: 'badWords', action, reason: { text: 'Blocked word detected' } } as never
     );
   return { run, message, dms };
 }

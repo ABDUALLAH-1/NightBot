@@ -10,6 +10,7 @@ import type { LoggingEventKey } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { MessageCacheModel } from '../../db/models/System.js';
 import { buildNightEmbed } from '../commands/helpers.js';
+import { tr } from '../../i18n/index.js';
 
 const MESSAGE_LOG_EVENTS: LoggingEventKey[] = ['messageDelete', 'messageEdit', 'bulkMessageDelete'];
 
@@ -135,8 +136,12 @@ export function logCommandUse(use: {
     eventKey: 'commandLogs',
     sourceChannelId: use.channelId,
     memberRoleIds: roleIdsOf(use.member),
-    title: 'Command Used',
-    description: `**User:** <@${use.userId}>\n**Channel:** <#${use.channelId}>\n**Command:** \`${shown}\``,
+    title: tr(use.cfg, 'Command Used'),
+    description: tr(use.cfg, '**User:** <@{userId}>\n**Channel:** <#{channelId}>\n**Command:** `{shown}`', {
+      userId: use.userId,
+      channelId: use.channelId,
+      shown,
+    }),
   });
 }
 
@@ -154,16 +159,20 @@ export async function handleLoggedMessageDelete(message: Message | PartialMessag
     await new Promise((r) => setTimeout(r, Math.min(cfg.logging.pluralKitGraceMs, 3000)));
   }
 
-  const authorId = message.author?.id ?? cached?.authorId ?? 'Unknown';
+  const authorId = message.author?.id ?? cached?.authorId ?? '0';
   const member = message.member ?? message.guild.members.cache.get(authorId);
-  const content = message.content || cached?.content || '[Unavailable / Uncached]';
+  const content = message.content || cached?.content || tr(cfg, '[Unavailable / Uncached]');
   await emitGuildLog({
     guild: message.guild,
     cfg,
     eventKey: 'messageDelete',
     sourceChannelId: message.channel.id,
     memberRoleIds: roleIdsOf(member),
-    title: 'Message Deleted',
-    description: `**Author:** <@${authorId}>\n**Channel:** <#${message.channel.id}>\n**Content:** ${content.slice(0, 1500)}`,
+    title: tr(cfg, 'Message Deleted'),
+    description: tr(cfg, '**Author:** <@{authorId}>\n**Channel:** <#{channel}>\n**Content:** {content}', {
+      authorId,
+      channel: message.channel.id,
+      content: content.slice(0, 1500),
+    }),
   });
 }

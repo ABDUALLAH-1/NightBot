@@ -24,15 +24,19 @@ import type { VariableContext } from '../../services/variableEngine.js';
 import { isMemberAdmin, type UnifiedCommandContext } from '../commands/helpers.js';
 import { buildModal, readModal, type ModalAnswer, type ModalFile } from '../modalForm.js';
 import { findBadWord } from './automodEngine.js';
+import { tr, type HasLanguage } from '../../i18n/index.js';
 
 export const SUGGESTION_OPEN_ID = 'nb_sug_open';
 const FORM_ID = 'nb_sug_form';
 const REASON_PREFIX = 'nb_sug_reason';
-const REASON_FIELD = { id: 'reason', type: 'paragraph', label: 'Reason', required: true } as const;
+const reasonField = (config: HasLanguage) =>
+  ({ id: 'reason', type: 'paragraph', label: tr(config, 'Reason'), required: true }) as const;
 
 /** What a suggestion message is made of. Works for both plain/embed and Components V2 messages. */
 type OutgoingMessage = MessageCreateOptions;
 type RawComponent = Record<string, unknown>;
+
+type SuggestionSettings = Pick<GuildConfigDoc, 'core' | 'suggestions'>;
 
 /** The stored suggestion, as far as these functions need it. */
 interface SuggestionRecord {
@@ -75,9 +79,10 @@ const voteLabel = (button: SuggestionsConfig['upvoteButton'], fallback: string, 
   `${button.label || fallback} (${votes})`;
 
 function suggestionRows(
-  cfg: SuggestionsConfig,
+  config: SuggestionSettings,
   s: Pick<SuggestionRecord, 'suggestionNumber' | 'upvoters' | 'downvoters'>
 ) {
+  const cfg = config.suggestions;
   const n = s.suggestionNumber;
   const rows: RawComponent[] = [];
   const addRow = (buttons: ButtonBuilder[]) => {
@@ -94,8 +99,8 @@ function suggestionRows(
       return button.emoji ? b.setEmoji(button.emoji) : b;
     };
     addRow([
-      vote('nb_sug_up', cfg.upvoteButton, 'Upvote', s.upvoters.length),
-      vote('nb_sug_down', cfg.downvoteButton, 'Downvote', s.downvoters.length),
+      vote('nb_sug_up', cfg.upvoteButton, tr(config, 'Upvote'), s.upvoters.length),
+      vote('nb_sug_down', cfg.downvoteButton, tr(config, 'Downvote'), s.downvoters.length),
     ]);
   }
 
@@ -179,13 +184,14 @@ export function readSuggestionForm(interaction: ModalSubmitInteraction, cfg: Sug
 
 /** Why a suggestion cannot be accepted, or null. */
 function exclusionReason(ctx: UnifiedCommandContext, text: string): string | null {
-  const { exclusions } = ctx.config.suggestions;
+  const { config } = ctx;
+  const { exclusions } = config.suggestions;
   if (
     exclusions.ignoredChannels.includes(ctx.channelId) ||
     exclusions.ignoredUsers.includes(ctx.authorId) ||
     exclusions.ignoredRoles.some((r) => ctx.member.roles.cache.has(r))
   ) {
-    return "You can't submit suggestions here.";
+    return tr(config, "You can't submit suggestions here.");
   }
   const blocked =
     exclusions.excludedPhrases.find((p) => text.toLowerCase().includes(p.toLowerCase())) ??
@@ -194,25 +200,26 @@ function exclusionReason(ctx: UnifiedCommandContext, text: string): string | nul
       : undefined);
   if (!blocked) return null;
   return exclusions.showMatchedPhrases
-    ? `Your suggestion contains a restricted phrase: \`${blocked}\`.`
-    : 'Your suggestion contains restricted wording and could not be posted.';
+    ? tr(config, 'Your suggestion contains a restricted phrase: `{blocked}`.', { blocked })
+    : tr(config, 'Your suggestion contains restricted wording and could not be posted.');
 }
 
 export async function handleSuggestionSubmission(ctx: UnifiedCommandContext): Promise<void> {
   const { config, guild, member } = ctx;
   const refuse = (content: string) => ctx.reply({ content, ephemeral: true });
-  if (!config.enabledPlugins?.suggestions) return refuse('Suggestions plugin is not enabled on this server.');
+  if (!config.enabledPlugins?.suggestions)
+    return refuse(tr(config, 'Suggestions plugin is not enabled on this server.'));
   const cfg = config.suggestions;
-  if (!cfg.channelId) return refuse('Suggestions channel has not been configured on the dashboard.');
+  if (!cfg.channelId) return refuse(tr(config, 'Suggestions channel has not been configured on the dashboard.'));
 
   // A typed command cannot open a pop-up by itself, but a button can.
   if (cfg.submissionStyle === 'modal' && cfg.modalFields.length > 0 && !ctx.suggestionForm) {
     const open = new ButtonBuilder()
       .setCustomId(SUGGESTION_OPEN_ID)
-      .setLabel('Open the suggestion form')
+      .setLabel(tr(config, 'Open the suggestion form'))
       .setStyle(ButtonStyle.Primary);
     await ctx.reply({
-      content: 'This server uses a form for suggestions.',
+      content: tr(config, 'This server uses a form for suggestions.'),
       components: [new ActionRowBuilder<ButtonBuilder>().addComponents(open)],
     });
     return;
@@ -221,14 +228,14 @@ export async function handleSuggestionSubmission(ctx: UnifiedCommandContext): Pr
   const answers = ctx.suggestionForm?.answers ?? [];
   const files: ModalFile[] = ctx.suggestionForm?.files ?? [];
   const text = (answers.length > 0 ? composeSuggestionText(answers) : ctx.rawArgs).trim();
-  if (!text) return refuse('Please provide your suggestion text.');
+  if (!text) return refuse(tr(config, 'Please provide your suggestion text.'));
   const excluded = exclusionReason(ctx, text);
   if (excluded) return refuse(excluded);
 
   const channel = await guild.channels.fetch(cfg.channelId).catch(() => null);
   const isForum = channel?.type === ChannelType.GuildForum || channel?.type === ChannelType.GuildMedia;
   if (!channel || (!isForum && (!channel.isTextBased() || channel.isDMBased()))) {
-    return refuse('Configured suggestions channel is unavailable.');
+    return refuse(tr(config, 'Configured suggestions channel is unavailable.'));
   }
 
   const record = {
@@ -236,7 +243,7 @@ export async function handleSuggestionSubmission(ctx: UnifiedCommandContext): Pr
     authorId: ctx.authorId,
     authorTag: ctx.authorTag,
     text,
-    status: 'Pending',
+    status: tr(config, 'Pending'),
     upvoters: [] as string[],
     downvoters: [] as string[],
     formFields: answers.map(({ label, answer }) => ({ label, answer })),
@@ -247,7 +254,7 @@ export async function handleSuggestionSubmission(ctx: UnifiedCommandContext): Pr
   );
   const pings = suggestionPings(cfg);
   const message: OutgoingMessage = {
-    ...withRows(withLine(rendered, pings.map((r) => `<@&${r}>`).join(' ')), suggestionRows(cfg, record)),
+    ...withRows(withLine(rendered, pings.map((r) => `<@&${r}>`).join(' ')), suggestionRows(config, record)),
     allowedMentions: { parse: [], roles: pings },
     ...(files.length > 0 ? { files: files.map((f) => ({ attachment: f.url, name: f.name })) } : {}),
   };
@@ -274,7 +281,9 @@ export async function handleSuggestionSubmission(ctx: UnifiedCommandContext): Pr
     }
   } catch (err) {
     console.error(`[NightBot] Could not post a suggestion in guild ${guild.id}:`, err);
-    return refuse("I couldn't post your suggestion. Please tell the staff to check my permissions in that channel.");
+    return refuse(
+      tr(config, "I couldn't post your suggestion. Please tell the staff to check my permissions in that channel.")
+    );
   }
 
   await SuggestionModel.create({
@@ -287,7 +296,10 @@ export async function handleSuggestionSubmission(ctx: UnifiedCommandContext): Pr
     columnId: cfg.defaultBoardColumnId ?? null,
   });
   await ctx.reply({
-    content: `Submitted Suggestion **#${record.suggestionNumber}** in <#${threadId ?? channel.id}>!`,
+    content: tr(config, 'Submitted Suggestion **#{suggestionNumber}** in <#{threadId}>!', {
+      suggestionNumber: record.suggestionNumber,
+      threadId: threadId ?? channel.id,
+    }),
     ephemeral: true,
   });
 }
@@ -298,7 +310,7 @@ type ReviewInteraction = ButtonInteraction | ModalMessageModalSubmitInteraction;
 export async function reviewSuggestion(
   interaction: ReviewInteraction,
   doc: SuggestionRecord,
-  config: Pick<GuildConfigDoc, 'suggestions'>,
+  config: SuggestionSettings,
   actionId: string,
   reason: string
 ): Promise<void> {
@@ -328,10 +340,15 @@ export async function reviewSuggestion(
     ? (own as OutgoingMessage)
     : withLine(
         await renderMessagePayload(cfg.newSuggestionMessage as MessagePayload, variables),
-        `Suggestion **#${doc.suggestionNumber}** status: **${doc.status}** (updated by <@${interaction.user.id}>)${reason ? `\n**Reason:** ${reason}` : ''}`,
+        tr(config, 'Suggestion **#{suggestionNumber}** status: **{status}** (updated by <@{user}>){reason}', {
+          suggestionNumber: doc.suggestionNumber,
+          status: doc.status,
+          user: interaction.user.id,
+          reason: reason ? tr(config, '\n**Reason:** {reason}', { reason }) : '',
+        }),
         false
       );
-  const updated = withRows(original, action.removeButtonsAfter ? [] : suggestionRows(cfg, doc));
+  const updated = withRows(original, action.removeButtonsAfter ? [] : suggestionRows(config, doc));
   // Fields left out of an edit keep their old value, so what the new message lacks is cleared explicitly.
   const cleared = isV2(updated) ? {} : { content: updated.content ?? null, embeds: updated.embeds ?? [] };
   await interaction
@@ -362,9 +379,9 @@ function privately(interaction: ReviewInteraction, content: string) {
 export async function handleSuggestionInteraction(interaction: ButtonInteraction): Promise<void> {
   if (!interaction.guild) return;
   const [kind, rawNumber, actionId = ''] = interaction.customId.split(':');
-  const doc = await SuggestionModel.findOne({ guildId: interaction.guild.id, suggestionNumber: Number(rawNumber) });
-  if (!doc) return void (await privately(interaction, 'Suggestion not found.'));
   const config = await getGuildConfig(interaction.guild.id);
+  const doc = await SuggestionModel.findOne({ guildId: interaction.guild.id, suggestionNumber: Number(rawNumber) });
+  if (!doc) return void (await privately(interaction, tr(config, 'Suggestion not found.')));
   const cfg = config.suggestions;
 
   if (kind === 'nb_sug_up' || kind === 'nb_sug_down') {
@@ -382,8 +399,12 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
     const components = relabelButtons(
       interaction.message.components.map((c) => c.toJSON() as unknown as RawComponent),
       {
-        [`nb_sug_up:${doc.suggestionNumber}`]: voteLabel(cfg.upvoteButton, 'Upvote', doc.upvoters.length),
-        [`nb_sug_down:${doc.suggestionNumber}`]: voteLabel(cfg.downvoteButton, 'Downvote', doc.downvoters.length),
+        [`nb_sug_up:${doc.suggestionNumber}`]: voteLabel(cfg.upvoteButton, tr(config, 'Upvote'), doc.upvoters.length),
+        [`nb_sug_down:${doc.suggestionNumber}`]: voteLabel(
+          cfg.downvoteButton,
+          tr(config, 'Downvote'),
+          doc.downvoters.length
+        ),
       }
     );
     await interaction.update({ components: components as never }).catch(() => null);
@@ -392,12 +413,13 @@ export async function handleSuggestionInteraction(interaction: ButtonInteraction
 
   if (kind !== 'nb_sug_act') return;
   if (!(await mayReview(interaction, cfg, actionId))) {
-    return void (await privately(interaction, 'You do not have permission to review suggestions.'));
+    return void (await privately(interaction, tr(config, 'You do not have permission to review suggestions.')));
   }
   const action = cfg.actions.find((a) => a.id === actionId);
-  if (!action) return void (await privately(interaction, 'This button has no action. Set one on the dashboard.'));
+  if (!action)
+    return void (await privately(interaction, tr(config, 'This button has no action. Set one on the dashboard.')));
   if (action.askReason) {
-    const form = buildModal(`${REASON_PREFIX}:${doc.suggestionNumber}:${actionId}`, action.name, [REASON_FIELD]);
+    const form = buildModal(`${REASON_PREFIX}:${doc.suggestionNumber}:${actionId}`, action.name, [reasonField(config)]);
     await interaction.showModal(form);
     return;
   }
@@ -414,8 +436,8 @@ export async function handleSuggestionReason(interaction: ModalSubmitInteraction
   const config = await getGuildConfig(interaction.guild.id);
   // Checked again: roles may have changed while the form was open.
   if (!doc || !(await mayReview(interaction, config.suggestions, actionId))) {
-    return void (await privately(interaction, 'You can no longer review this suggestion.'));
+    return void (await privately(interaction, tr(config, 'You can no longer review this suggestion.')));
   }
-  const reason = readModal([REASON_FIELD], interaction.fields).answers[0]!.answer;
+  const reason = readModal([reasonField(config)], interaction.fields).answers[0]!.answer;
   await reviewSuggestion(interaction, doc, config, actionId, reason);
 }

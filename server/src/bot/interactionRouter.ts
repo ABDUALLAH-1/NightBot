@@ -90,7 +90,7 @@ async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
   if (isRobloxPrompt(interaction.customId)) return handleRobloxForm(interaction);
   const cfg = await getGuildConfig(interaction.guild.id);
   if (isReportForm(interaction.customId)) {
-    const { args, ...answers } = readReportForm(interaction, cfg.report);
+    const { args, ...answers } = readReportForm(interaction, cfg);
     return runPrivately(interaction, 'report', args, answers);
   }
   if (isSuggestionForm(interaction.customId)) {
@@ -105,7 +105,7 @@ async function routeMessageMenu(interaction: MessageContextMenuCommandInteractio
   const cfg = await getGuildConfig(interaction.guild.id);
   // A form can only be opened as the very first answer, so this is decided before anything else.
   if (cfg.enabledPlugins?.report && needsReportForm(cfg.report)) {
-    await interaction.showModal(buildReportForm('message', interaction.targetId, interaction.channelId, cfg.report));
+    await interaction.showModal(buildReportForm('message', interaction.targetId, interaction.channelId, cfg));
     return;
   }
   await runPrivately(interaction, 'report', ['message', interaction.targetId]);

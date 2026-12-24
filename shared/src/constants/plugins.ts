@@ -135,7 +135,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     nameKey: 'plugins.forms.name',
     defaultName: 'Forms',
     descriptionKey: 'plugins.forms.desc',
-    defaultDescription: 'Create multi-page applications, quizzes, and surveys with automated role/message actions.',
+    defaultDescription: 'Create applications, quizzes, and surveys with automated role/message actions.',
     category: 'engagement',
     icon: 'ClipboardList',
     hasCreateEditDelete: true,

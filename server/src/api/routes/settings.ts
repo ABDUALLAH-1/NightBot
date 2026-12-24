@@ -7,6 +7,8 @@ import {
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
 } from '@nightbot/shared';
+import { translateDefaultTexts } from '../../i18n/defaultTexts.js';
+import { languageOf } from '../../i18n/index.js';
 import { applyBotGuildProfile } from '../../services/botProfileService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
@@ -71,7 +73,11 @@ export async function registerSettingsRoutes(app: FastifyInstance, discordClient
         profileWarnings.push(...result.warnings);
       }
 
-      const updated = await updateGuildConfig(guildId, { $set: { core: nextCore } });
+      const translated =
+        nextCore.language === languageOf(req.guildConfig!)
+          ? {}
+          : translateDefaultTexts(req.guildConfig!, nextCore.language);
+      const updated = await updateGuildConfig(guildId, { $set: { core: nextCore, ...translated } });
       await recordUsageLog({
         guildId,
         kind: 'dashboard',

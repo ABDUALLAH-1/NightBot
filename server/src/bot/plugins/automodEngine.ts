@@ -1,4 +1,5 @@
 import type { AutomodAction, AutomodFilterKey } from '@nightbot/shared';
+import type { BotText, Text } from '../../i18n/index.js';
 
 export interface AutomodFilterSettings {
   action: AutomodAction;
@@ -73,7 +74,7 @@ export interface AutomodRuntimeState {
 export interface AutomodHit {
   filterKey: AutomodFilterKey;
   action: Exclude<AutomodAction, 'disabled'>;
-  reason: string;
+  reason: Text;
   matchedValue?: string;
 }
 
@@ -172,11 +173,11 @@ function countEmojis(text: string): number {
 function hit(
   filterKey: AutomodFilterKey,
   f: AutomodFilterSettings,
-  reason: string,
+  reason: BotText | Text,
   matchedValue?: string
 ): AutomodHit | null {
   if (f.action === 'disabled') return null;
-  return { filterKey, action: f.action, reason, matchedValue };
+  return { filterKey, action: f.action, reason: typeof reason === 'string' ? { text: reason } : reason, matchedValue };
 }
 
 export function evaluateAutomodMessage(
@@ -207,7 +208,10 @@ export function evaluateAutomodMessage(
     prev.push(now);
     state.userMessageTimestamps.set(key, prev);
     if (prev.length > limit) {
-      return hit('antiSpam', antiSpam, `Sent ${prev.length} messages within ${antiSpam.windowSec ?? 5}s`);
+      return hit('antiSpam', antiSpam, {
+        text: 'Sent {count} messages within {seconds} seconds',
+        vars: { count: prev.length, seconds: antiSpam.windowSec ?? 5 },
+      });
     }
   }
 
@@ -277,7 +281,10 @@ export function evaluateAutomodMessage(
   if (!checkFilterExempt(massMentions)) {
     const limit = massMentions.maxMentions ?? massMentions.maxCount ?? 5;
     if (input.mentionCount > limit) {
-      return hit('massMentions', massMentions, `Exceeded max mentions (${input.mentionCount}/${limit})`);
+      return hit('massMentions', massMentions, {
+        text: 'Too many mentions ({count}/{limit})',
+        vars: { count: input.mentionCount, limit },
+      });
     }
   }
 
@@ -292,7 +299,10 @@ export function evaluateAutomodMessage(
   if (!checkFilterExempt(imageSpam)) {
     const limit = imageSpam.maxImages ?? imageSpam.maxCount ?? 3;
     if (input.imageAttachmentCount > limit) {
-      return hit('imageSpam', imageSpam, `Too many images (${input.imageAttachmentCount}/${limit})`);
+      return hit('imageSpam', imageSpam, {
+        text: 'Too many images ({count}/{limit})',
+        vars: { count: input.imageAttachmentCount, limit },
+      });
     }
   }
 
@@ -303,7 +313,7 @@ export function evaluateAutomodMessage(
     for (const filename of input.attachmentFilenames) {
       const ext = filename.split('.').pop()?.toLowerCase() ?? '';
       if (ext && blocked.includes(ext)) {
-        return hit('files', files, `Blocked file extension .${ext}`, filename);
+        return hit('files', files, { text: 'Blocked file type .{ext}', vars: { ext } }, filename);
       }
     }
   }
@@ -327,10 +337,10 @@ export function evaluateAutomodMessage(
         }
         const matched = domainMatches(host, domains);
         if (mode === 'allowlist' && !matched) {
-          return hit('links', links, `Domain not in allowlist: ${host}`, rawUrl);
+          return hit('links', links, { text: 'Links to {host} are not allowed', vars: { host } }, rawUrl);
         }
         if (mode === 'blocklist' && matched) {
-          return hit('links', links, `Blocked domain: ${host}`, rawUrl);
+          return hit('links', links, { text: 'Links to {host} are not allowed', vars: { host } }, rawUrl);
         }
       }
     }
@@ -346,7 +356,10 @@ export function evaluateAutomodMessage(
       const upperCount = (letters.match(/[A-Z]/g) ?? []).length;
       const pct = (upperCount / letters.length) * 100;
       if (pct >= thresholdPct) {
-        return hit('excessiveCaps', caps, `Excessive capital letters (${Math.round(pct)}%)`);
+        return hit('excessiveCaps', caps, {
+          text: 'Too many capital letters ({percent}%)',
+          vars: { percent: Math.round(pct) },
+        });
       }
     }
   }
@@ -367,7 +380,7 @@ export function evaluateAutomodMessage(
     const limit = emojiSpam.maxEmojis ?? emojiSpam.maxCount ?? 6;
     const count = countEmojis(input.content);
     if (count > limit) {
-      return hit('emojiSpam', emojiSpam, `Too many emojis (${count}/${limit})`);
+      return hit('emojiSpam', emojiSpam, { text: 'Too many emojis ({count}/{limit})', vars: { count, limit } });
     }
   }
 
@@ -377,7 +390,7 @@ export function evaluateAutomodMessage(
     const limit = newlines.maxNewlines ?? newlines.maxCount ?? 8;
     const count = (input.content.match(/\n/g) ?? []).length;
     if (count > limit) {
-      return hit('newlines', newlines, `Too many newlines (${count}/${limit})`);
+      return hit('newlines', newlines, { text: 'Too many lines ({count}/{limit})', vars: { count, limit } });
     }
   }
 
@@ -394,7 +407,7 @@ export function evaluateAutomodMessage(
   if (!checkFilterExempt(maxLen)) {
     const limit = maxLen.maxChars ?? maxLen.maxCount ?? 1500;
     if (input.content.length > limit) {
-      return hit('maxLength', maxLen, `Message exceeded ${limit} characters`);
+      return hit('maxLength', maxLen, { text: 'Message is longer than {limit} characters', vars: { limit } });
     }
   }
 
@@ -428,7 +441,10 @@ export function evaluateGhostMention(
   const pinged = input.mentionedUserIds.filter((id) => id !== input.authorId);
   if (pinged.length === 0 && input.mentionedRoleIds.length === 0) return null;
   const names = [...pinged.map((id) => `<@${id}>`), ...input.mentionedRoleIds.map((id) => `<@&${id}>`)];
-  return hit('ghostMentions', f, `Deleted a message that mentioned ${names.slice(0, 5).join(', ')}`);
+  return hit('ghostMentions', f, {
+    text: 'Deleted a message that mentioned {names}',
+    vars: { names: names.slice(0, 5).join(', ') },
+  });
 }
 
 export interface TimeoutableMember {
@@ -440,7 +456,7 @@ export interface TimeoutableMember {
 export async function safeApplyTimeout(
   member: TimeoutableMember,
   durationMs: number,
-  reason = 'NightBot Automod'
+  reason = 'Automod'
 ): Promise<'applied' | 'kept_longer'> {
   const existingUntil = member.communicationDisabledUntilTimestamp;
   const targetUntil = Date.now() + durationMs;

@@ -10,6 +10,7 @@ import {
 import { NIGHTBOT_BRAND } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { loadEnv } from '../../config/env.js';
+import { tr, type Text } from '../../i18n/index.js';
 import type { ModalAnswer, ModalFile } from '../modalForm.js';
 
 export interface CommandReplyPayload {
@@ -66,13 +67,12 @@ export function buildNightEmbed(
 /** The Discord message for a command reply, honoring "Respond with embeds". Replies never ping anyone. */
 export function toReplyBody(
   payload: CommandReplyPayload | string,
-  cfg: Pick<GuildConfigDoc, 'core'>,
-  emptyText = 'Done.'
+  cfg: Pick<GuildConfigDoc, 'core'>
 ): Pick<BaseMessageOptions, 'content' | 'embeds' | 'components' | 'allowedMentions'> {
   const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
   const shared = { allowedMentions: { parse: [] }, ...(p.components ? { components: p.components } : {}) };
   if (p.embed) return { embeds: [p.embed], ...shared };
-  const text = p.content || emptyText;
+  const text = p.content || tr(cfg, 'Done.');
   if (!cfg.core.respondWithEmbeds) return { content: text, ...shared };
   const embed = new EmbedBuilder()
     .setDescription(text.slice(0, 4096))
@@ -112,18 +112,18 @@ export function memberMeetsLevel(member: GuildMember, cfg: GuildConfigDoc, level
  * Returns an error message, or null when the action is allowed. A target that is not in the
  * server (e.g. ban by ID) is allowed.
  */
-export function checkModerationTarget(actor: GuildMember, target: GuildMember | null, targetId: string): string | null {
+export function checkModerationTarget(actor: GuildMember, target: GuildMember | null, targetId: string): Text | null {
   const guild = actor.guild;
-  if (targetId === actor.id) return 'You cannot use this on yourself.';
-  if (targetId === guild.ownerId) return 'You cannot moderate the server owner.';
-  if (targetId === guild.client.user?.id) return 'NightBot cannot moderate itself.';
+  if (targetId === actor.id) return { text: 'You cannot use this on yourself.' };
+  if (targetId === guild.ownerId) return { text: 'You cannot moderate the server owner.' };
+  if (targetId === guild.client.user?.id) return { text: 'NightBot cannot moderate itself.' };
   if (!target) return null;
   if (actor.id !== guild.ownerId && target.roles.highest.position >= actor.roles.highest.position) {
-    return 'You cannot moderate a member whose highest role is equal to or above yours.';
+    return { text: 'You cannot moderate a member whose highest role is equal to or above yours.' };
   }
   const me = guild.members.me;
   if (me && target.roles.highest.position >= me.roles.highest.position) {
-    return "NightBot's highest role must be above this member's highest role.";
+    return { text: "NightBot's highest role must be above this member's highest role." };
   }
   return null;
 }

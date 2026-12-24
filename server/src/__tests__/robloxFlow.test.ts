@@ -100,7 +100,7 @@ describe('what happens in the server after linking', () => {
     };
     const member = { id: USER, user: { username: 'sam' }, roles: { cache: new Map() }, manageable: false };
     const result = await applyRobloxLink(guild as never, member as never, cfg as never);
-    return { status: result.status, reply: robloxResultText(result, cfg as never) };
+    return { status: result.status, reply: robloxResultText(result, { roblox: cfg } as never) };
   }
 
   it('a verified member is logged and told', async () => {

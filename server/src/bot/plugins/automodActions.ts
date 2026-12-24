@@ -1,3 +1,4 @@
+import { AUTOMOD_FILTERS, type AutomodFilterKey } from '@nightbot/shared';
 import { AuditLogEvent, type Message, type PartialMessage, type TextChannel } from 'discord.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { AutomodInfractionModel } from '../../db/models/Moderation.js';
@@ -14,6 +15,7 @@ import {
   type AutomodRuntimeState,
 } from './automodEngine.js';
 import { emitGuildLog, resolveLogChannelId } from './logging.js';
+import { tr, trText, type BotText, type HasLanguage } from '../../i18n/index.js';
 
 const STATE_MAX_AGE_MS = 10 * 60_000;
 const WARNING_VISIBLE_MS = 10_000;
@@ -38,6 +40,15 @@ export function pruneAutomodState(state: AutomodRuntimeState, now = Date.now()):
   }
 }
 
+const ACTION_NAMES: Record<AutomodHit['action'], BotText> = {
+  delete: 'Message deleted',
+  warn: 'Member warned',
+  delete_warn: 'Message deleted, member warned',
+};
+
+const filterName = (cfg: HasLanguage, key: AutomodFilterKey) =>
+  tr(cfg, AUTOMOD_FILTERS.find((f) => f.key === key)?.label ?? 'Automod');
+
 async function sendWarning(message: Message, cfg: GuildConfigDoc, hit: AutomodHit): Promise<void> {
   const guild = message.guild!;
   const template = cfg.automod.filters[hit.filterKey]?.customWarningMessage?.trim();
@@ -58,7 +69,12 @@ async function sendWarning(message: Message, cfg: GuildConfigDoc, hit: AutomodHi
     if (notice) setTimeout(() => void notice.delete().catch(() => null), WARNING_VISIBLE_MS).unref?.();
   }
   if (cfg.automod.dmOnWarn) {
-    await message.author.send(custom ?? `Automod notice in **${guild.name}**: ${hit.reason}`).catch(() => null);
+    await message.author
+      .send(
+        custom ??
+          tr(cfg, 'Automod notice in **{name}**: {reason}', { name: guild.name, reason: trText(cfg, hit.reason) })
+      )
+      .catch(() => null);
   }
 }
 
@@ -72,7 +88,7 @@ async function punishRepeatOffender(message: Message, cfg: GuildConfigDoc): Prom
     targetId: message.author.id,
     action: ro.action,
     durationMs: ro.durationMs ?? 300_000,
-    reason: 'NightBot Automod Repeat Offender',
+    reason: tr(cfg, 'Automod: repeated violations'),
   });
   // Reset the counter so the next single violation doesn't punish again immediately.
   await AutomodInfractionModel.deleteMany(who).catch(() => null);
@@ -80,8 +96,17 @@ async function punishRepeatOffender(message: Message, cfg: GuildConfigDoc): Prom
 
 async function logHit(message: Message, cfg: GuildConfigDoc, hit: AutomodHit): Promise<void> {
   const guild = message.guild!;
-  const title = `Automod Triggered (${hit.filterKey})`;
-  const description = `**User:** <@${message.author.id}>\n**Channel:** <#${message.channel.id}>\n**Action:** ${hit.action}\n**Reason:** ${hit.reason}`;
+  const title = tr(cfg, 'Automod Triggered ({filter})', { filter: filterName(cfg, hit.filterKey) });
+  const description = tr(
+    cfg,
+    '**User:** <@{user}>\n**Channel:** <#{channel}>\n**Action:** {action}\n**Reason:** {reason}',
+    {
+      user: message.author.id,
+      channel: message.channel.id,
+      action: tr(cfg, ACTION_NAMES[hit.action]),
+      reason: trText(cfg, hit.reason),
+    }
+  );
 
   const automodLogId = cfg.automod.filters[hit.filterKey]?.logChannelId || cfg.automod.logChannelId;
   if (automodLogId) {
@@ -118,7 +143,7 @@ export async function enforceAutomodHit(message: Message, cfg: GuildConfigDoc, h
       action: 'warn',
       targetId: who.userId,
       moderatorId: message.client.user.id,
-      reason: `[Automod: ${hit.filterKey}] ${hit.reason}`,
+      reason: `[${filterName(cfg, hit.filterKey)}] ${trText(cfg, hit.reason)}`,
       automatic: true,
     });
     await sendWarning(message, cfg, hit);

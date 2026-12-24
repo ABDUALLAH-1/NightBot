@@ -4,6 +4,7 @@ import { RobloxLinkModel } from '../db/models/Community.js';
 import { GuildConfigModel, type GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { renderMessagePayload } from './messageRenderer.js';
 import { syncMemberRobloxRoles } from './robloxService.js';
+import { tr } from '../i18n/index.js';
 
 export type RobloxSyncResult = Awaited<ReturnType<typeof syncMemberRobloxRoles>>;
 
@@ -53,16 +54,22 @@ export async function applyRobloxLink(guild: Guild, member: GuildMember, cfg: Ro
 }
 
 /** What to tell the member. An account the server turns away must not read like a success. */
-export function robloxResultText(result: RobloxSyncResult, cfg: Pick<RobloxConfig, 'minAccountAgeDays'>): string {
+export function robloxResultText(result: RobloxSyncResult, cfg: Pick<GuildConfigDoc, 'core' | 'roblox'>): string {
   switch (result.status) {
     case 'synced':
-      return `Successfully verified as **${result.robloxUsername}**! Your roles have been synced.`;
+      return tr(cfg, 'Successfully verified as **{robloxUsername}**! Your roles have been synced.', {
+        robloxUsername: result.robloxUsername,
+      });
     case 'too_new':
-      return `**${result.robloxUsername}** is linked, but this server only accepts Roblox accounts that are at least ${cfg.minAccountAgeDays} days old.`;
+      return tr(
+        cfg,
+        '**{robloxUsername}** is linked, but this server only accepts Roblox accounts that are at least {days} days old.',
+        { robloxUsername: result.robloxUsername, days: cfg.roblox.minAccountAgeDays }
+      );
     case 'excluded':
-      return "This Roblox account can't be used in this server. Please contact the staff.";
+      return tr(cfg, "This Roblox account can't be used in this server. Please contact the staff.");
     case 'unlinked':
-      return 'Your Discord account is not linked to a Roblox account yet.';
+      return tr(cfg, 'Your Discord account is not linked to a Roblox account yet.');
   }
 }
 

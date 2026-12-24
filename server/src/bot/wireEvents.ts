@@ -20,6 +20,7 @@ import { handleReactionRoleReaction } from './plugins/reactionRoles.js';
 import { wireServerLogs } from './plugins/serverLogs.js';
 import { handleStarboardReaction } from './plugins/starboard.js';
 import { handleMemberWelcomeJoin, handleMemberWelcomeLeave, noteBan } from './plugins/welcome.js';
+import { tr } from '../i18n/index.js';
 
 type FlaggedMessage = {
   partial: boolean;
@@ -60,7 +61,7 @@ export function wireBotEvents(client: Client): void {
               Date.now()
             );
             if (nextSec !== message.channel.rateLimitPerUser) {
-              await message.channel.setRateLimitPerUser(nextSec, 'NightBot Auto Slowmode').catch(() => null);
+              await message.channel.setRateLimitPerUser(nextSec, tr(cfg, 'Slowmode')).catch(() => null);
             }
           }
         }
@@ -90,8 +91,12 @@ export function wireBotEvents(client: Client): void {
         guild: member.guild,
         cfg,
         eventKey: 'memberJoin',
-        title: 'Member Joined',
-        description: `<@${member.id}> (**${member.user.username}**) joined. Account created <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>.`,
+        title: tr(cfg, 'Member Joined'),
+        description: tr(cfg, '<@{member}> (**{username}**) joined. Account created <t:{time}:R>.', {
+          member: member.id,
+          username: member.user.username,
+          time: Math.floor(member.user.createdTimestamp / 1000),
+        }),
       });
     })
   );
@@ -106,8 +111,11 @@ export function wireBotEvents(client: Client): void {
         cfg,
         eventKey: 'memberLeave',
         memberRoleIds: member.partial ? undefined : roleIdsOf(member),
-        title: 'Member Left',
-        description: `<@${member.id}> (**${member.user?.username ?? member.id}**) left the server.`,
+        title: tr(cfg, 'Member Left'),
+        description: tr(cfg, '<@{member}> (**{username}**) left the server.', {
+          member: member.id,
+          username: member.user?.username ?? member.id,
+        }),
       });
     })
   );
@@ -131,8 +139,12 @@ export function wireBotEvents(client: Client): void {
         guild: ban.guild,
         cfg,
         eventKey: 'memberBan',
-        title: 'Member Banned',
-        description: `<@${ban.user.id}> (${ban.user.username}) was banned. Reason: ${ban.reason ?? 'None'}`,
+        title: tr(cfg, 'Member Banned'),
+        description: tr(cfg, '<@{user}> ({username}) was banned. Reason: {reason}', {
+          user: ban.user.id,
+          username: ban.user.username,
+          reason: ban.reason ?? tr(cfg, 'None'),
+        }),
       });
     })
   );
@@ -145,8 +157,11 @@ export function wireBotEvents(client: Client): void {
         guild: ban.guild,
         cfg,
         eventKey: 'memberUnban',
-        title: 'Member Unbanned',
-        description: `<@${ban.user.id}> (${ban.user.username}) was unbanned.`,
+        title: tr(cfg, 'Member Unbanned'),
+        description: tr(cfg, '<@{user}> ({username}) was unbanned.', {
+          user: ban.user.id,
+          username: ban.user.username,
+        }),
       });
     })
   );
@@ -162,8 +177,12 @@ export function wireBotEvents(client: Client): void {
           cfg,
           eventKey: 'messagePublish',
           sourceChannelId: newMsg.channel.id,
-          title: 'Announcement Published',
-          description: `**Author:** <@${newMsg.author?.id}>\n**Channel:** <#${newMsg.channel.id}>\n[Jump to Message](${newMsg.url})`,
+          title: tr(cfg, 'Announcement Published'),
+          description: tr(cfg, '**Author:** <@{author}>\n**Channel:** <#{channel}>\n[Jump to Message]({url})', {
+            author: newMsg.author?.id,
+            channel: newMsg.channel.id,
+            url: newMsg.url,
+          }),
         });
       }
       if (newMsg.author?.bot) return;
@@ -174,8 +193,17 @@ export function wireBotEvents(client: Client): void {
         eventKey: 'messageEdit',
         sourceChannelId: newMsg.channel.id,
         memberRoleIds: roleIdsOf(newMsg.member),
-        title: 'Message Edited',
-        description: `**Author:** <@${newMsg.author?.id}>\n**Channel:** <#${newMsg.channel.id}>\n**Before:** ${(oldMsg.content ?? '[Uncached]').slice(0, 700)}\n**After:** ${(newMsg.content ?? '').slice(0, 700)}`,
+        title: tr(cfg, 'Message Edited'),
+        description: tr(
+          cfg,
+          '**Author:** <@{author}>\n**Channel:** <#{channel}>\n**Before:** {before}\n**After:** {after}',
+          {
+            author: newMsg.author?.id,
+            channel: newMsg.channel.id,
+            before: (oldMsg.content ?? tr(cfg, '[Unavailable / Uncached]')).slice(0, 700),
+            after: (newMsg.content ?? '').slice(0, 700),
+          }
+        ),
       });
     })
   );
@@ -207,7 +235,7 @@ export function wireBotEvents(client: Client): void {
         .reverse()
         .map((m) => {
           const cached = mapById.get(m.id);
-          return `[${cached?.authorTag ?? m.author?.username ?? 'Unknown'}] ${m.content || cached?.content || '[Attachment/Embed]'}`;
+          return `[${cached?.authorTag ?? m.author?.username ?? tr(cfg, 'Unknown')}] ${m.content || cached?.content || tr(cfg, '[Embed/Attachment]')}`;
         })
         .join('\n');
 
@@ -216,9 +244,15 @@ export function wireBotEvents(client: Client): void {
         cfg,
         eventKey: 'bulkMessageDelete',
         sourceChannelId: channel.id,
-        title: 'Bulk Message Delete',
-        description: `Deleted **${messages.size}** messages in <#${channel.id}>.`,
-        attachmentText: { filename: `bulk-delete-${channel.id}.txt`, content: lines || 'No cached text available.' },
+        title: tr(cfg, 'Messages Deleted in Bulk'),
+        description: tr(cfg, 'Deleted **{count}** messages in <#{channel}>.', {
+          count: messages.size,
+          channel: channel.id,
+        }),
+        attachmentText: {
+          filename: `bulk-delete-${channel.id}.txt`,
+          content: lines || tr(cfg, 'No cached text available.'),
+        },
       });
     })
   );
@@ -234,8 +268,11 @@ export function wireBotEvents(client: Client): void {
           eventKey: 'voiceJoin',
           sourceChannelId: newState.channelId,
           memberRoleIds: roleIdsOf(newState.member),
-          title: 'Voice Join',
-          description: `<@${newState.id}> joined <#${newState.channelId}>`,
+          title: tr(cfg, 'Voice Channel Joined'),
+          description: tr(cfg, '<@{member}> joined <#{channelId}>', {
+            member: newState.id,
+            channelId: newState.channelId,
+          }),
         });
       } else if (oldState.channelId && !newState.channelId) {
         await emitGuildLog({
@@ -244,8 +281,11 @@ export function wireBotEvents(client: Client): void {
           eventKey: 'voiceLeave',
           sourceChannelId: oldState.channelId,
           memberRoleIds: roleIdsOf(oldState.member),
-          title: 'Voice Leave',
-          description: `<@${newState.id}> left <#${oldState.channelId}>`,
+          title: tr(cfg, 'Voice Channel Left'),
+          description: tr(cfg, '<@{member}> left <#{channelId}>', {
+            member: newState.id,
+            channelId: oldState.channelId,
+          }),
         });
       } else if (oldState.channelId && newState.channelId && oldState.channelId !== newState.channelId) {
         await emitGuildLog({
@@ -254,8 +294,12 @@ export function wireBotEvents(client: Client): void {
           eventKey: 'voiceSwitch',
           sourceChannelId: newState.channelId,
           memberRoleIds: roleIdsOf(newState.member),
-          title: 'Voice Switch',
-          description: `<@${newState.id}> moved from <#${oldState.channelId}> to <#${newState.channelId}>`,
+          title: tr(cfg, 'Voice Channel Switched'),
+          description: tr(cfg, '<@{member}> moved from <#{from}> to <#{to}>', {
+            member: newState.id,
+            from: oldState.channelId,
+            to: newState.channelId,
+          }),
         });
       }
     })

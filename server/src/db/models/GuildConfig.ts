@@ -126,6 +126,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         restrictSayToMods: true,
         useDiscordReply: false,
         respondWithEmbeds: false,
+        language: 'en',
         botProfile: { nickname: '', avatarUrl: '', bannerUrl: '', bio: '' },
       }),
     },

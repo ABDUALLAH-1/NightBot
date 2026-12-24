@@ -1,3 +1,4 @@
+import { tr, trDuration } from '../../i18n/index.js';
 import type { Message } from 'discord.js';
 import type { MessagePayload } from '@nightbot/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
@@ -78,10 +79,13 @@ export async function handleCustomCommand(
     const now = Date.now();
     if (nextReadyAt > now) {
       const remSec = Math.ceil((nextReadyAt - now) / 1000);
-      const cdMsg = cd.message || `Please wait ${remSec}s before using \`${cmd.name}\` again.`;
+      const remaining = trDuration(cfg, remSec * 1000);
+      const cdMsg =
+        cd.message ||
+        tr(cfg, 'Please wait {time} before using `{command}` again.', { time: remaining, command: cmd.name });
       const resolved = await resolveVariables(cdMsg, {
         scope: 'custom_command',
-        cooldown: { remainingSeconds: remSec, remainingText: `${remSec}s` },
+        cooldown: { remainingSeconds: remSec, remainingText: remaining },
         user: { id: message.author.id, username: message.author.username },
       });
       await message.reply({ content: resolved.text, allowedMentions: { parse: [] } }).catch(() => null);

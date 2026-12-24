@@ -4,6 +4,7 @@ import { ScheduledTaskModel } from '../../db/models/System.js';
 import { handleSuggestionSubmission } from '../plugins/suggestions.js';
 import { handleReportSubmission } from '../plugins/reports.js';
 import { buildNightEmbed, parseSnowflake, resolveGuildMember, type UnifiedCommandContext } from './helpers.js';
+import { tr, yesNo } from '../../i18n/index.js';
 
 export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, args, guild, member } = ctx;
@@ -14,15 +15,23 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         const icon = guild.iconURL({ size: 1024 });
         await ctx.reply(
           icon
-            ? { embed: buildNightEmbed(`${guild.name} Icon`, `[Download Icon](${icon})`).setImage(icon) }
-            : 'This server has no icon.'
+            ? {
+                embed: buildNightEmbed(
+                  tr(ctx.config, '{name} Icon', { name: guild.name }),
+                  tr(ctx.config, '[Download Icon]({icon})', { icon })
+                ).setImage(icon),
+              }
+            : tr(ctx.config, 'This server has no icon.')
         );
         return true;
       }
       const target = (await resolveGuildMember(guild, args[0])) ?? member;
       const url = target.displayAvatarURL({ size: 1024 });
       await ctx.reply({
-        embed: buildNightEmbed(`${target.user.username}'s Avatar`, `[Open Full Size](${url})`).setImage(url),
+        embed: buildNightEmbed(
+          tr(ctx.config, "{username}'s Avatar", { username: target.user.username }),
+          tr(ctx.config, '[Open Full Size]({url})', { url })
+        ).setImage(url),
       });
       return true;
     }
@@ -37,7 +46,10 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         .map((e) => `${e.toString()} \`:${e.name}:\``)
         .join(' ');
       await ctx.reply({
-        embed: buildNightEmbed(`Server Emojis (${emojis.length})`, text || 'No matching custom emojis.'),
+        embed: buildNightEmbed(
+          tr(ctx.config, 'Server Emojis ({count})', { count: emojis.length }),
+          text || tr(ctx.config, 'No matching custom emojis.')
+        ),
       });
       return true;
     }
@@ -48,16 +60,25 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       if (emojiMatch) {
         const ext = emojiMatch[1] ? 'gif' : 'png';
         const url = `https://cdn.discordapp.com/emojis/${emojiMatch[3]}.${ext}?size=512`;
-        await ctx.reply({ embed: buildNightEmbed(`:${emojiMatch[2]}:`, `[Download Emoji](${url})`).setImage(url) });
+        await ctx.reply({
+          embed: buildNightEmbed(`:${emojiMatch[2]}:`, tr(ctx.config, '[Download Emoji]({url})', { url })).setImage(
+            url
+          ),
+        });
         return true;
       }
       const roleId = parseSnowflake(raw);
       const role = roleId ? guild.roles.cache.get(roleId) : null;
       if (role?.iconURL()) {
-        await ctx.reply({ embed: buildNightEmbed(`${role.name} Icon`, 'Role Icon').setImage(role.iconURL()!) });
+        await ctx.reply({
+          embed: buildNightEmbed(
+            tr(ctx.config, '{name} Icon', { name: role.name }),
+            tr(ctx.config, 'Role Icon')
+          ).setImage(role.iconURL()!),
+        });
         return true;
       }
-      await ctx.reply('Provide a custom emoji or a role with an icon.');
+      await ctx.reply(tr(ctx.config, 'Provide a custom emoji or a role with an icon.'));
       return true;
     }
 
@@ -66,8 +87,12 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       const bots = guild.members.cache.filter((m) => m.user.bot).size;
       await ctx.reply({
         embed: buildNightEmbed(
-          `${guild.name} Member Count`,
-          `**Total Members:** ${total}\n**Cached Humans:** ${Math.max(0, total - bots)}\n**Cached Bots:** ${bots}`
+          tr(ctx.config, '{name} Member Count', { name: guild.name }),
+          tr(ctx.config, '**Total Members:** {total}\n**Cached Humans:** {value}\n**Cached Bots:** {bots}', {
+            total,
+            value: Math.max(0, total - bots),
+            bots,
+          })
         ),
       });
       return true;
@@ -77,7 +102,19 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       await ctx.reply({
         embed: buildNightEmbed(
           guild.name,
-          `**Owner:** <@${guild.ownerId}>\n**Members:** ${guild.memberCount}\n**Channels:** ${guild.channels.cache.size}\n**Roles:** ${guild.roles.cache.size}\n**Boosts:** ${guild.premiumSubscriptionCount ?? 0} (Tier ${guild.premiumTier})\n**Created:** <t:${Math.floor(guild.createdTimestamp / 1000)}:F>`
+          tr(
+            ctx.config,
+            '**Owner:** <@{ownerId}>\n**Members:** {memberCount}\n**Channels:** {count}\n**Roles:** {count2}\n**Boosts:** {premiumSubscriptionCount} (Tier {premiumTier})\n**Created:** <t:{time}:F>',
+            {
+              ownerId: guild.ownerId,
+              memberCount: guild.memberCount,
+              count: guild.channels.cache.size,
+              count2: guild.roles.cache.size,
+              premiumSubscriptionCount: guild.premiumSubscriptionCount ?? 0,
+              premiumTier: guild.premiumTier,
+              time: Math.floor(guild.createdTimestamp / 1000),
+            }
+          )
         ),
       });
       return true;
@@ -93,7 +130,19 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       await ctx.reply({
         embed: buildNightEmbed(
           `${target.user.username} (${target.id})`,
-          `**Display Name:** ${target.displayName}\n**Account Created:** <t:${Math.floor(target.user.createdTimestamp / 1000)}:R>\n**Joined Server:** ${target.joinedTimestamp ? `<t:${Math.floor(target.joinedTimestamp / 1000)}:R>` : 'Unknown'}\n**Roles (${roles.length}):** ${roles.join(' ') || 'None'}`
+          tr(
+            ctx.config,
+            '**Display Name:** {displayName}\n**Account Created:** <t:{time}:R>\n**Joined Server:** {time2}\n**Roles ({count}):** {value}',
+            {
+              displayName: target.displayName,
+              time: Math.floor(target.user.createdTimestamp / 1000),
+              time2: target.joinedTimestamp
+                ? `<t:${Math.floor(target.joinedTimestamp / 1000)}:R>`
+                : tr(ctx.config, 'Unknown'),
+              count: roles.length,
+              value: roles.join(' ') || tr(ctx.config, 'None'),
+            }
+          )
         ).setThumbnail(target.displayAvatarURL()),
       });
       return true;
@@ -105,13 +154,24 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         ? guild.roles.cache.get(roleId)
         : guild.roles.cache.find((r) => r.name.toLowerCase() === args.join(' ').toLowerCase());
       if (!role) {
-        await ctx.reply('Specify a valid role mention, ID, or name.');
+        await ctx.reply(tr(ctx.config, 'Specify a valid role mention, ID, or name.'));
         return true;
       }
       await ctx.reply({
         embed: buildNightEmbed(
-          `Role: ${role.name}`,
-          `**ID:** \`${role.id}\`\n**Color:** ${role.hexColor}\n**Members:** ${role.members.size}\n**Position:** ${role.position}\n**Hoisted:** ${role.hoist}\n**Mentionable:** ${role.mentionable}`,
+          tr(ctx.config, 'Role: {name}', { name: role.name }),
+          tr(
+            ctx.config,
+            '**ID:** `{role}`\n**Color:** {hexColor}\n**Members:** {count}\n**Position:** {position}\n**Hoisted:** {hoist}\n**Mentionable:** {mentionable}',
+            {
+              role: role.id,
+              hexColor: role.hexColor,
+              count: role.members.size,
+              position: role.position,
+              hoist: yesNo(ctx.config, role.hoist),
+              mentionable: yesNo(ctx.config, role.mentionable),
+            }
+          ),
           role.hexColor !== '#000000' ? role.hexColor : undefined
         ),
       });
@@ -124,20 +184,23 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       const chId = urlMatch ? urlMatch[1] : ctx.channelId;
       const msgId = urlMatch ? urlMatch[2] : parseSnowflake(raw);
       if (!msgId) {
-        await ctx.reply('Provide a message URL or message ID to quote.');
+        await ctx.reply(tr(ctx.config, 'Provide a message URL or message ID to quote.'));
         return true;
       }
       const ch = await guild.channels.fetch(chId).catch(() => null);
       if (!ch || !ch.isTextBased() || ch.isDMBased()) return true;
       const msg = await (ch as TextChannel).messages.fetch(msgId).catch(() => null);
       if (!msg) {
-        await ctx.reply('Message not found.');
+        await ctx.reply(tr(ctx.config, 'Message not found.'));
         return true;
       }
       await ctx.reply({
         embed: buildNightEmbed(
-          `Quoted from #${'name' in ch && ch.name ? ch.name : 'channel'}`,
-          `${msg.content || '[Embed/Attachment]'}\n\n[Jump to Original](${msg.url})`
+          tr(ctx.config, 'Quoted from #{channel}', { channel: 'name' in ch && ch.name ? ch.name : ch.id }),
+          tr(ctx.config, '{content}\n\n[Jump to Message]({url})', {
+            content: msg.content || tr(ctx.config, '[Embed/Attachment]'),
+            url: msg.url,
+          })
         ).setAuthor({ name: msg.author.username, iconURL: msg.author.displayAvatarURL() }),
       });
       return true;
@@ -157,7 +220,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
           .lean();
         await ctx.reply({
           embed: buildNightEmbed(
-            'Your Active Reminders',
+            tr(ctx.config, 'Your Active Reminders'),
             list.length > 0
               ? list
                   .map(
@@ -165,7 +228,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
                       `\`${String(r._id).slice(-6)}\` <t:${Math.floor(new Date(r.executeAt).getTime() / 1000)}:R> — ${(r.payload as { text?: string })?.text ?? ''}`
                   )
                   .join('\n')
-              : 'You have no pending reminders.'
+              : tr(ctx.config, 'You have no pending reminders.')
           ),
         });
         return true;
@@ -179,12 +242,12 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         });
         const match = mine.find((m) => String(m._id).endsWith(idSuffix ?? ''));
         if (!match) {
-          await ctx.reply('Reminder ID not found.');
+          await ctx.reply(tr(ctx.config, 'Reminder ID not found.'));
           return true;
         }
         match.status = 'cancelled';
         await match.save();
-        await ctx.reply('Removed reminder.');
+        await ctx.reply(tr(ctx.config, 'Removed reminder.'));
         return true;
       }
 
@@ -192,7 +255,7 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
       const parsed = args[0] ? parseDuration(ctx.explicitDuration ?? input, COMMAND_DURATION_BOUNDS.remindme) : null;
       const text = (ctx.explicitDuration ? input : (parsed?.remainder ?? '')).trim();
       if (!parsed || parsed.error || !text) {
-        await ctx.reply('Usage: `remindme <duration> <text>` (between 1m and 1y) or `remindme list`.');
+        await ctx.reply(tr(ctx.config, 'Usage: `remindme <duration> <text>` (between 1m and 1y) or `remindme list`.'));
         return true;
       }
       const when = new Date(Date.now() + parsed.durationMs);
@@ -204,7 +267,9 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
         payload: { text, messageUrl: ctx.sourceMessage?.url },
         executeAt: when,
       });
-      await ctx.reply(`I’ll remind you <t:${Math.floor(when.getTime() / 1000)}:R>: ${text}`);
+      await ctx.reply(
+        tr(ctx.config, 'I’ll remind you <t:{time}:R>: {text}', { time: Math.floor(when.getTime() / 1000), text })
+      );
       return true;
     }
 

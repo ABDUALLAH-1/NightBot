@@ -11,6 +11,7 @@ import { allowsSeveral, FormSchema, isBoxQuestion, isChoiceQuestion, type FormVa
 import { FormModel, FormResponseModel } from '../../db/models/Community.js';
 import { buildNightEmbed } from '../../bot/commands/helpers.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { tr } from '../../i18n/index.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
 import { actorCan, requireGuildRbac, resolveGuildActor, resolveOptionalAuthUser } from '../middleware/auth.js';
 import { createRateLimiter } from '../rateLimit.js';
@@ -362,7 +363,16 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
           const user = await discordClient.users.fetch(response.respondentId).catch(() => null);
           await user
             ?.send(
-              `Your submission for **${form.name}** in **${guild.name}** has been **${decision.toUpperCase()}**.${cleanComment ? `\n**Comments:** ${cleanComment}` : ''}`
+              [
+                tr(req.guildConfig!, 'Your submission for **{form}** in **{server}** has been **{decision}**.', {
+                  form: form.name,
+                  server: guild.name,
+                  decision: tr(req.guildConfig!, decision),
+                }),
+                cleanComment && tr(req.guildConfig!, '**Staff Comment:** {comment}', { comment: cleanComment }),
+              ]
+                .filter(Boolean)
+                .join('\n')
             )
             .catch(() => null);
         }
@@ -564,6 +574,7 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
 
     const logChannelId = String(subSettings.channelId ?? '');
     if (guild && logChannelId && !isTest) {
+      const cfg = await getGuildConfig(guild.id);
       const ch = await guild.channels.fetch(logChannelId).catch(() => null);
       if (ch && ch.isTextBased() && !ch.isDMBased() && ch.guildId === guild.id) {
         const alertRoles = Array.isArray(subSettings.alertRoles) ? (subSettings.alertRoles as string[]) : [];
@@ -573,8 +584,21 @@ export async function registerFormRoutes(app: FastifyInstance, discordClient: Cl
             allowedMentions: { roles: alertRoles },
             embeds: [
               buildNightEmbed(
-                `New Form Response: ${form.name}`,
-                `**Applicant:** ${user ? `<@${user.userId}> (${user.username})` : 'Anonymous'}\n${isQuiz ? `**Score:** ${quizResult.score}/${quizResult.maxScore} (${quizResult.passed ? 'Passed' : 'Failed'})\n` : ''}**Review in Dashboard**`
+                tr(cfg, 'New Form Response: {form}', { form: String(form.name) }),
+                [
+                  tr(cfg, '**Applicant:** {applicant}', {
+                    applicant: user ? `<@${user.userId}> (${user.username})` : tr(cfg, 'Anonymous'),
+                  }),
+                  isQuiz &&
+                    tr(cfg, '**Score:** {score}/{max} ({result})', {
+                      score: quizResult.score,
+                      max: quizResult.maxScore,
+                      result: tr(cfg, quizResult.passed ? 'Passed' : 'Failed'),
+                    }),
+                  tr(cfg, 'Review it on the dashboard under Forms.'),
+                ]
+                  .filter(Boolean)
+                  .join('\n')
               ),
             ],
           })

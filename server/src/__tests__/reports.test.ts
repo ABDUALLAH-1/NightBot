@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose stand-ins for Discord and database objects */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Text } from '../i18n/index.js';
 
 const store = vi.hoisted(() => ({ docs: [] as Array<Record<string, any>> }));
 vi.mock('../db/models/Community.js', () => ({
@@ -45,15 +46,15 @@ describe('report reasons', () => {
     expect(resolveReportReason('message', { text: 'being rude' }, cfg())).toEqual({ reason: 'being rude' });
   });
   it('a reason is optional unless staff ask for one', () => {
-    expect(resolveReportReason('message', { text: '' }, cfg())).toEqual({ reason: 'No reason provided' });
+    expect(resolveReportReason('message', { text: '' }, cfg())).toEqual({ reason: null });
     expect(resolveReportReason('message', { text: '' }, cfg({ askReason: true }))).toHaveProperty('error');
   });
   it('preset reasons are matched without caring about capitals', () => {
     expect(resolveReportReason('message', { text: 'spam' }, cfg(presets))).toEqual({ reason: 'Spam' });
   });
   it('other text is refused with the list, unless custom reasons are allowed', () => {
-    const res = resolveReportReason('message', { text: 'because' }, cfg(presets)) as { error: string };
-    expect(res.error).toContain('Spam');
+    const res = resolveReportReason('message', { text: 'because' }, cfg(presets)) as { error: Text };
+    expect(res.error.vars?.reasons).toContain('Spam');
     expect(
       resolveReportReason('message', { text: 'because' }, cfg({ ...presets, allowCustomMessageReason: true }))
     ).toEqual({ reason: 'because' });
@@ -78,7 +79,7 @@ describe('the report form', () => {
     expect(needsReportForm(cfg({ allowAnonymous: true }))).toBe(true);
   });
   it('only shows what staff switched on', () => {
-    const ids = (over: object) => reportFormFields('message', cfg(over)).map((f) => f.id);
+    const ids = (over: object) => reportFormFields('message', { report: cfg(over) } as never).map((f) => f.id);
     expect(ids({ askReason: true })).toEqual(['details']);
     expect(ids({ messageReasons: ['Spam'] })).toEqual(['preset']);
     expect(ids({ messageReasons: ['Spam'], allowCustomMessageReason: true, allowAnonymous: true })).toEqual([

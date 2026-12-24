@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import type { GuildMember, PartialGuildMember, TextChannel } from 'discord.js';
 import type { MessagePayload, WelcomeMessageItem } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
@@ -21,7 +22,7 @@ async function assignAutoroles(member: GuildMember, cfg: GuildConfigDoc): Promis
   });
 
   if (safeIds.length > 0) {
-    await member.roles.add(safeIds, 'NightBot Welcome Autoroles').catch(() => null);
+    await member.roles.add(safeIds, tr(cfg, 'Welcome')).catch(() => null);
   }
 }
 

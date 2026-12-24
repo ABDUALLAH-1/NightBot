@@ -4,6 +4,7 @@ import { ReactionType, type MessageReaction, type TextChannel, type User } from 
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { StarboardPostModel } from '../../db/models/Community.js';
 import { buildNightEmbed } from '../commands/helpers.js';
+import { tr, type HasLanguage } from '../../i18n/index.js';
 
 export function computeStarboardWeight(params: {
   regularUsers: string[];
@@ -63,10 +64,10 @@ export function starboardColor(
   }
 }
 
-export function replyQuote(authorName: string, content: string): string {
+export function replyQuote(cfg: HasLanguage, authorName: string, content: string): string {
   const oneLine = content.replace(/\s+/g, ' ').trim();
   const shown = oneLine.length > 200 ? `${oneLine.slice(0, 200)}…` : oneLine;
-  return `> **Replying to ${authorName}:** ${shown || '*attachment*'}`;
+  return tr(cfg, '> **Replying to {authorName}:** {shown}', { authorName, shown: shown || tr(cfg, '*attachment*') });
 }
 
 export function shouldBlockStarboardAttachments(isSourceChannelNsfw: boolean, isTargetChannelNsfw: boolean): boolean {
@@ -122,11 +123,11 @@ export async function handleStarboardReaction(
 
   const repliedTo =
     sb.showReplyContext && msg.reference?.messageId ? await msg.fetchReference().catch(() => null) : null;
-  const quote = repliedTo ? `${replyQuote(repliedTo.author.username, repliedTo.content)}\n\n` : '';
+  const quote = repliedTo ? `${replyQuote(cfg, repliedTo.author.username, repliedTo.content)}\n\n` : '';
 
   const embed = buildNightEmbed(
     '',
-    `${quote}${(msg.content || '').slice(0, 3500)}\n\n[Jump to Message](${msg.url})`.trim(),
+    `${quote}${(msg.content || '').slice(0, 3500)}\n\n[${tr(cfg, 'Jump to Message')}](${msg.url})`.trim(),
     embedColor
   )
     .setTitle(null)

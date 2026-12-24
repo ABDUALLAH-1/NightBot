@@ -11,6 +11,7 @@ import {
 import { AppShell } from '../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../components/layout/UnsavedChangesBar.js';
 import { MultiChannelPicker } from '../components/common/ChannelPicker.js';
+import { SelectField } from '../components/common/fields.js';
 import { PluginHeader } from '../components/common/PluginHeader.js';
 import { MultiRolePicker, SingleRolePicker } from '../components/common/RolePicker.js';
 import { apiFetch } from '../lib/api.js';
@@ -121,6 +122,17 @@ export function SettingsPage() {
                     onChange={(e) => setCore({ ...core, prefix: e.target.value })}
                   />
                 </div>
+
+                <SelectField
+                  label="Bot Language"
+                  hint="What NightBot writes in Discord. Default messages change with it; messages you edited stay the same."
+                  value={core.language ?? 'en'}
+                  options={[
+                    ['en', 'English'],
+                    ['ar', 'العربية'],
+                  ]}
+                  onChange={(language) => setCore({ ...core, language })}
+                />
 
                 <div className="space-y-3 pt-2">
                   <Switch

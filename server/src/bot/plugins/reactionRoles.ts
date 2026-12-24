@@ -12,6 +12,8 @@ import {
   type User,
 } from 'discord.js';
 import { ReactionRolePanelModel } from '../../db/models/Automation.js';
+import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { tr, trText, type Text } from '../../i18n/index.js';
 
 export interface PanelRoleEntry {
   emoji?: string;
@@ -55,9 +57,10 @@ export function panelButtonRows(guild: Guild, entries: PanelRoleEntry[]): Action
 
 async function tellMember(panel: Panel, member: GuildMember, role: Role, guild: Guild, added: boolean): Promise<void> {
   if (!panel.dmOnToggle) return;
+  const cfg = await getGuildConfig(guild.id);
   const text = added
-    ? `You now have the role **${role.name}** in **${guild.name}**.`
-    : `The role **${role.name}** in **${guild.name}** was taken away.`;
+    ? tr(cfg, 'You now have the role **{name}** in **{server}**.', { name: role.name, server: guild.name })
+    : tr(cfg, 'The role **{name}** in **{server}** was taken away.', { name: role.name, server: guild.name });
   await member.send(text).catch(() => null);
 }
 
@@ -65,17 +68,28 @@ async function tellMember(panel: Panel, member: GuildMember, role: Role, guild: 
  * Reaction roles never hand out Administrator/Manage Server roles, managed (integration) roles,
  * or roles at/above NightBot's highest role. Returns a user-facing reason when blocked.
  */
-export function reactionRoleBlockReason(guild: Guild, role: Role): string | null {
-  if (role.managed || role.id === guild.id) return `Role **${role.name}** cannot be self-assigned.`;
+export function reactionRoleBlockReason(guild: Guild, role: Role): Text | null {
+  if (role.managed || role.id === guild.id)
+    return { text: 'Role **{name}** cannot be self-assigned.', vars: { name: role.name } };
   if (
     role.permissions.has(PermissionsBitField.Flags.Administrator) ||
     role.permissions.has(PermissionsBitField.Flags.ManageGuild)
   ) {
-    return `Role Safety: **${role.name}** has Administrator/Manage Server permissions and cannot be self-assigned.`;
+    return {
+      text: 'Role Safety: **{name}** has Administrator/Manage Server permissions and cannot be self-assigned.',
+      vars: {
+        name: role.name,
+      },
+    };
   }
   const botTop = guild.members.me?.roles.highest.position ?? 0;
   if (role.position >= botTop) {
-    return `NightBot's highest role must sit above **${role.name}** in Server Settings -> Roles.`;
+    return {
+      text: "NightBot's highest role must sit above **{name}** in Server Settings -> Roles.",
+      vars: {
+        name: role.name,
+      },
+    };
   }
   return null;
 }
@@ -93,6 +107,7 @@ function memberPassesPanelFilters(
 
 export async function handleReactionRoleButton(interaction: ButtonInteraction): Promise<void> {
   if (!interaction.guild) return;
+  const cfg = await getGuildConfig(interaction.guild.id);
   const roleId = interaction.customId.split(':')[1] ?? '';
   const reply = (content: string) => interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => null);
 
@@ -104,24 +119,24 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
     'roles.roleId': roleId,
   }).lean<Panel | null>();
   if (!panel) {
-    await reply('This button is not linked to a reaction role panel.');
+    await reply(tr(cfg, 'This button is not linked to a reaction role panel.'));
     return;
   }
 
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const role = interaction.guild.roles.cache.get(roleId);
   if (!member || !role) {
-    await reply('Role no longer exists.');
+    await reply(tr(cfg, 'Role no longer exists.'));
     return;
   }
 
   const blocked = reactionRoleBlockReason(interaction.guild, role);
   if (blocked) {
-    await reply(blocked);
+    await reply(trText(cfg, blocked));
     return;
   }
   if (!memberPassesPanelFilters([...member.roles.cache.keys()], panel)) {
-    await reply('You are not allowed to use this panel.');
+    await reply(tr(cfg, 'You are not allowed to use this panel.'));
     return;
   }
 
@@ -129,19 +144,19 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
   const hasRole = member.roles.cache.has(roleId);
   if (hasRole) {
     if (entry?.mode === 'add_only' || entry?.mode === 'permanent') {
-      await reply(`**${role.name}** cannot be removed from this panel.`);
+      await reply(tr(cfg, '**{name}** cannot be removed from this panel.', { name: role.name }));
       return;
     }
-    await member.roles.remove(roleId, 'NightBot Reaction Roles').catch(() => null);
-    await reply(`Removed role **${role.name}**.`);
+    await member.roles.remove(roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
+    await reply(tr(cfg, 'Removed role **{name}**.', { name: role.name }));
     await tellMember(panel, member, role, interaction.guild, false);
   } else {
     if (entry?.mode === 'remove_only') {
-      await reply(`**${role.name}** can only be removed with this panel.`);
+      await reply(tr(cfg, '**{name}** can only be removed with this panel.', { name: role.name }));
       return;
     }
-    await member.roles.add(roleId, 'NightBot Reaction Roles').catch(() => null);
-    await reply(`Added role **${role.name}**.`);
+    await member.roles.add(roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
+    await reply(tr(cfg, 'Added role **{name}**.', { name: role.name }));
     await tellMember(panel, member, role, interaction.guild, true);
   }
 }
@@ -158,6 +173,7 @@ export async function handleReactionRoleReaction(reaction: MessageReaction, user
   const member = await guild.members.fetch(user.id).catch(() => null);
   if (!member) return;
 
+  const cfg = await getGuildConfig(guild.id);
   const roleEntries = panel.roles ?? [];
   const emojiKey = reaction.emoji.id ?? reaction.emoji.name ?? '';
   const match = roleEntries.find((r) => r.emoji === emojiKey || r.emoji === String(reaction.emoji));
@@ -168,10 +184,10 @@ export async function handleReactionRoleReaction(reaction: MessageReaction, user
   if (!memberPassesPanelFilters([...member.roles.cache.keys()], panel)) return;
 
   if (add && match.mode !== 'remove_only') {
-    await member.roles.add(match.roleId, 'NightBot Reaction Role').catch(() => null);
+    await member.roles.add(match.roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
     await tellMember(panel, member, role, guild, true);
   } else if (!add && match.mode !== 'add_only' && match.mode !== 'permanent') {
-    await member.roles.remove(match.roleId, 'NightBot Reaction Role removed').catch(() => null);
+    await member.roles.remove(match.roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
     await tellMember(panel, member, role, guild, false);
   }
 }

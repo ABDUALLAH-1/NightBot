@@ -1,3 +1,4 @@
+import type { Language } from '../i18n/text.js';
 import type { DashboardPageKey, RbacAction } from '../constants/plugins.js';
 
 export type ButtonStyleName = 'blurple' | 'grey' | 'green' | 'red' | 'link';
@@ -102,6 +103,8 @@ export interface GuildCoreSettings {
   restrictSayToMods: boolean;
   useDiscordReply: boolean;
   respondWithEmbeds: boolean;
+  /** The Bot Language: what NightBot writes in Discord. */
+  language: Language;
   botProfile: {
     nickname: string;
     avatarUrl: string;

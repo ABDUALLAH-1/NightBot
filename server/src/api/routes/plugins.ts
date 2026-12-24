@@ -895,7 +895,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         return badRequest(reply, 'INVALID_CHANNEL', 'Pick and save a prompt channel first.');
       }
       try {
-        await postRobloxPrompt(guild, channel, cfg);
+        await postRobloxPrompt(guild, channel, req.guildConfig!);
       } catch {
         return badRequest(reply, 'CANNOT_POST', "NightBot can't post in that channel. Check its permissions there.");
       }

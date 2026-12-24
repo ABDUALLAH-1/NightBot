@@ -172,9 +172,9 @@ describe('Starboard', () => {
   });
 
   it('the replied-to message is quoted on one line', () => {
-    expect(replyQuote('sam', 'line one\nline two')).toBe('> **Replying to sam:** line one line two');
-    expect(replyQuote('sam', 'x'.repeat(500)).length).toBeLessThan(260);
-    expect(replyQuote('sam', '')).toBe('> **Replying to sam:** *attachment*');
+    expect(replyQuote({}, 'sam', 'line one\nline two')).toBe('> **Replying to sam:** line one line two');
+    expect(replyQuote({}, 'sam', 'x'.repeat(500)).length).toBeLessThan(260);
+    expect(replyQuote({}, 'sam', '')).toBe('> **Replying to sam:** *attachment*');
   });
 });
 

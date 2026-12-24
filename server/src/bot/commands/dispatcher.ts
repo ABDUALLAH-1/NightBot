@@ -31,6 +31,7 @@ import { executeModerationCommand, extractModerationFlags, resolveTargetFromMess
 import { executeRobloxCommand } from './roblox.js';
 import { buildSlashArgs, slashOptionsFor, suggestDurations, type SlashValues } from './slashOptions.js';
 import { executeUtilityCommand } from './utility.js';
+import { tr } from '../../i18n/index.js';
 
 export { extractModerationFlags, resolveTargetFromMessageOrArg };
 
@@ -90,7 +91,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
     if (override?.noPermissionMessage) {
       await ctx.reply({ content: override.noPermissionMessage, ephemeral: true });
     } else if (ctx.interaction || ctx.alwaysRespond) {
-      await ctx.reply({ content: 'You cannot use this command here.', ephemeral: true });
+      await ctx.reply({ content: tr(ctx.config, 'You cannot use this command here.'), ephemeral: true });
     }
     return true;
   }
@@ -102,8 +103,8 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
       content:
         override?.noPermissionMessage ||
         (requiredLevel === 'admin'
-          ? 'This command requires Administrator or Manage Server permission.'
-          : 'This command is for server moderators only.'),
+          ? tr(ctx.config, 'This command requires Administrator or Manage Server permission.')
+          : tr(ctx.config, 'This command is for server moderators only.')),
       ephemeral: true,
     });
     return true;
@@ -251,7 +252,7 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
   for (const option of slashOptionsFor(commandName, subcommand)) {
     values[option.name] = interaction.options.get(option.name)?.value;
   }
-  const built = buildSlashArgs(commandName, subcommand, values, interaction.channelId);
+  const built = buildSlashArgs(commandName, subcommand, values, interaction.channelId, cfg);
   if (typeof built === 'string') {
     await interaction.reply({ content: built, flags: MessageFlags.Ephemeral }).catch(() => null);
     return;
@@ -308,7 +309,9 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
   const handled = await executeBuiltInCommand(ctx);
   if (!responded) {
     // Never leave "NightBot is thinking…" hanging.
-    await interaction.editReply({ content: handled ? 'Done.' : 'This command is not available.' }).catch(() => null);
+    await interaction
+      .editReply({ content: handled ? tr(ctx.config, 'Done.') : tr(ctx.config, 'This command is not available.') })
+      .catch(() => null);
   }
 }
 
@@ -318,7 +321,12 @@ export async function handleSlashAutocomplete(interaction: AutocompleteInteracti
     (o) => o.name === focused.name
   );
   const suggestions = option?.duration
-    ? suggestDurations(focused.value, option.duration, interaction.commandName === 'slowmode')
+    ? suggestDurations(
+        focused.value,
+        option.duration,
+        interaction.commandName === 'slowmode',
+        interaction.guild ? await getGuildConfig(interaction.guild.id) : {}
+      )
     : [];
   await interaction.respond(suggestions).catch(() => null);
 }

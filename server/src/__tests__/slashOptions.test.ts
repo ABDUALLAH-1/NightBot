@@ -60,7 +60,7 @@ describe('slash command registration', () => {
 });
 
 describe('buildSlashArgs', () => {
-  const build = (name: string, values = {}, sub: string | null = null) => buildSlashArgs(name, sub, values, HERE);
+  const build = (name: string, values = {}, sub: string | null = null) => buildSlashArgs(name, sub, values, HERE, {});
 
   it('keeps the duration apart from the reason', () => {
     expect(build('mute', { user: TARGET, reason: '2 hours of spam', silent: true })).toEqual({

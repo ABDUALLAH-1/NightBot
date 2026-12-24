@@ -199,6 +199,7 @@ describe('server logs', () => {
     expect(
       ids(
         describeChannelChanges(
+          {},
           channel({ bitrate: 1, userLimit: 0 }) as never,
           channel({
             name: 'b',
@@ -216,6 +217,7 @@ describe('server logs', () => {
     expect(
       ids(
         describeRoleChanges(
+          {},
           role() as never,
           role({
             name: 'b',
@@ -231,6 +233,7 @@ describe('server logs', () => {
     expect(
       ids(
         describeMemberChanges(
+          {},
           member([]) as never,
           member(['r1'], { nickname: 'n', communicationDisabledUntilTimestamp: Date.now() + 60_000 }) as never
         )
@@ -248,6 +251,7 @@ describe('server logs', () => {
     expect(
       ids(
         describeServerChanges(
+          {},
           server as never,
           {
             name: 'b',

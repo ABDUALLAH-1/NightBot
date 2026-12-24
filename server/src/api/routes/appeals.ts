@@ -6,6 +6,7 @@ import { ModCaseModel } from '../../db/models/Moderation.js';
 import { UserSessionModel } from '../../db/models/System.js';
 import { buildNightEmbed } from '../../bot/commands/helpers.js';
 import { loadEnv } from '../../config/env.js';
+import { tr } from '../../i18n/index.js';
 import { appealAppearance } from '../../services/appealPage.js';
 import { decryptToken } from '../../services/tokenCrypto.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
@@ -113,7 +114,16 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
         if (user) {
           await user
             .send(
-              `Your ban appeal for **${guild.name}** has been **${decision.toUpperCase()}**.${cleanComment ? `\n**Staff Comment:** ${cleanComment}` : ''}${rejoined ? '\nYou have been added back to the server.' : ''}`
+              [
+                tr(req.guildConfig!, 'Your ban appeal for **{server}** has been **{decision}**.', {
+                  server: guild.name,
+                  decision: tr(req.guildConfig!, decision),
+                }),
+                cleanComment && tr(req.guildConfig!, '**Staff Comment:** {comment}', { comment: cleanComment }),
+                rejoined && tr(req.guildConfig!, 'You have been added back to the server.'),
+              ]
+                .filter(Boolean)
+                .join('\n')
             )
             .catch(() => null);
         }
@@ -238,8 +248,16 @@ export async function registerAppealRoutes(app: FastifyInstance, discordClient: 
             allowedMentions: { roles: alertRoles },
             embeds: [
               buildNightEmbed(
-                'New Ban Appeal Submitted',
-                `**User:** <@${user.userId}> (${user.username})\n**Ban Reason:** ${ban.reason || 'None provided'}\nReview in Dashboard -> Ban Appeal.`
+                tr(cfg, 'New Ban Appeal Submitted'),
+                tr(
+                  cfg,
+                  '**User:** <@{user}> ({username})\n**Ban Reason:** {reason}\nReview it on the dashboard under Ban Appeal.',
+                  {
+                    user: user.userId,
+                    username: user.username,
+                    reason: ban.reason || tr(cfg, 'None'),
+                  }
+                )
               ),
             ],
           })

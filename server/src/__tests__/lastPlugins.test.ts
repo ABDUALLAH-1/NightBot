@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   panel: null as Record<string, unknown> | null,
   reviewed: [] as Array<{ createdAt: Date; reviewedAt: Date }>,
 }));
+vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => ({}) }));
 vi.mock('../services/caseService.js', () => ({ getUserCases: async () => [...db.cases] }));
 vi.mock('../db/models/Moderation.js', () => ({
   MemberNoteModel: { find: () => ({ sort: () => ({ lean: async () => db.notes }) }) },

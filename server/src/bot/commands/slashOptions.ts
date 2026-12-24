@@ -2,11 +2,11 @@ import { ChannelType } from 'discord.js';
 import {
   COMMAND_DURATION_BOUNDS,
   PLUGINS_REGISTRY,
-  formatDurationHuman,
   parseDuration,
   type AutomodFilterKey,
   type DurationBounds,
 } from '@nightbot/shared';
+import { tr, trDuration, trText, type HasLanguage, type Text } from '../../i18n/index.js';
 
 type SlashOptionType = 'user' | 'channel' | 'role' | 'string' | 'integer' | 'boolean';
 
@@ -35,7 +35,7 @@ export interface SlashArgs {
 interface SlashAction {
   options?: readonly SlashOption[];
   /** Returns the arguments, or a message for the member when the combination makes no sense. */
-  toArgs?: (values: SlashValues, channelId: string) => SlashArgs | string;
+  toArgs?: (values: SlashValues, channelId: string) => SlashArgs | Text;
 }
 
 export interface SlashCommandSpec extends SlashAction {
@@ -240,11 +240,13 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
       text('text', 'Text for contains, excludes, startswith and endswith'),
     ],
     toArgs: (v) => {
-      if (v.count === undefined && v.within === undefined) return 'Set `count`, `within`, or both.';
+      if (v.count === undefined && v.within === undefined) return { text: 'Set `count`, `within`, or both.' };
       const filter = v.filter === undefined && v.text !== undefined ? 'contains' : v.filter;
       const needsText = PURGE_TEXT_FILTERS.includes(String(filter));
-      if (needsText && !String(v.text ?? '').trim()) return `The \`${filter}\` filter needs \`text\`.`;
-      if (!needsText && v.text !== undefined) return `The \`${filter}\` filter does not use \`text\`.`;
+      if (needsText && !String(v.text ?? '').trim())
+        return { text: 'The `{filter}` filter needs `text`.', vars: { filter: String(filter) } };
+      if (!needsText && v.text !== undefined)
+        return { text: 'The `{filter}` filter does not use `text`.', vars: { filter: String(filter) } };
       return {
         args: [filter, v.count ?? 100, v.text].filter((x) => x !== undefined).map(String),
         duration: v.within === undefined ? undefined : String(v.within),
@@ -366,7 +368,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     ],
     toArgs: (v) => {
       if (v.user === undefined) return pick('username')(v);
-      return v.username ? { args: ['bypass', String(v.user), String(v.username)] } : 'Set `username` too.';
+      return v.username ? { args: ['bypass', String(v.user), String(v.username)] } : { text: 'Set `username` too.' };
     },
   },
 
@@ -381,7 +383,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   emojis: { options: [text('query', 'Filter by emoji name')], toArgs: pick('query') },
   enlarge: {
     options: [text('emoji', 'A custom emoji'), { ...role('A role with an icon'), required: false }],
-    toArgs: (v) => (v.emoji || v.role ? pick('emoji', 'role')(v) : 'Set `emoji` or `role`.'),
+    toArgs: (v) => (v.emoji || v.role ? pick('emoji', 'role')(v) : { text: 'Set `emoji` or `role`.' }),
   },
   quote: { options: [text('message', 'Message link or ID', true)], toArgs: pick('message') },
   remindme: {
@@ -431,19 +433,26 @@ export function buildSlashArgs(
   commandName: string,
   subcommand: string | null,
   values: SlashValues,
-  channelId: string
+  channelId: string,
+  config: HasLanguage
 ): SlashArgs | string {
   const spec = SLASH_COMMANDS[commandName];
   const action = subcommand ? spec?.subcommands?.[subcommand] : spec;
   const result = action?.toArgs?.(values, channelId) ?? { args: [] };
-  if (typeof result === 'string' || result.duration === undefined) return result;
+  if ('text' in result) return trText(config, result);
+  if (result.duration === undefined) return result;
 
   const bounds = slashOptionsFor(commandName, subcommand).find((o) => o.duration)?.duration;
   if (commandName === 'slowmode' && /^(off|0)$/i.test(result.duration.trim())) return result;
   const parsed = parseDuration(result.duration, bounds);
-  if (!parsed || parsed.remainder) return `\`${result.duration}\` is not a duration. Try \`10m\`, \`2h\` or \`7d\`.`;
+  if (!parsed || parsed.remainder) {
+    return tr(config, '`{duration}` is not a duration. Try `10m`, `2h` or `7d`.', { duration: result.duration });
+  }
   if (parsed.error && bounds) {
-    return `The duration must be between ${formatDurationHuman(bounds.minMs)} and ${formatDurationHuman(bounds.maxMs)}.`;
+    return tr(config, 'Duration must be between {time} and {time2}.', {
+      time: trDuration(config, bounds.minMs),
+      time2: trDuration(config, bounds.maxMs),
+    });
   }
   return result;
 }
@@ -473,7 +482,8 @@ const COMMON_DURATIONS = [
 export function suggestDurations(
   typed: string,
   bounds: DurationBounds,
-  allowOff = false
+  allowOff = false,
+  config: HasLanguage = {}
 ): Array<{ name: string; value: string }> {
   const query = typed.trim().toLowerCase();
   const fits = (value: string) => {
@@ -488,7 +498,7 @@ export function suggestDurations(
     const ms = fits(value);
     return ms === null || value.length > 100
       ? []
-      : [{ name: `${value} (${formatDurationHuman(ms)})`.slice(0, 100), value }];
+      : [{ name: `${value} (${trDuration(config, ms)})`.slice(0, 100), value }];
   });
   if (allowOff && 'off'.startsWith(query)) suggestions.unshift({ name: 'off', value: 'off' });
   return suggestions.slice(0, 25);

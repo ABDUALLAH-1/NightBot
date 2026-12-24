@@ -6,6 +6,7 @@ import { ModCaseModel } from '../db/models/Moderation.js';
 import { renderMessagePayload } from '../services/messageRenderer.js';
 import { getGuildConfig } from '../services/guildConfigCache.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
+import { tr } from '../i18n/index.js';
 
 export type RecurringIntervalUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
 
@@ -110,7 +111,8 @@ export class TaskScheduler {
             await task.save();
             continue;
           }
-          await guild.members.unban(task.targetId, 'NightBot: Temporary ban expired');
+          const cfg = await getGuildConfig(task.guildId);
+          await guild.members.unban(task.targetId, tr(cfg, 'The temporary ban ended'));
           if (task.caseNumber) {
             await ModCaseModel.updateOne(
               { guildId: task.guildId, caseNumber: task.caseNumber },
@@ -124,7 +126,7 @@ export class TaskScheduler {
           const member = guild ? await guild.members.fetch(task.targetId).catch(() => null) : null;
           if (member) {
             if (cfg.moderation.mutedRoleId && member.roles.cache.has(cfg.moderation.mutedRoleId)) {
-              await member.roles.remove(cfg.moderation.mutedRoleId, 'NightBot: Temporary mute expired');
+              await member.roles.remove(cfg.moderation.mutedRoleId, tr(cfg, 'The temporary mute ended'));
             }
             const caseDoc = task.caseNumber
               ? await ModCaseModel.findOne({ guildId: task.guildId, caseNumber: task.caseNumber })
@@ -132,7 +134,7 @@ export class TaskScheduler {
             if (caseDoc && caseDoc.savedRoles.length > 0) {
               const restorable = caseDoc.savedRoles.filter((rid: string) => guild?.roles.cache.has(rid));
               if (restorable.length > 0) {
-                await member.roles.add(restorable, 'NightBot: Restoring roles after mute expiry').catch(() => null);
+                await member.roles.add(restorable, tr(cfg, 'The temporary mute ended')).catch(() => null);
               }
             }
           }
@@ -163,11 +165,17 @@ export class TaskScheduler {
           task.status = due === 'delete' ? 'done' : 'cancelled';
         } else if (task.kind === 'personal_reminder') {
           const user = await this.client.users.fetch(task.targetId).catch(() => null);
-          const reminderText = String((task.payload as { text?: string })?.text ?? 'Reminder');
+          const cfg = task.guildId ? await getGuildConfig(task.guildId) : {};
+          const reminderText = String((task.payload as { text?: string })?.text ?? tr(cfg, 'Reminder'));
           const messageUrl = (task.payload as { messageUrl?: string })?.messageUrl;
           if (user) {
             await user
-              .send(`⏰ **Reminder:** ${reminderText}${messageUrl ? `\nJump to message: ${messageUrl}` : ''}`)
+              .send(
+                tr(cfg, '⏰ **Reminder:** {reminderText}{link}', {
+                  reminderText,
+                  link: messageUrl ? tr(cfg, '\nJump to message: {messageUrl}', { messageUrl }) : '',
+                })
+              )
               .catch(() => null);
           }
           task.status = 'done';

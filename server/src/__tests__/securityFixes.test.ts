@@ -79,15 +79,15 @@ describe('moderation target hierarchy', () => {
   const mod = fakeMember({ id: '222222222222222222', modPerm: true, top: 10 });
 
   it('blocks self, owner and bot', () => {
-    expect(checkModerationTarget(mod, null, '222222222222222222')).toMatch(/yourself/);
-    expect(checkModerationTarget(mod, null, OWNER_ID)).toMatch(/owner/);
-    expect(checkModerationTarget(mod, null, BOT_ID)).toMatch(/itself/);
+    expect(checkModerationTarget(mod, null, '222222222222222222')?.text).toMatch(/yourself/);
+    expect(checkModerationTarget(mod, null, OWNER_ID)?.text).toMatch(/owner/);
+    expect(checkModerationTarget(mod, null, BOT_ID)?.text).toMatch(/itself/);
   });
 
   it('blocks targets at or above the moderator, allows lower ones and non-members', () => {
     const higher = fakeMember({ id: '333333333333333333', top: 10 });
     const lower = fakeMember({ id: '333333333333333334', top: 5 });
-    expect(checkModerationTarget(mod, higher, '333333333333333333')).toMatch(/equal to or above/);
+    expect(checkModerationTarget(mod, higher, '333333333333333333')?.text).toMatch(/equal to or above/);
     expect(checkModerationTarget(mod, lower, '333333333333333334')).toBeNull();
     expect(checkModerationTarget(mod, null, '333333333333333335')).toBeNull();
   });
