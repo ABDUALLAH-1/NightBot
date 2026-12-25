@@ -43,6 +43,8 @@ const SETTING_TYPES = new Set([
   'VoiceConfig',
   'VoiceCreator',
   'VoiceCounter',
+  'SocialAlertsConfig',
+  'SocialAccount',
 ]);
 
 /** Types that receive settings under another name; reading these counts as reading the setting. */

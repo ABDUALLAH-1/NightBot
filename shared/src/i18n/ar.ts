@@ -345,4 +345,7 @@ export const SHARED_ARABIC = {
   'Voice Channels': 'القنوات الصوتية',
   'Voice channels members make for themselves, and channels that count your members.':
     'قنوات صوتية ينشئها الأعضاء لأنفسهم، وقنوات تعرض عدد الأعضاء.',
+  'Social Alerts': 'تنبيهات المنصات',
+  'Tell your members about new YouTube videos and Twitch and Kick streams.':
+    'إبلاغ الأعضاء بمقاطع يوتيوب الجديدة وبثوث تويتش وكيك.',
 } as const satisfies Record<string, string>;

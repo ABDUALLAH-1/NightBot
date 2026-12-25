@@ -21,6 +21,7 @@ export type PluginId =
   | 'roblox'
   | 'security'
   | 'server-backup'
+  | 'social-alerts'
   | 'starboard'
   | 'suggestions'
   | 'tickets'
@@ -329,6 +330,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultDescription: 'Save a daily copy of your roles, channels, and settings, and rebuild what is missing.',
     category: 'moderation',
     icon: 'DatabaseBackup',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'social-alerts',
+    slug: 'social-alerts',
+    pageKey: 'social-alerts',
+    nameKey: 'plugins.socialAlerts.name',
+    defaultName: 'Social Alerts',
+    descriptionKey: 'plugins.socialAlerts.desc',
+    defaultDescription: 'Tell your members about new YouTube videos and Twitch and Kick streams.',
+    category: 'integrations',
+    icon: 'Radio',
     hasCreateEditDelete: false,
     defaultEnabled: false,
   },

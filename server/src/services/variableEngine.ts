@@ -16,7 +16,8 @@ export type VariableScope =
   | 'ban_appeal'
   | 'levels'
   | 'birthdays'
-  | 'voice';
+  | 'voice'
+  | 'social';
 
 export interface UserVar {
   id: string;
@@ -142,6 +143,8 @@ export interface VariableContext {
     daysOld?: number;
   };
   level?: { level: number; xp: number };
+  /** Social Alerts: whose video or stream it is. */
+  social?: { creator: string; title: string; url: string; category: string };
   invite?: {
     code?: string;
     uses?: number;
@@ -496,6 +499,9 @@ function lookupSimpleVariable(
     return map[parts[1]];
   }
 
+  if (ctx.social && parts.length === 1 && Object.hasOwn(ctx.social, root)) {
+    return ctx.social[root as keyof NonNullable<VariableContext['social']>];
+  }
   if (ctx.level && root === 'level') return String(ctx.level.level);
   if (ctx.level && root === 'xp') return String(ctx.level.xp);
 

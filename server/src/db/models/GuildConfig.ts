@@ -22,6 +22,7 @@ import {
   type ReportConfig,
   type RobloxConfig,
   type SecurityConfig,
+  type SocialAlertsConfig,
   type StarboardConfig,
   type SuggestionsConfig,
   type TicketsConfig,
@@ -128,6 +129,7 @@ export interface GuildConfigDoc {
   suggestions: SuggestionsConfig;
   tickets: TicketsConfig;
   voice: VoiceConfig;
+  socialAlerts: SocialAlertsConfig;
   /**
    * Where each ticket panel was posted, by panel id. Missing until the first one is posted.
    * Not a setting, so saving the page never overwrites it.
@@ -390,6 +392,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         message: { mode: 'text', content: '🎂 Happy birthday, {user}!', allowMentions: true },
       }),
     },
+    socialAlerts: { type: Schema.Types.Mixed, default: () => ({ accounts: [] }) },
     voice: { type: Schema.Types.Mixed, default: () => ({ creators: [], counters: [] }) },
     inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
     levels: {

@@ -22,6 +22,11 @@ export interface AppEnv {
   turnstileSecretKey: string;
   /** Above this, Image Cards are replaced by text (see imageCard.ts). */
   cardMemoryLimitMb: number;
+  /** Keys for Social Alerts. Without them, that service cannot be followed. */
+  twitchClientId: string;
+  twitchClientSecret: string;
+  kickClientId: string;
+  kickClientSecret: string;
   robloxClientId: string;
   robloxClientSecret: string;
   robloxRedirectUri: string;
@@ -88,6 +93,10 @@ export function loadEnv(): AppEnv {
     sessionSecret: resolveSessionSecret(process.env.SESSION_SECRET, nodeEnv),
     turnstileSiteKey: (process.env.TURNSTILE_SITE_KEY || '').trim(),
     turnstileSecretKey: (process.env.TURNSTILE_SECRET_KEY || '').trim(),
+    twitchClientId: (process.env.TWITCH_CLIENT_ID || '').trim(),
+    twitchClientSecret: (process.env.TWITCH_CLIENT_SECRET || '').trim(),
+    kickClientId: (process.env.KICK_CLIENT_ID || '').trim(),
+    kickClientSecret: (process.env.KICK_CLIENT_SECRET || '').trim(),
     cardMemoryLimitMb: Number(process.env.CARD_MEMORY_LIMIT_MB) || 350,
     robloxClientId: process.env.ROBLOX_CLIENT_ID || '',
     robloxClientSecret: process.env.ROBLOX_CLIENT_SECRET || '',

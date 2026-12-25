@@ -12,6 +12,7 @@ import {
   LevelsConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
+  SocialAlertsConfigSchema,
   TicketsConfigSchema,
   VoiceConfigSchema,
   WelcomeCardSchema,
@@ -86,6 +87,7 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   report: 'report',
   roblox: 'roblox',
   security: 'security',
+  socialAlerts: 'social-alerts',
   starboard: 'starboard',
   suggestions: 'suggestions',
   tickets: 'tickets',
@@ -102,6 +104,7 @@ const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   joinVerification: JoinVerificationConfigSchema,
   levels: LevelsConfigSchema,
   security: SecurityConfigSchema,
+  socialAlerts: SocialAlertsConfigSchema,
   tickets: TicketsConfigSchema,
   voice: VoiceConfigSchema,
 };

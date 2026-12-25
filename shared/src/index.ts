@@ -13,6 +13,7 @@ export * from './schemas/tickets.js';
 export * from './schemas/levels.js';
 export * from './schemas/community.js';
 export * from './schemas/voice.js';
+export * from './schemas/social.js';
 export * from './utils/arabic.js';
 export * from './utils/calendar.js';
 export * from './utils/levels.js';

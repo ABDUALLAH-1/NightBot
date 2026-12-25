@@ -11,6 +11,7 @@ import { prepareInvites } from '../services/inviteTracker.js';
 import { endDueGiveaways, refreshEntryCounts } from '../services/giveawayService.js';
 import { tidyTempVoice } from '../services/tempVoice.js';
 import { updateCounters } from '../services/voiceCounters.js';
+import { checkSocialAlerts } from '../services/social/alerts.js';
 import { saveXpRegularly } from '../services/levelStore.js';
 import { runDailyBackups } from '../services/serverBackup.js';
 import { renewQuarantine } from '../services/quarantineService.js';
@@ -107,6 +108,11 @@ export class TaskScheduler {
       ['invites', () => prepareInvites(client)],
       ['temporary channels', () => tidyTempVoice(client)],
       ['live counters', () => updateCounters(client)],
+      // Not waited for: web services can be slow.
+      [
+        'social alerts',
+        () => void checkSocialAlerts(client).catch((err) => console.error('[NightBot] Social alerts failed:', err)),
+      ],
       ['saving XP', () => saveXpRegularly()],
       ['backups', () => runDailyBackups(client)],
     ];

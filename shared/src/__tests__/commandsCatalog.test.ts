@@ -4,14 +4,14 @@ import { BUILT_IN_COMMANDS, CONTEXT_MENU_COMMANDS, FUN_COMMANDS } from '../const
 import { DISCORD_LIMITS } from '../constants/limits.js';
 
 describe('NightBot shared catalog parity', () => {
-  it('registers all 27 plugins unlocked with zero Circle branding', () => {
-    expect(PLUGINS_REGISTRY).toHaveLength(27);
+  it('registers all 28 plugins unlocked with zero Circle branding', () => {
+    expect(PLUGINS_REGISTRY).toHaveLength(28);
     const ids = new Set(PLUGINS_REGISTRY.map((p) => p.id));
-    expect(ids.size).toBe(27);
+    expect(ids.size).toBe(28);
     const serialized = JSON.stringify(PLUGINS_REGISTRY).toLowerCase();
     expect(serialized).not.toContain('circle');
     expect(serialized).not.toContain('crcle');
-    expect(DASHBOARD_PAGE_KEYS.length).toBe(30);
+    expect(DASHBOARD_PAGE_KEYS.length).toBe(31);
   });
 
   it('exposes the full 70 core built-in commands across the 5 core categories plus 9 fun and 6 context commands', () => {

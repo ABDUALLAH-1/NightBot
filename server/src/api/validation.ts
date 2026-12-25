@@ -173,6 +173,7 @@ export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFiel
   inviteTracker: { logChannelId: 'snowflake' },
   levels: {},
   voice: {},
+  socialAlerts: {},
   starboard: { channelId: 'snowflake' },
   tickets: { transcriptChannelId: 'snowflake' },
   suggestions: { channelId: 'snowflake', defaultBoardColumnId: 'text' },

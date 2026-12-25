@@ -436,6 +436,25 @@ export interface VoiceConfig {
   counters: VoiceCounter[];
 }
 
+export type SocialPlatform = 'youtube' | 'twitch' | 'kick';
+
+/** One account a server follows. */
+export interface SocialAccount {
+  id: string;
+  platform: SocialPlatform;
+  /** The id of the account on that service. */
+  accountId: string;
+  name: string;
+  url: string;
+  channelId?: string | null;
+  pingRoleId?: string | null;
+  message: MessagePayload;
+}
+
+export interface SocialAlertsConfig {
+  accounts: SocialAccount[];
+}
+
 export interface WelcomeMessageItem {
   id: string;
   type: 'join' | 'goodbye' | 'ban';
