@@ -1,7 +1,7 @@
 # NightBot all-in-one: plan
 
 **Date:** 2026-12-24
-**Status:** approved. Stages 1A, 1B, 2, 3, 4 and 5 are built and waiting for a test on "NightBot Test".
+**Status:** approved. Stages 1A, 1B, 2, 3, 4, 5 and 6 are built and waiting for a test on "NightBot Test".
 **Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
 
 ## Goal
@@ -127,6 +127,9 @@ Each stage is one release, tested on the "NightBot Test" bot before it is merged
 
 - Temporary channels with creator buttons: rename, limit, lock, hide, kick, hand over. Deleted when empty.
 - Live counter channels, updated every 10 minutes because Discord limits renames.
+- A locked channel needs a way in, so there is a button to let someone in, and one to take over when the owner has left.
+- Moderators always see and can join every temporary channel, so nobody can make a secret room.
+- Permissions are always worked out from the ones the creator channel had, never from the current ones.
 
 ## Stage 7: Social Alerts
 

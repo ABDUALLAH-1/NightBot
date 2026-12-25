@@ -500,7 +500,8 @@ let defaults: Record<string, unknown> | null = null;
 
 /** Every section as a new server has it. */
 export function defaultSections(): Record<string, unknown> {
-  defaults ??= new GuildConfigModel({ _id: 'defaults' }).toObject() as Record<string, unknown>;
+  // Without `minimize: false` empty settings such as `{}` would be missing, and could then not be saved either.
+  defaults ??= new GuildConfigModel({ _id: 'defaults' }).toObject({ minimize: false }) as Record<string, unknown>;
   return defaults;
 }
 

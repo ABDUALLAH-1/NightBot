@@ -1,12 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Button, Chip, Input } from '@heroui/react';
-import { Hash, Folder, Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, Folder, Hash, Volume2, X } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
 import { tx } from '../../i18n/tx.js';
 
 /** Discord's number for a normal voice channel. */
 const GUILD_VOICE = 2;
+
+function ChannelIcon({ isCategory, type }: { isCategory?: boolean; type?: number }) {
+  const Icon = isCategory ? Folder : type === GUILD_VOICE ? Volume2 : Hash;
+  return <Icon className="h-3.5 w-3.5 shrink-0 text-muted" />;
+}
 
 interface PickerPropsBase {
   /** `postable` is any channel NightBot can post a suggestion in: text or forum. */
@@ -53,11 +58,10 @@ export function SingleChannelPicker({
           onPress={() => setOpen((o) => !o)}
         >
           <span className="inline-flex items-center gap-1.5 truncate">
-            {selected?.isCategory ? (
-              <Folder className="h-3.5 w-3.5 text-muted" />
-            ) : (
-              <Hash className="h-3.5 w-3.5 text-muted" />
-            )}
+            <ChannelIcon
+              isCategory={filter === 'category' || selected?.isCategory}
+              type={filter === 'voice' ? GUILD_VOICE : selected?.type}
+            />
             <span>{selected ? selected.name : placeholder || t('common.selectChannel')}</span>
           </span>
           <ChevronDown className="h-3.5 w-3.5 text-muted shrink-0" />
@@ -97,11 +101,7 @@ export function SingleChannelPicker({
                 className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-start text-sm hover:bg-surface-secondary"
               >
                 <span className="inline-flex items-center gap-1.5 truncate">
-                  {ch.isCategory ? (
-                    <Folder className="h-3.5 w-3.5 text-muted" />
-                  ) : (
-                    <Hash className="h-3.5 w-3.5 text-muted" />
-                  )}
+                  <ChannelIcon isCategory={ch.isCategory} type={ch.type} />
                   {ch.name}
                 </span>
                 {ch.id === value && <Check className="h-3.5 w-3.5 text-accent" />}
@@ -198,11 +198,7 @@ export function MultiChannelPicker({
                   className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-start text-sm hover:bg-surface-secondary"
                 >
                   <span className="inline-flex items-center gap-1.5 truncate">
-                    {ch.isCategory ? (
-                      <Folder className="h-3.5 w-3.5 text-muted" />
-                    ) : (
-                      <Hash className="h-3.5 w-3.5 text-muted" />
-                    )}
+                    <ChannelIcon isCategory={ch.isCategory} type={ch.type} />
                     {ch.name}
                   </span>
                   {checked && <Check className="h-3.5 w-3.5 text-accent" />}

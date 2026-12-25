@@ -31,6 +31,7 @@ Tell me any word you would say differently, and I will change it everywhere.
 | Starboard | لوحة النجوم |
 | Suggestions | الاقتراحات |
 | Tickets | التذاكر |
+| Voice Channels | القنوات الصوتية |
 | Welcome | الترحيب |
 
 ## Common words

@@ -116,6 +116,8 @@ small copies without hidden data, and deleted when no card uses them.
 Birthdays are stored as a day and a month, never the year, and deleted when the member leaves. Giveaway entries are
 deleted 30 days after the giveaway ends. The Invite Tracker stores who invited whom.
 
+For a temporary voice channel, NightBot stores who owns it and who was let in or kicked, until the channel is deleted.
+
 ## Permissions model
 
 - **View Audit Log** lets NightBot name who made a change in its logs, and tell a moderator's deletion from a ghost ping.

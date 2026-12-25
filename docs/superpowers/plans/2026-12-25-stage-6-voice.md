@@ -31,4 +31,4 @@
 - [x] **2. Temporary Channels.** Create, control, delete, restart.
 - [x] **3. Live Counters.**
 - [x] **4. Dashboard.** API and page.
-- [ ] **5. Verify.** Real browser and database, regressions, release notes.
+- [x] **5. Verify.** Real browser and database, regressions, release notes.
