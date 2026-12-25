@@ -127,3 +127,15 @@ _Avoid_: Stats channel, statistics
 **Coins**:
 The play currency members earn and spend inside one server. It has no real-money value.
 _Avoid_: Points, credits, XP
+
+**NightNews**:
+The Plugin staff use to send one message to many members in their DMs. The name stays the same in Arabic.
+_Avoid_: Newsletter, mass DM
+
+**Issue**:
+One message sent with NightNews, with its own audience and delivery results.
+_Avoid_: Campaign, news post, reminder
+
+**Subscriber**:
+A member who chose to get NightNews in their DMs, and can stop at any time.
+_Avoid_: Recipient, follower
