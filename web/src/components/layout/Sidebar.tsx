@@ -28,6 +28,7 @@ import {
   Sparkles,
   Star,
   Terminal,
+  Ticket,
   UserCheck,
   UserPlus,
   Wrench,
@@ -63,6 +64,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Lock,
   ShieldCheck,
   Star,
+  Ticket,
   UserCheck,
 };
 
@@ -89,7 +91,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       label: tx('Automation'),
     },
     {
-      key: ['welcome', 'reaction-roles', 'suggestions', 'forms', 'starboard', 'roblox'],
+      key: ['tickets', 'welcome', 'reaction-roles', 'suggestions', 'forms', 'starboard', 'roblox'],
       label: tx('Community & Integrations'),
     },
   ];

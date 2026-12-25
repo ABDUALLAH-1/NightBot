@@ -5,6 +5,7 @@ import { DISCORD_LIMITS, type SuggestionsConfig } from '@nightbot/shared';
 import { MultiChannelPicker, SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { EmojiPicker } from '../../components/common/EmojiPicker.js';
 import { SelectField, SwitchField, TextField } from '../../components/common/fields.js';
+import { AddQuestionButton, QuestionList, type Question } from '../../components/common/QuestionList.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { TagInput } from '../../components/common/TagInput.js';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
@@ -16,7 +17,6 @@ import {
 } from '../../lib/reviewButtons.js';
 import { tx, txOptions } from '../../i18n/tx.js';
 
-type Field = SuggestionsConfig['modalFields'][number];
 type Action = SuggestionsConfig['actions'][number];
 type VoteButton = SuggestionsConfig['upvoteButton'];
 
@@ -25,15 +25,6 @@ interface SettingsProps {
   onChange: (next: SuggestionsConfig) => void;
   columns: Array<{ _id: string; name: string }>;
 }
-
-const FIELD_TYPES = [
-  ['short', 'Short answer'],
-  ['paragraph', 'Long answer'],
-  ['dropdown', 'Dropdown'],
-  ['radio', 'Pick one'],
-  ['checkbox', 'Pick several'],
-  ['file_upload', 'File upload'],
-] as const;
 
 const BUTTON_STYLES = [
   ['blurple', 'Blue'],
@@ -49,34 +40,18 @@ const MESSAGE_MODES = [
   ['send_channel', 'Post in another channel'],
 ] as const;
 
-const hasOptions = (type: Field['type']) => type === 'dropdown' || type === 'radio' || type === 'checkbox';
-
 function FormFields({ data, onChange }: SettingsProps) {
-  const update = (idx: number, patch: Partial<Field>) =>
-    onChange({ ...data, modalFields: data.modalFields.map((f, i) => (i === idx ? { ...f, ...patch } : f)) });
   const max = DISCORD_LIMITS.SUGGESTION_MAX_MODAL_FIELDS;
+  const questions = {
+    questions: data.modalFields,
+    onChange: (modalFields: Question[]) => onChange({ ...data, modalFields }),
+  };
 
   return (
     <Card className="nb-glow-card">
       <Card.Header className="flex flex-row items-center justify-between">
         <Card.Title>{tx('Form Questions ({count}/{max})', { count: data.modalFields.length, max })}</Card.Title>
-        {data.modalFields.length < max && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() =>
-              onChange({
-                ...data,
-                modalFields: [
-                  ...data.modalFields,
-                  { id: `f_${Date.now()}`, type: 'short', label: tx('New question'), required: false },
-                ],
-              })
-            }
-          >
-            <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Question')}
-          </Button>
-        )}
+        <AddQuestionButton {...questions} max={max} />
       </Card.Header>
       <Card.Content className="space-y-3">
         <TextField
@@ -85,64 +60,7 @@ function FormFields({ data, onChange }: SettingsProps) {
           value={data.modalTitle}
           onChange={(modalTitle) => onChange({ ...data, modalTitle })}
         />
-        {data.modalFields.map((f, idx) => (
-          <div key={f.id} className="space-y-3 rounded-xl border border-border bg-surface-secondary/40 p-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <TextField
-                label={tx('Question')}
-                maxLength={45}
-                value={f.label}
-                onChange={(label) => update(idx, { label })}
-              />
-              <SelectField
-                label={tx('Answer Type')}
-                value={f.type}
-                options={txOptions(FIELD_TYPES)}
-                onChange={(type) => update(idx, { type })}
-              />
-            </div>
-            {hasOptions(f.type) ? (
-              <div>
-                <Label>{tx('Choices')}</Label>
-                <TagInput values={f.options ?? []} maxItems={25} onChange={(options) => update(idx, { options })} />
-              </div>
-            ) : (
-              f.type !== 'file_upload' && (
-                <TextField
-                  label={tx('Hint Inside the Box')}
-                  maxLength={100}
-                  value={f.placeholder ?? ''}
-                  onChange={(placeholder) => update(idx, { placeholder })}
-                />
-              )
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-6">
-                <SwitchField
-                  label={tx('Required')}
-                  value={f.required}
-                  onChange={(required) => update(idx, { required })}
-                />
-                {f.type === 'dropdown' && (
-                  <SwitchField
-                    label={tx('Allow Several Choices')}
-                    value={Boolean(f.allowMultiple)}
-                    onChange={(allowMultiple) => update(idx, { allowMultiple })}
-                  />
-                )}
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                isIconOnly
-                aria-label={tx('Remove question {label}', { label: f.label })}
-                onPress={() => onChange({ ...data, modalFields: data.modalFields.filter((_, i) => i !== idx) })}
-              >
-                <Trash2 className="h-4 w-4 text-red-400" />
-              </Button>
-            </div>
-          </div>
-        ))}
+        <QuestionList {...questions} />
         <p className="text-xs text-muted">
           {tx('In a forum channel, a chosen answer that has the same name as a forum tag adds that tag to the post.')}
         </p>

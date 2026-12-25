@@ -73,12 +73,10 @@ export async function registerTicketRoutes(app: FastifyInstance, discordClient: 
       try {
         const result = await postTicketPanel(guild, channel, cfg, panel);
         if (result === 'no_types') {
-          return reply
-            .code(400)
-            .send({
-              error: 'NO_TYPES',
-              message: 'Pick at least one ticket type for this panel and save before posting.',
-            });
+          return reply.code(400).send({
+            error: 'NO_TYPES',
+            message: 'Pick at least one ticket type for this panel and save before posting.',
+          });
         }
         await recordUsageLog({
           guildId,

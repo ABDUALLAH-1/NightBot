@@ -51,6 +51,7 @@ const SecurityPage = lazy(() => import('./pages/plugins/SecurityPage.js').then((
 const ServerBackupPage = lazy(() =>
   import('./pages/plugins/ServerBackupPage.js').then((m) => ({ default: m.ServerBackupPage }))
 );
+const TicketsPage = lazy(() => import('./pages/plugins/TicketsPage.js').then((m) => ({ default: m.TicketsPage })));
 const VerifyPage = lazy(() => import('./pages/VerifyPage.js').then((m) => ({ default: m.VerifyPage })));
 const LoggingPage = lazy(() => import('./pages/plugins/LoggingPage.js').then((m) => ({ default: m.LoggingPage })));
 const MessageBuilderPage = lazy(() =>
@@ -123,6 +124,7 @@ export function App() {
           <Route path="/dashboard/:guildId/server-backup" element={<ServerBackupPage />} />
           <Route path="/dashboard/:guildId/starboard" element={<StarboardPage />} />
           <Route path="/dashboard/:guildId/suggestions" element={<SuggestionsPage />} />
+          <Route path="/dashboard/:guildId/tickets" element={<TicketsPage />} />
           <Route path="/dashboard/:guildId/welcome" element={<WelcomePage />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
