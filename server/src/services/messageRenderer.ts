@@ -32,7 +32,7 @@ function parseHexColor(hex?: string): number | undefined {
   return Number.parseInt(cleaned, 16);
 }
 
-function mapButtonStyle(style?: ButtonStyleName, isLink?: boolean): ButtonStyle {
+export function mapButtonStyle(style?: ButtonStyleName, isLink?: boolean): ButtonStyle {
   if (isLink || style === 'link') return ButtonStyle.Link;
   switch (style) {
     case 'grey':

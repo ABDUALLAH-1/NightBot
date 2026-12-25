@@ -1,19 +1,20 @@
 import crypto from 'node:crypto';
-import { COMMAND_DURATION_BOUNDS, formatDurationHuman, parseDuration, type DurationBounds } from '@nightbot/shared';
+import { COMMAND_DURATION_BOUNDS, parseDuration, type DurationBounds } from '@nightbot/shared';
 import type { Message, TextChannel } from 'discord.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
 import { evaluateAutoPunish } from '../../services/autoPunishService.js';
+import { applyAutomaticPunishment } from '../../services/punishmentService.js';
 import {
   createModCase,
   editModCaseReason,
   getGuildModStats,
-  getUserCases,
   resolvePresetReason,
   transferModCases,
   voidAllUserCases,
   voidModCase,
 } from '../../services/caseService.js';
+import { buildModlogsPage } from '../plugins/modlogPages.js';
 import {
   buildNightEmbed,
   checkModerationTarget,
@@ -22,6 +23,9 @@ import {
   resolveGuildMember,
   type UnifiedCommandContext,
 } from './helpers.js';
+import { tr, trAction, trDuration, trText, yesNo, type BotText } from '../../i18n/index.js';
+import { isQuarantined } from '../../services/quarantineService.js';
+import { countDestructiveAction } from '../plugins/antiNuke.js';
 
 export function extractModerationFlags(input: string): { silent: boolean; cleanInput: string } {
   const flagRegex = /(?:^|\s)(?:--|—)silent(?=\s|$)/gi;
@@ -48,7 +52,13 @@ export function resolveTargetFromMessageOrArg(params: {
   return { targetUserId: null, remainingArgs: params.restArgs.trim() };
 }
 
+/** " for 2 hours", or nothing when there is no duration. */
+function forTime(ctx: UnifiedCommandContext, durationMs: number | null): string {
+  return durationMs ? tr(ctx.config, ' for {time}', { time: trDuration(ctx.config, durationMs) }) : '';
+}
+
 function parseLeadingDurationAndReason(
+  ctx: UnifiedCommandContext,
   text: string,
   bounds: DurationBounds,
   explicitDuration?: string | null
@@ -66,7 +76,10 @@ function parseLeadingDurationAndReason(
     return {
       durationMs: null,
       reasonText: trimmed,
-      error: `Duration must be between ${formatDurationHuman(bounds.minMs)} and ${formatDurationHuman(bounds.maxMs)}.`,
+      error: tr(ctx.config, 'Duration must be between {time} and {time2}.', {
+        time: trDuration(ctx.config, bounds.minMs),
+        time2: trDuration(ctx.config, bounds.maxMs),
+      }),
     };
   }
   return { durationMs: parsed.durationMs, reasonText: parsed.remainder.trim() };
@@ -86,57 +99,14 @@ async function runAutoPunishHook(ctx: UnifiedCommandContext, targetId: string) {
   const evalRes = evaluateAutoPunish(ctx.config.autoPunish, cases as never[]);
   if (!evalRes) return;
 
-  const member = await ctx.guild.members.fetch(targetId).catch(() => null);
   const { action, durationMs, reason } = evalRes.rule;
-  const ruleReason = reason || `Auto Punish triggered (${evalRes.currentScore})`;
-
-  if (action === 'temp_mute' || action === 'perm_mute') {
-    if (member && member.moderatable) {
-      await member.timeout(durationMs ?? 3_600_000, ruleReason).catch(() => null);
-    }
-    await createModCase({
-      guildId: ctx.guild.id,
-      action: 'mute',
-      targetId,
-      moderatorId: ctx.guild.client.user?.id ?? ctx.authorId,
-      reason: ruleReason,
-      durationMs: action === 'temp_mute' ? (durationMs ?? 3_600_000) : null,
-      automatic: true,
-    });
-  } else if (action === 'kick') {
-    if (member && member.kickable) await member.kick(ruleReason).catch(() => null);
-    await createModCase({
-      guildId: ctx.guild.id,
-      action: 'kick',
-      targetId,
-      moderatorId: ctx.guild.client.user?.id ?? ctx.authorId,
-      reason: ruleReason,
-      automatic: true,
-    });
-  } else if (action === 'temp_ban' || action === 'perm_ban') {
-    if (member && !member.bannable) return;
-    await ctx.guild.members.ban(targetId, { reason: ruleReason }).catch(() => null);
-    const banDuration = action === 'temp_ban' ? (durationMs ?? 86_400_000) : null;
-    const created = await createModCase({
-      guildId: ctx.guild.id,
-      action: 'ban',
-      targetId,
-      moderatorId: ctx.guild.client.user?.id ?? ctx.authorId,
-      reason: ruleReason,
-      durationMs: banDuration,
-      automatic: true,
-    });
-    if (banDuration) {
-      // Without this the "temporary" ban would never be lifted.
-      await ScheduledTaskModel.create({
-        kind: 'temp_ban_expire',
-        guildId: ctx.guild.id,
-        targetId,
-        caseNumber: created.caseNumber,
-        executeAt: new Date(Date.now() + banDuration),
-      });
-    }
-  }
+  await applyAutomaticPunishment({
+    guild: ctx.guild,
+    targetId,
+    action,
+    durationMs,
+    reason: reason || tr(ctx.config, 'Auto Punish triggered ({score})', { score: evalRes.currentScore }),
+  });
 }
 
 async function dmUserNotice(
@@ -150,14 +120,26 @@ async function dmUserNotice(
   if (silent || !ctx.config.moderation.dmOnModAction) return;
   const user = await ctx.guild.client.users.fetch(targetId).catch(() => null);
   if (!user) return;
-  const durStr = durationMs ? `\n**Duration:** ${formatDurationHuman(durationMs)}` : '';
-  const modStr = ctx.config.moderation.showModeratorInDm ? `\n**Moderator:** ${ctx.authorTag}` : '';
+  const durStr = durationMs
+    ? tr(ctx.config, '\n**Duration:** {time}', { time: trDuration(ctx.config, durationMs) })
+    : '';
+  const modStr = ctx.config.moderation.showModeratorInDm
+    ? tr(ctx.config, '\n**Moderator:** {authorTag}', { authorTag: ctx.authorTag })
+    : '';
   await user
-    .send(`You received a **${action}** in **${ctx.guild.name}**.\n**Reason:** ${reason}${durStr}${modStr}`)
+    .send(
+      tr(ctx.config, 'You received a **{action}** in **{name}**.\n**Reason:** {reason}{durStr}{modStr}', {
+        action,
+        name: ctx.guild.name,
+        reason,
+        durStr,
+        modStr,
+      })
+    )
     .catch(() => null);
 }
 
-async function sendModLogEntry(
+export async function sendModLogEntry(
   ctx: UnifiedCommandContext,
   caseNumber: number,
   action: string,
@@ -170,11 +152,15 @@ async function sendModLogEntry(
   const ch = await ctx.guild.channels.fetch(chId).catch(() => null);
   if (!ch || !ch.isTextBased() || ch.isDMBased()) return;
 
-  const durText = durationMs ? ` (${formatDurationHuman(durationMs)})` : '';
+  const durText = durationMs ? ` (${trDuration(ctx.config, durationMs)})` : '';
   if (ctx.config.moderation.loggingMode === 'compact') {
     await ch
       .send(
-        `🛡️ **Case #${caseNumber}** | \`${action.toUpperCase()}${durText}\` | Target: <@${targetId}> (\`${targetId}\`) | Mod: <@${ctx.authorId}> | Reason: ${reason}`
+        tr(
+          ctx.config,
+          '🛡️ **Case #{caseNumber}** | `{action}{durText}` | Target: <@{targetId}> (`{targetId}`) | Mod: <@{authorId}> | Reason: {reason}',
+          { caseNumber, action: trAction(ctx.config, action), durText, targetId, authorId: ctx.authorId, reason }
+        )
       )
       .catch(() => null);
   } else {
@@ -182,14 +168,26 @@ async function sendModLogEntry(
       .send({
         embeds: [
           buildNightEmbed(
-            `Case #${caseNumber} • ${action.toUpperCase()}`,
-            `**User:** <@${targetId}> (\`${targetId}\`)\n**Moderator:** <@${ctx.authorId}>\n**Duration:** ${durationMs ? formatDurationHuman(durationMs) : 'Permanent / N/A'}\n**Reason:** ${reason}`
+            tr(ctx.config, 'Case #{caseNumber} • {action}', { caseNumber, action: trAction(ctx.config, action) }),
+            tr(
+              ctx.config,
+              '**User:** <@{targetId}> (`{targetId}`)\n**Moderator:** <@{authorId}>\n**Duration:** {value}\n**Reason:** {reason}',
+              {
+                targetId,
+                authorId: ctx.authorId,
+                value: durationMs ? trDuration(ctx.config, durationMs) : tr(ctx.config, 'Permanent / N/A'),
+                reason,
+              }
+            )
           ),
         ],
       })
       .catch(() => null);
   }
 }
+
+/** A mute or unmute would replace the timeout that holds them. */
+const QUARANTINED_HINT: BotText = 'This member is in quarantine. Use `quarantine release` to let them out.';
 
 export async function executeModerationCommand(ctx: UnifiedCommandContext): Promise<boolean> {
   const { commandName, rawArgs, config, guild } = ctx;
@@ -206,23 +204,27 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         restArgs: explicitFirst ? tokens.slice(1).join(' ') : cleanInput,
       });
       if (!targetRes.targetUserId) {
-        await ctx.reply('Please specify a valid user to warn.');
+        await ctx.reply(tr(ctx.config, 'Specify a user to warn.'));
         return true;
       }
       {
         const targetMember = await guild.members.fetch(targetRes.targetUserId).catch(() => null);
         const blocked = checkModerationTarget(ctx.member, targetMember, targetRes.targetUserId);
         if (blocked) {
-          await ctx.reply({ content: blocked, ephemeral: true });
+          await ctx.reply({ content: trText(ctx.config, blocked), ephemeral: true });
           return true;
         }
       }
       if (config.moderation.requireReasons && !targetRes.remainingArgs) {
-        await ctx.reply('A reason is required for warnings in this server.');
+        await ctx.reply(tr(ctx.config, 'A reason is required.'));
         return true;
       }
-      const reason = resolvePresetReason(targetRes.remainingArgs, config.moderation.presetReasons);
-      await dmUserNotice(ctx, targetRes.targetUserId, 'Warning', reason, null, silent);
+      const reason = resolvePresetReason(
+        targetRes.remainingArgs,
+        config.moderation.presetReasons,
+        tr(ctx.config, 'No reason provided')
+      );
+      await dmUserNotice(ctx, targetRes.targetUserId, tr(ctx.config, 'Warning'), reason, null, silent);
       const created = await createModCase({
         guildId: guild.id,
         action: 'warn',
@@ -233,10 +235,16 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       });
       await sendModLogEntry(ctx, created.caseNumber, 'warn', targetRes.targetUserId, reason, null);
       await runAutoPunishHook(ctx, targetRes.targetUserId);
-      const caseTxt = config.moderation.showCaseNumberOnConfirmation ? ` (Case #${created.caseNumber})` : '';
+      const caseTxt = config.moderation.showCaseNumberOnConfirmation
+        ? tr(ctx.config, ' (Case #{caseNumber})', { caseNumber: created.caseNumber })
+        : '';
       const rsnTxt = config.moderation.showReasonOnConfirmation ? ` — ${reason}` : '';
       await ctx.reply({
-        content: `Warned <@${targetRes.targetUserId}>${caseTxt}${rsnTxt}.`,
+        content: tr(ctx.config, 'Warned <@{targetUserId}>{caseTxt}{rsnTxt}.', {
+          targetUserId: targetRes.targetUserId,
+          caseTxt,
+          rsnTxt,
+        }),
         silent: silent || config.moderation.silentOnSuccess,
       });
       return true;
@@ -251,26 +259,33 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         restArgs: explicitFirst ? tokens.slice(1).join(' ') : cleanInput,
       });
       if (!targetRes.targetUserId) {
-        await ctx.reply('Please specify a valid user to mute.');
+        await ctx.reply(tr(ctx.config, 'Specify a user to mute.'));
         return true;
       }
       const member = await guild.members.fetch(targetRes.targetUserId).catch(() => null);
       if (!member) {
-        await ctx.reply('Member not found in this server.');
+        await ctx.reply(tr(ctx.config, 'Member not found in this server.'));
         return true;
       }
       {
         const blocked = checkModerationTarget(ctx.member, member, member.id);
         if (blocked) {
-          await ctx.reply({ content: blocked, ephemeral: true });
+          await ctx.reply({ content: trText(ctx.config, blocked), ephemeral: true });
           return true;
         }
       }
+      if (await isQuarantined(guild.id, member.id)) {
+        await ctx.reply(tr(ctx.config, QUARANTINED_HINT));
+        return true;
+      }
       if (!member.moderatable && !member.manageable) {
-        await ctx.reply('NightBot cannot mute this member due to role hierarchy or missing permissions.');
+        await ctx.reply(
+          tr(ctx.config, 'NightBot cannot mute this member due to role hierarchy or missing permissions.')
+        );
         return true;
       }
       const parsed = parseLeadingDurationAndReason(
+        ctx,
         targetRes.remainingArgs,
         COMMAND_DURATION_BOUNDS.mute,
         ctx.explicitDuration
@@ -281,14 +296,18 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       }
       const durationMs = parsed.durationMs ?? config.moderation.defaultMuteDurationMs ?? null;
       if (config.moderation.requireMuteDuration && !durationMs) {
-        await ctx.reply('A mute duration is required (e.g. `1h`).');
+        await ctx.reply(tr(ctx.config, 'A mute duration is required (e.g. `1h`).'));
         return true;
       }
       if (config.moderation.requireReasons && !parsed.reasonText) {
-        await ctx.reply('A reason is required.');
+        await ctx.reply(tr(ctx.config, 'A reason is required.'));
         return true;
       }
-      const reason = resolvePresetReason(parsed.reasonText, config.moderation.presetReasons);
+      const reason = resolvePresetReason(
+        parsed.reasonText,
+        config.moderation.presetReasons,
+        tr(ctx.config, 'No reason provided')
+      );
       const savedRoles: string[] = [];
       if (config.moderation.useTimeoutsForMute && durationMs && durationMs <= 28 * 86_400_000) {
         await member.timeout(durationMs, reason).catch(() => null);
@@ -303,7 +322,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       } else {
         await member.timeout(durationMs ?? 3_600_000, reason).catch(() => null);
       }
-      await dmUserNotice(ctx, member.id, 'Mute', reason, durationMs, silent);
+      await dmUserNotice(ctx, member.id, tr(ctx.config, 'Mute'), reason, durationMs, silent);
       const created = await createModCase({
         guildId: guild.id,
         action: 'mute',
@@ -326,7 +345,11 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       await sendModLogEntry(ctx, created.caseNumber, 'mute', member.id, reason, durationMs);
       await runAutoPunishHook(ctx, member.id);
       await ctx.reply({
-        content: `Muted <@${member.id}>${durationMs ? ` for ${formatDurationHuman(durationMs)}` : ''} (Case #${created.caseNumber}).`,
+        content: tr(ctx.config, 'Muted <@{member}>{duration} (Case #{caseNumber}).', {
+          member: member.id,
+          duration: forTime(ctx, durationMs),
+          caseNumber: created.caseNumber,
+        }),
         silent: silent || config.moderation.silentOnSuccess,
       });
       return true;
@@ -341,11 +364,19 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         restArgs: explicitFirst ? tokens.slice(1).join(' ') : cleanInput,
       });
       if (!targetRes.targetUserId) {
-        await ctx.reply('Specify a user to unmute.');
+        await ctx.reply(tr(ctx.config, 'Specify a user to unmute.'));
         return true;
       }
       const member = await guild.members.fetch(targetRes.targetUserId).catch(() => null);
-      const reason = resolvePresetReason(targetRes.remainingArgs || 'Unmuted', config.moderation.presetReasons);
+      if (await isQuarantined(guild.id, targetRes.targetUserId)) {
+        await ctx.reply(tr(ctx.config, QUARANTINED_HINT));
+        return true;
+      }
+      const reason = resolvePresetReason(
+        targetRes.remainingArgs || tr(ctx.config, 'Unmuted'),
+        config.moderation.presetReasons,
+        tr(ctx.config, 'No reason provided')
+      );
       if (member) {
         if (member.isCommunicationDisabled()) await member.timeout(null, reason).catch(() => null);
         if (config.moderation.mutedRoleId && member.roles.cache.has(config.moderation.mutedRoleId)) {
@@ -372,7 +403,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       });
       await sendModLogEntry(ctx, created.caseNumber, 'unmute', targetRes.targetUserId, reason, null);
       await ctx.reply({
-        content: `Unmuted <@${targetRes.targetUserId}> (Case #${created.caseNumber}).`,
+        content: tr(ctx.config, 'Unmuted <@{targetUserId}> (Case #{caseNumber}).', {
+          targetUserId: targetRes.targetUserId,
+          caseNumber: created.caseNumber,
+        }),
         silent: silent || config.moderation.silentOnSuccess,
       });
       return true;
@@ -381,23 +415,32 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
     case 'kick': {
       const member = await resolveGuildMember(guild, tokens[0]);
       if (!member) {
-        await ctx.reply('Specify a valid member to kick.');
+        await ctx.reply(tr(ctx.config, 'Specify a valid member to kick.'));
         return true;
       }
       {
         const blocked = checkModerationTarget(ctx.member, member, member.id);
         if (blocked) {
-          await ctx.reply({ content: blocked, ephemeral: true });
+          await ctx.reply({ content: trText(ctx.config, blocked), ephemeral: true });
           return true;
         }
       }
       if (!member.kickable) {
-        await ctx.reply('NightBot cannot kick this member due to role hierarchy.');
+        await ctx.reply(tr(ctx.config, 'NightBot cannot kick this member due to role hierarchy.'));
         return true;
       }
-      const reason = resolvePresetReason(tokens.slice(1).join(' '), config.moderation.presetReasons);
-      await dmUserNotice(ctx, member.id, 'Kick', reason, null, silent);
+      if (config.moderation.requireReasons && tokens.length < 2) {
+        await ctx.reply(tr(ctx.config, 'A reason is required.'));
+        return true;
+      }
+      const reason = resolvePresetReason(
+        tokens.slice(1).join(' '),
+        config.moderation.presetReasons,
+        tr(ctx.config, 'No reason provided')
+      );
+      await dmUserNotice(ctx, member.id, tr(ctx.config, 'Kick'), reason, null, silent);
       await member.kick(reason);
+      void countDestructiveAction(guild, ctx.authorId, 'kick');
       const created = await createModCase({
         guildId: guild.id,
         action: 'kick',
@@ -408,7 +451,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       });
       await sendModLogEntry(ctx, created.caseNumber, 'kick', member.id, reason, null);
       await ctx.reply({
-        content: `Kicked **${member.user.username}** (Case #${created.caseNumber}).`,
+        content: tr(ctx.config, 'Kicked **{username}** (Case #{caseNumber}).', {
+          username: member.user.username,
+          caseNumber: created.caseNumber,
+        }),
         silent: silent || config.moderation.silentOnSuccess,
       });
       return true;
@@ -418,25 +464,25 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
     case 'softban': {
       const targetId = parseSnowflake(tokens[0]);
       if (!targetId) {
-        await ctx.reply('Specify a valid user mention or user ID.');
+        await ctx.reply(tr(ctx.config, 'Specify a valid user mention or user ID.'));
         return true;
       }
       {
         const targetMember = await guild.members.fetch(targetId).catch(() => null);
         const blocked = checkModerationTarget(ctx.member, targetMember, targetId);
         if (blocked) {
-          await ctx.reply({ content: blocked, ephemeral: true });
+          await ctx.reply({ content: trText(ctx.config, blocked), ephemeral: true });
           return true;
         }
         if (targetMember && !targetMember.bannable) {
-          await ctx.reply('NightBot cannot ban this member due to role hierarchy.');
+          await ctx.reply(tr(ctx.config, 'NightBot cannot ban this member due to role hierarchy.'));
           return true;
         }
       }
       const rest = tokens.slice(1).join(' ');
       const parsed =
         commandName === 'ban'
-          ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.ban, ctx.explicitDuration)
+          ? parseLeadingDurationAndReason(ctx, rest, COMMAND_DURATION_BOUNDS.ban, ctx.explicitDuration)
           : { durationMs: null, reasonText: rest };
       if (parsed.error) {
         await ctx.reply(parsed.error);
@@ -444,14 +490,30 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       }
       const durationMs =
         parsed.durationMs ?? (commandName === 'ban' ? (config.moderation.defaultBanDurationMs ?? null) : null);
-      const reason = resolvePresetReason(parsed.reasonText, config.moderation.presetReasons);
-      await dmUserNotice(ctx, targetId, commandName === 'softban' ? 'Softban' : 'Ban', reason, durationMs, silent);
+      if (config.moderation.requireReasons && !parsed.reasonText) {
+        await ctx.reply(tr(ctx.config, 'A reason is required.'));
+        return true;
+      }
+      const reason = resolvePresetReason(
+        parsed.reasonText,
+        config.moderation.presetReasons,
+        tr(ctx.config, 'No reason provided')
+      );
+      await dmUserNotice(
+        ctx,
+        targetId,
+        commandName === 'softban' ? tr(ctx.config, 'Softban') : tr(ctx.config, 'Ban'),
+        reason,
+        durationMs,
+        silent
+      );
       await guild.members.ban(targetId, {
         deleteMessageSeconds: Math.min(604800, Math.max(0, config.moderation.banDeleteDays) * 86400),
         reason,
       });
+      void countDestructiveAction(guild, ctx.authorId, 'ban');
       if (commandName === 'softban') {
-        await guild.members.unban(targetId, 'Softban message cleanup').catch(() => null);
+        await guild.members.unban(targetId, tr(ctx.config, 'Softban')).catch(() => null);
       }
       const created = await createModCase({
         guildId: guild.id,
@@ -473,7 +535,17 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       }
       await sendModLogEntry(ctx, created.caseNumber, commandName, targetId, reason, durationMs);
       await ctx.reply({
-        content: `${commandName === 'softban' ? 'Softbanned' : 'Banned'} <@${targetId}>${durationMs ? ` for ${formatDurationHuman(durationMs)}` : ''} (Case #${created.caseNumber}).`,
+        content:
+          commandName === 'softban'
+            ? tr(ctx.config, 'Softbanned <@{targetId}> (Case #{caseNumber}).', {
+                targetId,
+                caseNumber: created.caseNumber,
+              })
+            : tr(ctx.config, 'Banned <@{targetId}>{duration} (Case #{caseNumber}).', {
+                targetId,
+                duration: forTime(ctx, durationMs),
+                caseNumber: created.caseNumber,
+              }),
         silent: silent || config.moderation.silentOnSuccess,
       });
       return true;
@@ -482,10 +554,14 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
     case 'unban': {
       const targetId = parseSnowflake(tokens[0]);
       if (!targetId) {
-        await ctx.reply('Provide a valid user ID to unban.');
+        await ctx.reply(tr(ctx.config, 'Provide a valid user ID to unban.'));
         return true;
       }
-      const reason = resolvePresetReason(tokens.slice(1).join(' ') || 'Unbanned', config.moderation.presetReasons);
+      const reason = resolvePresetReason(
+        tokens.slice(1).join(' ') || tr(ctx.config, 'Unbanned'),
+        config.moderation.presetReasons,
+        tr(ctx.config, 'No reason provided')
+      );
       await guild.members.unban(targetId, reason);
       const created = await createModCase({
         guildId: guild.id,
@@ -496,7 +572,10 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       });
       await sendModLogEntry(ctx, created.caseNumber, 'unban', targetId, reason, null);
       await ctx.reply({
-        content: `Unbanned <@${targetId}> (Case #${created.caseNumber}).`,
+        content: tr(ctx.config, 'Unbanned <@{targetId}> (Case #{caseNumber}).', {
+          targetId,
+          caseNumber: created.caseNumber,
+        }),
         silent: silent || config.moderation.silentOnSuccess,
       });
       return true;
@@ -508,14 +587,14 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const targetChannelId = firstId && guild.channels.cache.has(firstId) ? firstId : ctx.channelId;
       const ch = await guild.channels.fetch(targetChannelId).catch(() => null);
       if (!ch || !('permissionOverwrites' in ch) || ch.isDMBased()) {
-        await ctx.reply('Target channel cannot be locked/unlocked.');
+        await ctx.reply(tr(ctx.config, 'Target channel cannot be locked/unlocked.'));
         return true;
       }
       const restStart = firstId && guild.channels.cache.has(firstId) ? 1 : 0;
       const rest = tokens.slice(restStart).join(' ');
       const parsed =
         commandName === 'lock'
-          ? parseLeadingDurationAndReason(rest, COMMAND_DURATION_BOUNDS.lock, ctx.explicitDuration)
+          ? parseLeadingDurationAndReason(ctx, rest, COMMAND_DURATION_BOUNDS.lock, ctx.explicitDuration)
           : { durationMs: null, reasonText: rest };
       if (parsed.error) {
         await ctx.reply(parsed.error);
@@ -536,7 +615,9 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         });
       }
       await ctx.reply(
-        `${commandName === 'lock' ? 'Locked' : 'Unlocked'} <#${ch.id}>${parsed.durationMs ? ` for ${formatDurationHuman(parsed.durationMs)}` : ''}.`
+        commandName === 'unlock'
+          ? tr(ctx.config, 'Unlocked <#{ch}>.', { ch: ch.id })
+          : tr(ctx.config, 'Locked <#{ch}>{duration}.', { ch: ch.id, duration: forTime(ctx, parsed.durationMs) })
       );
       return true;
     }
@@ -548,13 +629,18 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         status: 'pending',
       }).lean();
       if (locks.length === 0) {
-        await ctx.reply('No channels currently have active timed locks.');
+        await ctx.reply(tr(ctx.config, 'No channels currently have active timed locks.'));
       } else {
         await ctx.reply({
           embed: buildNightEmbed(
-            'Locked Channels',
+            tr(ctx.config, 'Locked Channels'),
             locks
-              .map((l) => `<#${l.channelId}> — unlocks <t:${Math.floor(new Date(l.executeAt).getTime() / 1000)}:R>`)
+              .map((l) =>
+                tr(ctx.config, '<#{channel}> — unlocks <t:{time}:R>', {
+                  channel: l.channelId,
+                  time: Math.floor(new Date(l.executeAt).getTime() / 1000),
+                })
+              )
               .join('\n')
           ),
         });
@@ -567,12 +653,17 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const targetChannelId = chId && guild.channels.cache.has(chId) ? chId : ctx.channelId;
       const ch = await guild.channels.fetch(targetChannelId).catch(() => null);
       if (!ch || !('setRateLimitPerUser' in ch)) {
-        await ctx.reply('Cannot configure slowmode on this channel.');
+        await ctx.reply(tr(ctx.config, 'Cannot configure slowmode on this channel.'));
         return true;
       }
       const valArg = ctx.explicitDuration ?? (chId && guild.channels.cache.has(chId) ? tokens[1] : tokens[0]);
       if (!valArg) {
-        await ctx.reply(`Current slowmode in <#${ch.id}> is **${(ch as TextChannel).rateLimitPerUser}s**.`);
+        await ctx.reply(
+          tr(ctx.config, 'Current slowmode in <#{ch}> is **{time}**.', {
+            ch: ch.id,
+            time: trDuration(ctx.config, (ch as TextChannel).rateLimitPerUser * 1000),
+          })
+        );
         return true;
       }
       const sec =
@@ -583,18 +674,23 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
               return p && !p.error ? Math.round(p.durationMs / 1000) : -1;
             })();
       if (sec < 0) {
-        await ctx.reply('Slowmode must be `off` or between `0s` and `6h`.');
+        await ctx.reply(tr(ctx.config, 'Slowmode must be `off` or between `0s` and `6h`.'));
         return true;
       }
-      await (ch as TextChannel).setRateLimitPerUser(sec, `Slowmode by ${ctx.authorTag}`);
-      await ctx.reply(`Set slowmode in <#${ch.id}> to **${sec === 0 ? 'off' : `${sec}s`}**.`);
+      await (ch as TextChannel).setRateLimitPerUser(sec, tr(ctx.config, 'Changed by {user}', { user: ctx.authorTag }));
+      await ctx.reply(
+        tr(ctx.config, 'Set slowmode in <#{ch}> to **{value}**.', {
+          ch: ch.id,
+          value: sec === 0 ? tr(ctx.config, 'off') : trDuration(ctx.config, sec * 1000),
+        })
+      );
       return true;
     }
 
     case 'purge': {
       const ch = await guild.channels.fetch(ctx.channelId).catch(() => null);
       if (!ch || !ch.isTextBased() || ch.isDMBased() || !('bulkDelete' in ch)) {
-        await ctx.reply('This channel does not support bulk purge.');
+        await ctx.reply(tr(ctx.config, 'This channel does not support bulk purge.'));
         return true;
       }
       const sub = tokens[0]?.toLowerCase();
@@ -620,7 +716,9 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const timeArg = ctx.explicitDuration ?? (countMatch ? null : argAfterSub);
       const timeParsed = timeArg ? parseDuration(timeArg, COMMAND_DURATION_BOUNDS.purge) : null;
       if (!countMatch && (!timeParsed || timeParsed.error)) {
-        await ctx.reply('Usage: `purge [filter] <count|time> [text]` (1-100 messages, or a time up to 14 days).');
+        await ctx.reply(
+          tr(ctx.config, 'Usage: `purge [filter] <count|time> [text]` (1-100 messages, or a time up to 14 days).')
+        );
         return true;
       }
       const ownReplyId = await pendingReplyId(ctx);
@@ -657,7 +755,11 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const toDelete = countMatch ? candidates.slice(0, countMatch) : candidates;
       const deleted = toDelete.length > 0 ? await (ch as TextChannel).bulkDelete(toDelete, true) : null;
       const delCount = deleted?.size ?? 0;
-      await ctx.reply(`Deleted **${delCount}** message${delCount === 1 ? '' : 's'}.`);
+      await ctx.reply(
+        delCount === 1
+          ? tr(ctx.config, 'Deleted **1** message.')
+          : tr(ctx.config, 'Deleted **{count}** messages.', { count: delCount })
+      );
       return true;
     }
 
@@ -674,7 +776,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         )
         .slice(0, limit);
       const res = botMsgs.length > 0 ? await (ch as TextChannel).bulkDelete(botMsgs, true) : null;
-      await ctx.reply(`Cleaned **${res?.size ?? 0}** NightBot message(s).`);
+      await ctx.reply(tr(ctx.config, 'Deleted **{count}** of NightBot’s messages.', { count: res?.size ?? 0 }));
       return true;
     }
 
@@ -685,13 +787,25 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
           ? await ModCaseModel.findOne({ guildId: guild.id }).sort({ caseNumber: -1 }).lean()
           : await ModCaseModel.findOne({ guildId: guild.id, caseNumber: Number(arg) }).lean();
       if (!doc) {
-        await ctx.reply('Moderation case not found.');
+        await ctx.reply(tr(ctx.config, 'Case not found.'));
         return true;
       }
       await ctx.reply({
         embed: buildNightEmbed(
-          `Case #${doc.caseNumber} (${doc.action.toUpperCase()})`,
-          `**Target:** <@${doc.targetId}> (\`${doc.targetId}\`)\n**Moderator:** <@${doc.moderatorId}>\n**Reason:** ${doc.reason}\n**Voided:** ${doc.voided ? 'Yes' : 'No'}`
+          tr(ctx.config, 'Case #{caseNumber} ({action})', {
+            caseNumber: doc.caseNumber,
+            action: trAction(ctx.config, doc.action),
+          }),
+          tr(
+            ctx.config,
+            '**Target:** <@{targetId}> (`{targetId}`)\n**Moderator:** <@{moderatorId}>\n**Reason:** {reason}\n**Voided:** {value}',
+            {
+              targetId: doc.targetId,
+              moderatorId: doc.moderatorId,
+              reason: doc.reason,
+              value: yesNo(ctx.config, doc.voided),
+            }
+          )
         ),
       });
       return true;
@@ -704,16 +818,21 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
           ? await ModCaseModel.findOne({ guildId: guild.id }).sort({ caseNumber: -1 }).lean()
           : await ModCaseModel.findOne({ guildId: guild.id, caseNumber: Number(numArg) }).lean();
       if (!targetDoc) {
-        await ctx.reply('Case not found.');
+        await ctx.reply(tr(ctx.config, 'Case not found.'));
         return true;
       }
       const newReason = tokens.slice(1).join(' ');
       if (!newReason) {
-        await ctx.reply('Provide a new reason for the case.');
+        await ctx.reply(tr(ctx.config, 'Provide a new reason for the case.'));
         return true;
       }
       await editModCaseReason(guild.id, targetDoc.caseNumber, newReason);
-      await ctx.reply(`Updated Case **#${targetDoc.caseNumber}** reason to: ${newReason}`);
+      await ctx.reply(
+        tr(ctx.config, 'Updated Case **#{caseNumber}** reason to: {newReason}', {
+          caseNumber: targetDoc.caseNumber,
+          newReason,
+        })
+      );
       return true;
     }
 
@@ -721,38 +840,47 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const num = Number(tokens[0]);
       if (Number.isInteger(num) && num > 0) {
         const updated = await voidModCase(guild.id, num, ctx.authorId);
-        await ctx.reply(updated ? `Voided Case **#${num}**.` : `Case #${num} not found or already voided.`);
+        await ctx.reply(
+          updated
+            ? tr(ctx.config, 'Voided Case **#{num}**.', { num })
+            : tr(ctx.config, 'Case #{num} not found or already voided.', { num })
+        );
         return true;
       }
       const userId = parseSnowflake(tokens[0]);
       if (!userId) {
-        await ctx.reply('Specify a case number or user to void cases for.');
+        await ctx.reply(tr(ctx.config, 'Specify a case number or user to void cases for.'));
         return true;
       }
       const filterAct = tokens[1]?.toLowerCase();
-      const validActions = ['warn', 'mute', 'unmute', 'kick', 'softban', 'ban', 'unban', 'lock', 'unlock'];
+      const validActions = [
+        'warn',
+        'mute',
+        'unmute',
+        'kick',
+        'softban',
+        'ban',
+        'unban',
+        'lock',
+        'unlock',
+        'quarantine',
+        'unquarantine',
+      ];
       const count = await voidAllUserCases(
         guild.id,
         userId,
         ctx.authorId,
         filterAct && validActions.includes(filterAct) ? (filterAct as never) : undefined
       );
-      await ctx.reply(`Voided **${count}** case(s) for <@${userId}>.`);
+      await ctx.reply(tr(ctx.config, 'Voided **{count}** cases for <@{userId}>.', { count, userId }));
       return true;
     }
 
     case 'modlogs': {
       const userId = parseSnowflake(tokens[0]) ?? ctx.authorId;
-      const cases = await getUserCases(guild.id, userId, config.moderation.showVoidedCases);
-      if (config.moderation.modlogsSortOrder === 'oldest') cases.reverse();
-      if (cases.length === 0) {
-        await ctx.reply(`No moderation cases found for <@${userId}>.`);
-        return true;
-      }
-      const lines = cases
-        .slice(0, 10)
-        .map((c) => `**#${c.caseNumber}** [${c.action.toUpperCase()}]${c.voided ? ' ~~VOIDED~~' : ''} — ${c.reason}`);
-      await ctx.reply({ embed: buildNightEmbed(`Modlogs for ${userId} (${cases.length})`, lines.join('\n')) });
+      await ctx.reply(
+        await buildModlogsPage(guild.id, userId, config.moderation.defaultModlogsPage ?? 'modlogs', config)
+      );
       return true;
     }
 
@@ -762,11 +890,30 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const lines = Object.entries(stats.byModerator)
         .sort((a, b) => b[1].total - a[1].total)
         .slice(0, 10)
-        .map(([id, s], idx) => `${idx + 1}. <@${id}> — **${s.total}** (${s.manual} manual / ${s.automatic} auto)`);
+        .map(([id, s], idx) =>
+          tr(ctx.config, '{idx}. <@{id}> — **{total}** ({manual} manual / {automatic} auto)', {
+            idx: idx + 1,
+            id,
+            total: s.total,
+            manual: s.manual,
+            automatic: s.automatic,
+          })
+        );
       await ctx.reply({
         embed: buildNightEmbed(
-          'Moderation Statistics',
-          `Active Cases: **${stats.totalActiveCases}**\nWarns: ${stats.byAction.warn} | Mutes: ${stats.byAction.mute} | Kicks: ${stats.byAction.kick} | Bans: ${stats.byAction.ban}\n\n${lines.join('\n') || 'No cases yet.'}`
+          tr(ctx.config, 'Moderation Statistics'),
+          tr(
+            ctx.config,
+            'Active Cases: **{totalActiveCases}**\nWarns: {warn} | Mutes: {mute} | Kicks: {kick} | Bans: {ban}\n\n{value}',
+            {
+              totalActiveCases: stats.totalActiveCases,
+              warn: stats.byAction.warn,
+              mute: stats.byAction.mute,
+              kick: stats.byAction.kick,
+              ban: stats.byAction.ban,
+              value: lines.join('\n') || tr(ctx.config, 'No cases yet.'),
+            }
+          )
         ),
       });
       return true;
@@ -778,14 +925,14 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         .limit(15)
         .lean();
       if (active.length === 0) {
-        await ctx.reply('No active moderation cases.');
+        await ctx.reply(tr(ctx.config, 'No active moderation cases.'));
         return true;
       }
       await ctx.reply({
         embed: buildNightEmbed(
-          `Active Moderations (${active.length})`,
+          tr(ctx.config, 'Active Moderations ({count})', { count: active.length }),
           active
-            .map((c) => `**#${c.caseNumber}** ${c.action.toUpperCase()} — <@${c.targetId}> (${c.reason})`)
+            .map((c) => `**#${c.caseNumber}** ${trAction(ctx.config, c.action)} — <@${c.targetId}> (${c.reason})`)
             .join('\n')
         ),
       });
@@ -799,7 +946,7 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         const noteRef = tokens[2];
         const newText = tokens.slice(3).join(' ');
         if (!userId || !noteRef || !newText) {
-          await ctx.reply('Usage: `note edit <user> <noteId|last> <text>`');
+          await ctx.reply(tr(ctx.config, 'Usage: {usage}', { usage: '`note edit <user> <noteId|last> <text>`' }));
           return true;
         }
         const doc =
@@ -807,25 +954,30 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
             ? await MemberNoteModel.findOne({ guildId: guild.id, targetId: userId }).sort({ createdAt: -1 })
             : await MemberNoteModel.findOne({ guildId: guild.id, targetId: userId, noteId: noteRef });
         if (!doc) {
-          await ctx.reply('Note not found.');
+          await ctx.reply(tr(ctx.config, 'Note not found.'));
           return true;
         }
         doc.history.push({ content: doc.content, editedBy: ctx.authorId, editedAt: new Date() });
         doc.content = newText;
         await doc.save();
-        await ctx.reply(`Updated note \`${doc.noteId}\` for <@${userId}>.`);
+        await ctx.reply(tr(ctx.config, 'Updated note `{noteId}` for <@{userId}>.', { noteId: doc.noteId, userId }));
         return true;
       }
       if (sub === 'remove' || sub === 'delete') {
         const userId = parseSnowflake(tokens[1]);
         const noteRef = tokens[2];
         if (!userId || !noteRef) {
-          await ctx.reply('Usage: `note remove <user> <noteId|last|all>`');
+          await ctx.reply(tr(ctx.config, 'Usage: {usage}', { usage: '`note remove <user> <noteId|last|all>`' }));
           return true;
         }
         if (noteRef === 'all') {
           const res = await MemberNoteModel.deleteMany({ guildId: guild.id, targetId: userId });
-          await ctx.reply(`Removed **${res.deletedCount}** notes from <@${userId}>.`);
+          await ctx.reply(
+            tr(ctx.config, 'Removed **{deletedCount}** notes from <@{userId}>.', {
+              deletedCount: res.deletedCount,
+              userId,
+            })
+          );
         } else {
           const target =
             noteRef === 'last'
@@ -834,19 +986,23 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
                   { sort: { createdAt: -1 } }
                 )
               : await MemberNoteModel.findOneAndDelete({ guildId: guild.id, targetId: userId, noteId: noteRef });
-          await ctx.reply(target ? `Removed note \`${target.noteId}\`.` : 'Note not found.');
+          await ctx.reply(
+            target
+              ? tr(ctx.config, 'Removed note `{noteId}`.', { noteId: target.noteId })
+              : tr(ctx.config, 'Note not found.')
+          );
         }
         return true;
       }
       const userId = parseSnowflake(tokens[0]);
       const content = tokens.slice(1).join(' ');
       if (!userId || !content) {
-        await ctx.reply('Usage: `note <user> <text>`');
+        await ctx.reply(tr(ctx.config, 'Usage: {usage}', { usage: '`note <user> <text>`' }));
         return true;
       }
       const noteId = crypto.randomBytes(3).toString('hex');
       await MemberNoteModel.create({ guildId: guild.id, targetId: userId, noteId, authorId: ctx.authorId, content });
-      await ctx.reply(`Added note \`${noteId}\` to <@${userId}>.`);
+      await ctx.reply(tr(ctx.config, 'Added note `{noteId}` to <@{userId}>.', { noteId, userId }));
       return true;
     }
 
@@ -854,18 +1010,26 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const sub = tokens[0]?.toLowerCase() === 'view';
       const userId = parseSnowflake(sub ? tokens[1] : tokens[0]);
       if (!userId) {
-        await ctx.reply('Specify a user to view notes for.');
+        await ctx.reply(tr(ctx.config, 'Specify a user to view notes for.'));
         return true;
       }
       const notes = await MemberNoteModel.find({ guildId: guild.id, targetId: userId }).sort({ createdAt: -1 }).lean();
       if (notes.length === 0) {
-        await ctx.reply(`No moderator notes on <@${userId}>.`);
+        await ctx.reply(tr(ctx.config, 'No moderator notes on <@{userId}>.', { userId }));
         return true;
       }
       await ctx.reply({
         embed: buildNightEmbed(
-          `Notes for ${userId} (${notes.length})`,
-          notes.map((n) => `\`${n.noteId}\` by <@${n.authorId}>: ${n.content}`).join('\n')
+          tr(ctx.config, 'Notes for {userId} ({count})', { userId, count: notes.length }),
+          notes
+            .map((n) =>
+              tr(ctx.config, '`{noteId}` by <@{author}>: {content}', {
+                noteId: n.noteId,
+                author: n.authorId,
+                content: n.content,
+              })
+            )
+            .join('\n')
         ),
       });
       return true;
@@ -879,7 +1043,11 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
         pts += (config.autoPunish.pointValues as Record<string, number>)[c.action] ?? 0;
       }
       await ctx.reply(
-        `<@${userId}> currently holds **${pts}** Auto Punish points across **${cases.length}** active cases.`
+        tr(ctx.config, '<@{userId}> currently holds **{pts}** Auto Punish points across **{count}** active cases.', {
+          userId,
+          pts,
+          count: cases.length,
+        })
       );
       return true;
     }
@@ -892,27 +1060,37 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
       const text =
         matched.length > 0
           ? matched.map((p) => `\`${p.shortcut}\` -> ${p.reason}`).join('\n')
-          : 'No preset reasons configured.';
-      await ctx.reply({ embed: buildNightEmbed('Moderation Presets', text) });
+          : tr(ctx.config, 'No preset reasons configured.');
+      await ctx.reply({ embed: buildNightEmbed(tr(ctx.config, 'Moderation Presets'), text) });
       return true;
     }
 
     case 'inviteinfo': {
       const rawInv = tokens[0];
       if (!rawInv) {
-        await ctx.reply('Provide a Discord invite code or URL.');
+        await ctx.reply(tr(ctx.config, 'Provide a Discord invite code or URL.'));
         return true;
       }
       const code = rawInv.split('/').pop() ?? rawInv;
       const invite = await guild.client.fetchInvite(code).catch(() => null);
       if (!invite) {
-        await ctx.reply('Invite not found or invalid.');
+        await ctx.reply(tr(ctx.config, 'Invite not found or invalid.'));
         return true;
       }
       await ctx.reply({
         embed: buildNightEmbed(
-          `Invite: ${invite.code}`,
-          `**Server:** ${invite.guild?.name ?? 'Unknown'} (\`${invite.guild?.id ?? 'N/A'}\`)\n**Members:** ${invite.memberCount ?? 'N/A'} (${invite.presenceCount ?? 0} online)\n**Inviter:** ${invite.inviter?.username ?? 'Unknown'}`
+          tr(ctx.config, 'Invite: {code}', { code: invite.code }),
+          tr(
+            ctx.config,
+            '**Server:** {name} (`{id}`)\n**Members:** {memberCount} ({presenceCount} online)\n**Inviter:** {username}',
+            {
+              name: invite.guild?.name ?? tr(ctx.config, 'Unknown'),
+              id: invite.guild?.id ?? 'N/A',
+              memberCount: invite.memberCount ?? 'N/A',
+              presenceCount: invite.presenceCount ?? 0,
+              username: invite.inviter?.username ?? tr(ctx.config, 'Unknown'),
+            }
+          )
         ),
       });
       return true;
@@ -920,17 +1098,23 @@ export async function executeModerationCommand(ctx: UnifiedCommandContext): Prom
 
     case 'transfermodlogs': {
       if (!isMemberAdmin(ctx.member)) {
-        await ctx.reply('Administrator or Manage Server permission is required to transfer modlogs.');
+        await ctx.reply(tr(ctx.config, 'Administrator or Manage Server permission is required to transfer modlogs.'));
         return true;
       }
       const fromId = parseSnowflake(tokens[0]);
       const toId = parseSnowflake(tokens[1]);
       if (!fromId || !toId) {
-        await ctx.reply('Usage: `transfermodlogs <fromUserId> <toUserId>`');
+        await ctx.reply(tr(ctx.config, 'Usage: {usage}', { usage: '`transfermodlogs <fromUserId> <toUserId>`' }));
         return true;
       }
       const count = await transferModCases(guild.id, fromId, toId);
-      await ctx.reply(`Transferred **${count}** moderation cases from <@${fromId}> to <@${toId}>.`);
+      await ctx.reply(
+        tr(ctx.config, 'Transferred **{count}** moderation cases from <@{fromId}> to <@{toId}>.', {
+          count,
+          fromId,
+          toId,
+        })
+      );
       return true;
     }
 

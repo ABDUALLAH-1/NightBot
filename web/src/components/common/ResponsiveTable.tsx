@@ -1,4 +1,5 @@
 import React from 'react';
+import { tx } from '../../i18n/tx.js';
 
 export interface TableColumnDef<T> {
   key: string;
@@ -10,7 +11,7 @@ export function ResponsiveTable<T extends { id?: string; _id?: string }>({
   rows,
   columns,
   caption,
-  emptyText = 'No items found.',
+  emptyText = tx('No items found.'),
 }: {
   rows: T[];
   columns: TableColumnDef<T>[];

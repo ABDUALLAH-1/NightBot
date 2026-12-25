@@ -8,19 +8,17 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { Button, Card, Chip, Input, Label, Switch, Tabs, toast } from '@heroui/react';
+import { Button, Chip, Input, Tabs, toast } from '@heroui/react';
 import { GripVertical, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import type { SuggestionsConfig } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
-import { MultiChannelPicker, SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
-import { MultiRolePicker } from '../../components/common/RolePicker.js';
-import { TagInput } from '../../components/common/TagInput.js';
-import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { apiFetch } from '../../lib/api.js';
+import { SuggestionSettings } from './SuggestionSettings.js';
 import { useSectionConfig } from './useSectionConfig.js';
 import { useTranslation } from 'react-i18next';
+import { tx, txListed } from '../../i18n/tx.js';
 
 interface ColumnDoc {
   _id: string;
@@ -57,7 +55,7 @@ function SuggestionCard({
         <div className="flex items-center gap-1.5 text-xs font-mono text-accent">
           <button
             type="button"
-            aria-label="Drag card"
+            aria-label={tx('Drag card')}
             {...listeners}
             {...attributes}
             className="cursor-grab text-muted hover:text-foreground"
@@ -67,7 +65,7 @@ function SuggestionCard({
           <span>#{item.suggestionNumber}</span>
         </div>
         <Chip size="sm" variant="soft" color="accent">
-          <Chip.Label>{item.status}</Chip.Label>
+          <Chip.Label>{txListed(item.status)}</Chip.Label>
         </Chip>
       </div>
 
@@ -83,7 +81,7 @@ function SuggestionCard({
           </span>
         </div>
         <select
-          aria-label="Move column"
+          aria-label={tx('Move column')}
           value={item.columnId ?? ''}
           onChange={(e) => {
             const col = columns.find((c) => c._id === e.target.value);
@@ -148,7 +146,7 @@ function KanbanColumn({
       <Input
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
-        placeholder="Filter cards..."
+        placeholder={tx('Filter cards...')}
         className="text-xs"
       />
 
@@ -211,7 +209,7 @@ export function SuggestionsPage() {
       body: JSON.stringify({ name: newColName.trim() }),
     });
     setNewColName('');
-    toast.success('Added Kanban column');
+    toast.success(tx('Added Kanban column'));
     await loadBoard();
   };
 
@@ -227,7 +225,7 @@ export function SuggestionsPage() {
               <Tabs.Indicator />
             </Tabs.Tab>
             <Tabs.Tab id="config">
-              Plugin Configuration
+              {tx('Plugin Configuration')}
               <Tabs.Indicator />
             </Tabs.Tab>
           </Tabs.List>
@@ -237,7 +235,7 @@ export function SuggestionsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Input
               className="max-w-xs"
-              placeholder="New column name..."
+              placeholder={tx('New column name...')}
               value={newColName}
               onChange={(e) => setNewColName(e.target.value)}
             />
@@ -273,76 +271,9 @@ export function SuggestionsPage() {
 
         <Tabs.Panel id="config" className="space-y-6">
           {loading || !data ? (
-            <p className="py-10 text-center text-sm text-muted">Loading Suggestions config...</p>
+            <p className="py-10 text-center text-sm text-muted">{tx('Loading Suggestions config...')}</p>
           ) : (
-            <>
-              <Card className="nb-glow-card">
-                <Card.Content className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <Label>Suggestions Channel</Label>
-                    <SingleChannelPicker
-                      value={data.channelId}
-                      onChange={(channelId) => setData({ ...data, channelId })}
-                    />
-                  </div>
-                  <div>
-                    <Label>Manager Roles</Label>
-                    <MultiRolePicker
-                      values={data.managerRoles}
-                      onChange={(managerRoles) => setData({ ...data, managerRoles })}
-                    />
-                  </div>
-                  <div>
-                    <Label>Submission Style</Label>
-                    <select
-                      value={data.submissionStyle}
-                      onChange={(e) => setData({ ...data, submissionStyle: e.target.value as 'slash' | 'modal' })}
-                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
-                    >
-                      <option value="slash">Direct Command / Text</option>
-                      <option value="modal">Interactive Modal (up to 5 fields)</option>
-                    </select>
-                  </div>
-                  <div className="flex items-end pb-1">
-                    <Switch
-                      isSelected={data.allowMemberVoting}
-                      onChange={(allowMemberVoting) => setData({ ...data, allowMemberVoting })}
-                    >
-                      <Switch.Content>
-                        <Switch.Control>
-                          <Switch.Thumb />
-                        </Switch.Control>
-                        Allow Upvote / Downvote Buttons
-                      </Switch.Content>
-                    </Switch>
-                  </div>
-
-                  <div>
-                    <Label>Ignored Channels</Label>
-                    <MultiChannelPicker
-                      values={data.exclusions.ignoredChannels}
-                      onChange={(ignoredChannels) =>
-                        setData({ ...data, exclusions: { ...data.exclusions, ignoredChannels } })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label>Excluded Phrases</Label>
-                    <TagInput
-                      values={data.exclusions.excludedPhrases}
-                      onChange={(excludedPhrases) =>
-                        setData({ ...data, exclusions: { ...data.exclusions, excludedPhrases } })
-                      }
-                    />
-                  </div>
-                </Card.Content>
-              </Card>
-
-              <UnifiedMessageEditor
-                value={data.newSuggestionMessage}
-                onChange={(newSuggestionMessage) => setData({ ...data, newSuggestionMessage })}
-              />
-            </>
+            <SuggestionSettings data={data} onChange={setData} columns={columns} />
           )}
         </Tabs.Panel>
       </Tabs>

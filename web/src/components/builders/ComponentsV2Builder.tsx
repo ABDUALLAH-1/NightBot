@@ -5,6 +5,7 @@ import type { ComponentsV2Block, ComponentsV2Button, ComponentsV2InnerBlock } fr
 import { DiscordMarkdown } from './DiscordMarkdown.js';
 import { countComponentsV2Stats, validateComponentsV2Message } from './validation.js';
 import { SingleRolePicker } from '../common/RolePicker.js';
+import { tx, txNodes, txWord } from '../../i18n/tx.js';
 
 export function ComponentsV2Builder({
   blocks,
@@ -26,7 +27,7 @@ export function ComponentsV2Builder({
         type: 'container',
         accentColor: '#006fee',
         spoiler: false,
-        items: [{ type: 'text_display', content: '## NightBot Announcement\nCustomize this block.' }],
+        items: [{ type: 'text_display', content: tx('## NightBot Announcement\nCustomize this block.') }],
       },
     ]);
 
@@ -48,7 +49,7 @@ export function ComponentsV2Builder({
     <div className="rounded-xl border border-border bg-surface p-3 space-y-2.5">
       <div className="flex items-center justify-between">
         <Chip size="sm" variant="soft" color="accent">
-          <Chip.Label>{item.type.replace('_', ' ').toUpperCase()}</Chip.Label>
+          <Chip.Label>{txWord(item.type)}</Chip.Label>
         </Chip>
         <Button type="button" size="sm" variant="ghost" isIconOnly onPress={removeItem}>
           <Trash2 className="h-3.5 w-3.5 text-red-400" />
@@ -60,7 +61,7 @@ export function ComponentsV2Builder({
           rows={3}
           value={item.content}
           onChange={(e) => updateItem({ ...item, content: e.target.value })}
-          placeholder="Supports headers (#, ##), markdown & {variables}"
+          placeholder={tx('Supports headers (#, ##), markdown & {variables}')}
         />
       )}
 
@@ -72,15 +73,15 @@ export function ComponentsV2Builder({
               checked={item.divider}
               onChange={(e) => updateItem({ ...item, divider: e.target.checked })}
             />
-            Show divider line
+            {tx('Show divider line')}
           </label>
           <select
             value={item.spacing}
             onChange={(e) => updateItem({ ...item, spacing: e.target.value as 'small' | 'large' })}
             className="rounded-lg border border-field-border bg-field-background px-2 py-1 text-xs"
           >
-            <option value="small">Small Spacing</option>
-            <option value="large">Large Spacing</option>
+            <option value="small">{tx('Small Spacing')}</option>
+            <option value="large">{tx('Large Spacing')}</option>
           </select>
         </div>
       )}
@@ -114,9 +115,9 @@ export function ComponentsV2Builder({
               type="button"
               size="sm"
               variant="secondary"
-              onPress={() => updateItem({ ...item, texts: [...item.texts, 'New text line'] })}
+              onPress={() => updateItem({ ...item, texts: [...item.texts, tx('New text line')] })}
             >
-              + Line ({item.texts.length}/3)
+              {tx('+ Line ({count}/3)', { count: item.texts.length })}
             </Button>
           )}
           <div className="flex flex-wrap gap-2 pt-1">
@@ -134,7 +135,7 @@ export function ComponentsV2Builder({
                 })
               }
             >
-              Thumbnail Accessory
+              {tx('Thumbnail Accessory')}
             </Button>
             <Button
               type="button"
@@ -148,18 +149,18 @@ export function ComponentsV2Builder({
                       ? undefined
                       : {
                           kind: 'button',
-                          button: { kind: 'link', label: 'Open Link', url: 'https://nightbot.awtadlabs.com' },
+                          button: { kind: 'link', label: tx('Open Link'), url: 'https://nightbot.awtadlabs.com' },
                         },
                 })
               }
             >
-              Button Accessory
+              {tx('Button Accessory')}
             </Button>
           </div>
           {item.accessory?.kind === 'thumbnail' && (
             <Input
               value={item.accessory.url}
-              placeholder="Thumbnail image URL"
+              placeholder={tx('Thumbnail image URL')}
               onChange={(e) =>
                 updateItem({
                   ...item,
@@ -183,7 +184,7 @@ export function ComponentsV2Builder({
             <div key={idx} className="flex gap-2">
               <Input
                 value={m.url}
-                placeholder="https://... image URL"
+                placeholder={tx('https://... image URL')}
                 onChange={(e) => {
                   const next = [...item.items];
                   next[idx] = { ...m, url: e.target.value };
@@ -212,7 +213,7 @@ export function ComponentsV2Builder({
                 })
               }
             >
-              + Image ({item.items.length}/10)
+              {tx('+ Image ({count}/10)', { count: item.items.length })}
             </Button>
           )}
         </div>
@@ -223,14 +224,14 @@ export function ComponentsV2Builder({
           {item.buttons.map((b, bIdx) => (
             <div key={bIdx} className="rounded-lg border border-border bg-surface-secondary/40 p-2 space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-medium text-muted">Button #{bIdx + 1}</span>
+                <span className="text-xs font-medium text-muted">{tx('Button #{bIdx}', { bIdx: bIdx + 1 })}</span>
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
                   onPress={() => updateItem({ ...item, buttons: item.buttons.filter((_, i) => i !== bIdx) })}
                 >
-                  Remove
+                  {tx('Remove')}
                 </Button>
               </div>
               <ButtonConfigEditor
@@ -253,12 +254,12 @@ export function ComponentsV2Builder({
                   ...item,
                   buttons: [
                     ...item.buttons,
-                    { kind: 'link', label: 'Docs', url: 'https://nightbot.awtadlabs.com/docs' },
+                    { kind: 'link', label: tx('Docs'), url: 'https://nightbot.awtadlabs.com/docs' },
                   ],
                 })
               }
             >
-              + Button ({item.buttons.length}/5)
+              {tx('+ Button ({count}/5)', { count: item.buttons.length })}
             </Button>
           )}
         </div>
@@ -272,12 +273,8 @@ export function ComponentsV2Builder({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary/50 p-3">
           <div className="text-xs text-muted space-x-3">
-            <span>
-              Components: <strong>{stats.totalComponents}/40</strong>
-            </span>
-            <span>
-              Chars: <strong>{stats.totalTextChars}/4000</strong>
-            </span>
+            <span>{txNodes('Components: {bold}', { bold: <strong>{stats.totalComponents}/40</strong> })}</span>
+            <span>{txNodes('Chars: {bold}', { bold: <strong>{stats.totalTextChars}/4000</strong> })}</span>
           </div>
           <div className="flex gap-2">
             <Button
@@ -289,7 +286,7 @@ export function ComponentsV2Builder({
                 setJsonOpen((o) => !o);
               }}
             >
-              {jsonOpen ? 'Close JSON' : 'Import / Export JSON'}
+              {jsonOpen ? tx('Close JSON') : tx('Import / Export JSON')}
             </Button>
           </div>
         </div>
@@ -312,29 +309,29 @@ export function ComponentsV2Builder({
                   if (Array.isArray(parsed)) {
                     onChange(parsed);
                     setJsonOpen(false);
-                    toast.success('Imported Components V2 JSON');
+                    toast.success(tx('Imported Components V2 JSON'));
                   }
                 } catch {
-                  toast.danger('Invalid JSON array');
+                  toast.danger(tx('Invalid JSON array'));
                 }
               }}
             >
-              Apply JSON
+              {tx('Apply JSON')}
             </Button>
           </div>
         )}
 
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="primary" onPress={addContainer}>
-            <Plus className="h-3.5 w-3.5 me-1" /> Container
+            <Plus className="h-3.5 w-3.5 me-1" /> {tx('Container')}
           </Button>
           <Button
             type="button"
             size="sm"
             variant="secondary"
-            onPress={() => addInnerToTop({ type: 'text_display', content: 'Hello from NightBot!' })}
+            onPress={() => addInnerToTop({ type: 'text_display', content: tx('Hello from NightBot!') })}
           >
-            + Text Display
+            {tx('+ Text Display')}
           </Button>
           <Button
             type="button"
@@ -343,11 +340,11 @@ export function ComponentsV2Builder({
             onPress={() =>
               addInnerToTop({
                 type: 'button_row',
-                buttons: [{ kind: 'link', label: 'Website', url: 'https://nightbot.awtadlabs.com' }],
+                buttons: [{ kind: 'link', label: tx('Website'), url: 'https://nightbot.awtadlabs.com' }],
               })
             }
           >
-            + Button Row
+            {tx('+ Button Row')}
           </Button>
         </div>
 
@@ -357,10 +354,10 @@ export function ComponentsV2Builder({
               <div key={idx} className="rounded-2xl border border-[#3B82F6]/35 bg-surface-secondary/30 p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#38BDF8]">CONTAINER #{idx + 1}</span>
+                    <span className="text-xs font-bold text-[#38BDF8]">{tx('CONTAINER #{idx}', { idx: idx + 1 })}</span>
                     <input
                       type="color"
-                      aria-label="Container Accent Color"
+                      aria-label={tx('Container Accent Color')}
                       value={block.accentColor || '#006fee'}
                       onChange={(e) => {
                         const copy = [...blocks];
@@ -420,12 +417,12 @@ export function ComponentsV2Builder({
                       const copy = [...blocks];
                       copy[idx] = {
                         ...block,
-                        items: [...block.items, { type: 'text_display', content: 'New text block' }],
+                        items: [...block.items, { type: 'text_display', content: tx('New text block') }],
                       };
                       onChange(copy);
                     }}
                   >
-                    + Text
+                    {tx('+ Text')}
                   </Button>
                   <Button
                     type="button"
@@ -433,11 +430,14 @@ export function ComponentsV2Builder({
                     variant="outline"
                     onPress={() => {
                       const copy = [...blocks];
-                      copy[idx] = { ...block, items: [...block.items, { type: 'section', texts: ['Section text'] }] };
+                      copy[idx] = {
+                        ...block,
+                        items: [...block.items, { type: 'section', texts: [tx('Section text')] }],
+                      };
                       onChange(copy);
                     }}
                   >
-                    + Section
+                    {tx('+ Section')}
                   </Button>
                   <Button
                     type="button"
@@ -458,7 +458,7 @@ export function ComponentsV2Builder({
                       onChange(copy);
                     }}
                   >
-                    + Gallery
+                    {tx('+ Gallery')}
                   </Button>
                   <Button
                     type="button"
@@ -473,7 +473,7 @@ export function ComponentsV2Builder({
                       onChange(copy);
                     }}
                   >
-                    + Separator
+                    {tx('+ Separator')}
                   </Button>
                   <Button
                     type="button"
@@ -487,14 +487,14 @@ export function ComponentsV2Builder({
                           ...block.items,
                           {
                             type: 'button_row',
-                            buttons: [{ kind: 'link', label: 'Visit', url: 'https://nightbot.awtadlabs.com' }],
+                            buttons: [{ kind: 'link', label: tx('Visit'), url: 'https://nightbot.awtadlabs.com' }],
                           },
                         ],
                       };
                       onChange(copy);
                     }}
                   >
-                    + Buttons
+                    {tx('+ Buttons')}
                   </Button>
                 </div>
               </div>
@@ -525,10 +525,10 @@ export function ComponentsV2Builder({
 
       {/* Live Preview */}
       <div className="space-y-2">
-        <Label>Live Components V2 Preview</Label>
+        <Label>{tx('Live Components V2 Preview')}</Label>
         <div className="discord-preview-dark rounded-2xl p-4 space-y-3">
           {blocks.length === 0 ? (
-            <p className="text-xs text-muted">Add a Container or Text Display block to preview.</p>
+            <p className="text-xs text-muted">{tx('Add a Container or Text Display block to preview.')}</p>
           ) : (
             blocks.map((b, i) =>
               b.type === 'container' ? (
@@ -562,18 +562,18 @@ function ButtonConfigEditor({
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <select
-        aria-label="Button Action Kind"
+        aria-label={tx('Button Action Kind')}
         value={btn.kind}
         onChange={(e) => onChange({ ...btn, kind: e.target.value as ComponentsV2Button['kind'] })}
         className="rounded-lg border border-field-border bg-field-background px-2 py-1.5 text-xs"
       >
-        <option value="link">Link URL</option>
-        <option value="role">Role Toggle</option>
-        <option value="interaction">Interactive Trigger</option>
+        <option value="link">{tx('Link URL')}</option>
+        <option value="role">{tx('Role Toggle')}</option>
+        <option value="interaction">{tx('Interactive Trigger')}</option>
       </select>
       <Input
         value={btn.label ?? ''}
-        placeholder="Label"
+        placeholder={tx('Label')}
         onChange={(e) => onChange({ ...btn, label: e.target.value })}
       />
       {btn.kind === 'link' ? (
@@ -591,7 +591,7 @@ function ButtonConfigEditor({
         <Input
           className="sm:col-span-2"
           value={btn.interactionId ?? ''}
-          placeholder="Custom action ID"
+          placeholder={tx('Custom action ID')}
           onChange={(e) => onChange({ ...btn, interactionId: e.target.value })}
         />
       )}
@@ -621,7 +621,7 @@ function PreviewInner({ item }: { item: ComponentsV2InnerBlock }) {
         )}
         {item.accessory?.kind === 'button' && (
           <span className="rounded-md bg-[#5865F2] px-3 py-1.5 text-xs font-medium text-white shrink-0">
-            {item.accessory.button.label || 'Button'}
+            {item.accessory.button.label || tx('Button')}
           </span>
         )}
       </div>
@@ -652,7 +652,7 @@ function PreviewInner({ item }: { item: ComponentsV2InnerBlock }) {
                     : 'bg-[#5865F2]'
             }`}
           >
-            {b.label || 'Button'}
+            {b.label || tx('Button')}
           </span>
         ))}
       </div>

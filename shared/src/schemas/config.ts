@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { AUTO_REPLY_TRIGGERS } from '../constants/autoReply.js';
+import { APPEAL_QUESTION_TYPES, FORM_QUESTION_TYPES, FORM_VALIDATION_RULES } from '../constants/forms.js';
 import { DISCORD_LIMITS, NIGHTBOT_BRAND } from '../constants/limits.js';
 
 const urlString = z.string().max(DISCORD_LIMITS.EMBED_MAX_URL).url().or(z.literal(''));
@@ -139,6 +141,7 @@ export const GuildCoreSettingsSchema = z.object({
   restrictSayToMods: z.boolean().default(true),
   useDiscordReply: z.boolean().default(false),
   respondWithEmbeds: z.boolean().default(false),
+  language: z.enum(['en', 'ar']).default('en'),
   botProfile: z
     .object({
       nickname: z.string().max(32).default(''),
@@ -154,7 +157,7 @@ export const CustomCommandSchema = z.object({
     .string()
     .min(1)
     .max(32)
-    .regex(/^[a-z0-9_-]+$/i),
+    .regex(/^[\p{L}\p{M}\p{N}_-]+$/u),
   description: z.string().max(200).default(''),
   usages: z.array(z.string()).default([]),
   examples: z.array(z.string()).default([]),
@@ -164,6 +167,7 @@ export const CustomCommandSchema = z.object({
   responseChannelId: z.string().nullable().default(null),
   deleteAfterSec: z.number().int().min(0).max(1200).nullable().default(null),
   requiredArgs: z.number().int().min(0).max(20).default(0),
+  trigger: z.enum(['typed', 'slash', 'both']).default('typed'),
   allowMentions: z.boolean().default(false),
   deleteTrigger: z.boolean().default(false),
   suppressCommandOutput: z.boolean().default(false),
@@ -185,21 +189,7 @@ export const CustomCommandSchema = z.object({
 });
 
 export const AutoReplyTriggerSchema = z.object({
-  type: z.enum([
-    'text',
-    'message_pinned',
-    'boost',
-    'boost_level_1',
-    'boost_level_2',
-    'boost_level_3',
-    'any_sticker',
-    'specific_sticker',
-    'any_emoji',
-    'specific_emoji',
-    'discord_invite',
-    'spotify_invite',
-    'poll',
-  ]),
+  type: z.enum(AUTO_REPLY_TRIGGERS.map((t) => t.type)),
   value: z.string().max(500).default(''),
   wildcard: z.boolean().default(false),
 });
@@ -226,22 +216,13 @@ export const AutoReplySchema = z.object({
     .default({ requiredChannels: [], requiredRoles: [], ignoredChannels: [], ignoredRoles: [] }),
 });
 
+/** Forms have one page unless the editor adds more. */
+const FIRST_PAGE_ID = 'page_1';
+
 export const FormQuestionSchema = z.object({
   id: z.string().min(1),
-  pageId: z.string().min(1),
-  type: z.enum([
-    'short_answer',
-    'paragraph',
-    'multiple_choice',
-    'checkboxes',
-    'dropdown',
-    'linear_scale',
-    'date',
-    'time',
-    'info_box',
-    'warning_box',
-    'danger_box',
-  ]),
+  pageId: z.string().min(1).default(FIRST_PAGE_ID),
+  type: z.enum(FORM_QUESTION_TYPES.map((t) => t.type)),
   title: z.string().min(1).max(500),
   description: z.string().max(1000).optional(),
   required: z.boolean().default(false),
@@ -249,27 +230,7 @@ export const FormQuestionSchema = z.object({
   maxLength: z.number().int().min(1).max(DISCORD_LIMITS.FORM_MAX_ANSWER_LENGTH).optional(),
   validation: z
     .object({
-      rule: z
-        .enum([
-          'none',
-          'discord_id',
-          'whole_number',
-          'decimal_number',
-          'positive_number',
-          'numbers_only',
-          'letters_only',
-          'letters_spaces_only',
-          'letters_numbers_only',
-          'no_letters',
-          'no_numbers',
-          'url',
-          'contains_text',
-          'not_contains_text',
-          'starts_with',
-          'ends_with',
-          'exact_text',
-        ])
-        .default('none'),
+      rule: z.enum(FORM_VALIDATION_RULES.map((r) => r.rule)).default('none'),
       param: z.string().max(256).optional(),
       errorMessage: z.string().max(300).optional(),
     })
@@ -396,9 +357,12 @@ export const FormSchema = z.object({
         headerImageUrl: urlString.optional(),
       })
     )
-    .max(DISCORD_LIMITS.FORM_MAX_PAGES),
+    .max(DISCORD_LIMITS.FORM_MAX_PAGES)
+    .default([{ id: FIRST_PAGE_ID, title: '', description: '' }]),
   questions: z.array(FormQuestionSchema).max(DISCORD_LIMITS.FORM_MAX_QUESTIONS),
 });
+export type FormDefinition = z.infer<typeof FormSchema>;
+export type FormQuestion = z.infer<typeof FormQuestionSchema>;
 
 export const BanAppealConfigSchema = z.object({
   enabled: z.boolean().default(false),
@@ -406,7 +370,6 @@ export const BanAppealConfigSchema = z.object({
   logChannelId: z.string().optional(),
   turnaroundMode: z.enum(['manual', 'automatic']).default('manual'),
   turnaroundDays: z.number().int().min(1).max(365).default(3),
-  managerRoles: z.array(z.string()).default([]),
   alertRoles: z.array(z.string()).default([]),
   bannedReasonSnippets: z.array(z.string()).default([]),
   allowTempAppeals: z.boolean().default(false),
@@ -429,17 +392,7 @@ export const BanAppealConfigSchema = z.object({
     .array(
       z.object({
         id: z.string().min(1),
-        type: z.enum([
-          'short_answer',
-          'long_answer',
-          'dropdown',
-          'multiple_choice',
-          'checkboxes',
-          'linear_scale',
-          'info_box',
-          'warning_box',
-          'danger_box',
-        ]),
+        type: z.enum(APPEAL_QUESTION_TYPES.map((t) => t.type)),
         title: z.string().min(1).max(500),
         description: z.string().max(1000).optional(),
         required: z.boolean().optional(),
@@ -456,3 +409,17 @@ export const BanAppealConfigSchema = z.object({
     .max(50)
     .default([]),
 });
+
+export const AutoPurgeSchema = z
+  .array(
+    z.strictObject({
+      id: z.string().regex(/^[\w-]{1,40}$/),
+      channelId: z
+        .string()
+        .regex(/^\d{17,21}$/)
+        .nullable()
+        .optional(),
+      everyHours: z.number().int().min(1).max(168),
+    })
+  )
+  .max(10);

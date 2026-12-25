@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { tx } from '../i18n/tx.js';
 
 type MarkVariant = 'color' | 'white' | 'black';
 
@@ -77,7 +78,7 @@ export function NightBotLockup({ height = 56, variant = 'white' }: { height?: nu
     <span
       dir="ltr"
       role="img"
-      aria-label="NightBot, All In One Discord Bot"
+      aria-label={tx('NightBot, All In One Discord Bot')}
       className="inline-flex items-center select-none text-foreground"
       style={{ gap: height * 0.22, fontFamily: BRAND_FONT }}
     >

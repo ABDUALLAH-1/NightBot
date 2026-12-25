@@ -3,28 +3,46 @@ import { NavLink, useParams } from 'react-router-dom';
 import { PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
 import {
   Activity,
+  AudioLines,
   Award,
+  BadgeCheck,
   Bell,
   Blocks,
+  Cake,
+  ClipboardList,
+  Clock,
+  DatabaseBackup,
   FileText,
   Flag,
   Gamepad2,
   Gavel,
+  Gift,
   Gauge,
   LayoutDashboard,
+  LayoutTemplate,
   Lightbulb,
+  Link2,
+  Lock,
   MessageSquare,
+  Radio,
   Scale,
   ScrollText,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Star,
   Terminal,
+  Ticket,
+  Trophy,
+  Coins,
+  UserCheck,
   UserPlus,
   Wrench,
 } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
+import { tx, txListed } from '../../i18n/tx.js';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Settings,
@@ -45,6 +63,23 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Award,
   Lightbulb,
   UserPlus,
+  BadgeCheck,
+  ClipboardList,
+  Clock,
+  AudioLines,
+  Cake,
+  DatabaseBackup,
+  Gift,
+  Radio,
+  LayoutTemplate,
+  Link2,
+  Lock,
+  ShieldCheck,
+  Star,
+  Ticket,
+  Trophy,
+  Coins,
+  UserCheck,
 };
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -63,21 +98,33 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     }`;
 
   const categories: Array<{ key: PluginId[]; label: string }> = [
-    { key: ['automod', 'auto-punish', 'auto-slowmode', 'moderation', 'ban-appeal', 'report'], label: 'Moderation' },
+    { key: ['security', 'join-verification', 'server-backup'], label: tx('Protection') },
+    { key: ['automod', 'auto-punish', 'auto-slowmode', 'moderation', 'ban-appeal', 'report'], label: tx('Moderation') },
     {
       key: ['logging', 'custom-commands', 'auto-reply', 'message-builder', 'recurring-reminders'],
-      label: 'Automation',
+      label: tx('Automation'),
     },
+    { key: ['levels', 'economy', 'giveaways', 'birthdays', 'invite-tracker'], label: tx('Events & Rewards') },
     {
-      key: ['welcome', 'reaction-roles', 'suggestions', 'forms', 'starboard', 'roblox'],
-      label: 'Community & Integrations',
+      key: [
+        'tickets',
+        'voice',
+        'welcome',
+        'reaction-roles',
+        'suggestions',
+        'forms',
+        'starboard',
+        'roblox',
+        'social-alerts',
+      ],
+      label: tx('Community & Integrations'),
     },
   ];
 
   return (
-    <nav aria-label="Dashboard Navigation" className="space-y-5 p-3">
+    <nav aria-label={tx('Dashboard Navigation')} className="space-y-5 p-3">
       <div className="space-y-1">
-        <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Core</p>
+        <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">{tx('Core')}</p>
         <NavLink to={base} end className={linkClass} onClick={onNavigate}>
           <span className="inline-flex items-center gap-2.5">
             <LayoutDashboard className="h-4 w-4 shrink-0" />
@@ -123,7 +170,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 <NavLink key={p.id} to={`${base}/${p.slug}`} className={linkClass} onClick={onNavigate}>
                   <span className="inline-flex items-center gap-2.5 truncate">
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{p.defaultName}</span>
+                    <span className="truncate">{txListed(p.defaultName)}</span>
                   </span>
                   <span
                     className={`h-2 w-2 rounded-full shrink-0 ${isEnabled ? 'bg-emerald-400' : 'bg-surface-tertiary'}`}

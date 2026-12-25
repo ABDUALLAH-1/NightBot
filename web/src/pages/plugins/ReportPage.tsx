@@ -4,10 +4,12 @@ import type { ReportConfig } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { SwitchField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { TagInput } from '../../components/common/TagInput.js';
 import { useSectionConfig } from './useSectionConfig.js';
+import { tx } from '../../i18n/tx.js';
 
 export function ReportPage() {
   const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<ReportConfig>('report');
@@ -16,34 +18,34 @@ export function ReportPage() {
     <AppShell showSidebar>
       <PluginHeader pluginId="report" />
       {loading || !data ? (
-        <p className="py-10 text-center text-sm text-muted">Loading Report configuration...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Report configuration...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
           <Card className="nb-glow-card">
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label>Report Queue Channel</Label>
+                <Label>{tx('Report Queue Channel')}</Label>
                 <SingleChannelPicker
                   value={data.queueChannelId}
                   onChange={(queueChannelId) => setData({ ...data, queueChannelId })}
                 />
               </div>
               <div>
-                <Label>Notify Roles on Queued Reports</Label>
+                <Label>{tx('Notify Roles on Queued Reports')}</Label>
                 <MultiRolePicker
                   values={data.notifyRoles}
                   onChange={(notifyRoles) => setData({ ...data, notifyRoles })}
                 />
               </div>
               <div>
-                <Label>Blocked Roles (Cannot Report)</Label>
+                <Label>{tx('Blocked Roles (Cannot Report)')}</Label>
                 <MultiRolePicker
                   values={data.blockedRoles}
                   onChange={(blockedRoles) => setData({ ...data, blockedRoles })}
                 />
               </div>
               <div>
-                <Label>Exempt Roles (Cannot Be Reported)</Label>
+                <Label>{tx('Exempt Roles (Cannot Be Reported)')}</Label>
                 <MultiRolePicker
                   values={data.exemptRoles}
                   onChange={(exemptRoles) => setData({ ...data, exemptRoles })}
@@ -51,7 +53,7 @@ export function ReportPage() {
               </div>
 
               <div>
-                <Label>Required Distinct Reporters Before Queue</Label>
+                <Label>{tx('Required Distinct Reporters Before Queue')}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -60,7 +62,7 @@ export function ReportPage() {
                 />
               </div>
               <div>
-                <Label>Auto-Delete Message Threshold</Label>
+                <Label>{tx('Auto-Delete Message Threshold')}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -78,7 +80,7 @@ export function ReportPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Require Multiple Distinct Reports Before Queueing
+                    {tx('Require Multiple Distinct Reports Before Queueing')}
                   </Switch.Content>
                 </Switch>
                 <Switch
@@ -89,7 +91,7 @@ export function ReportPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Auto-Delete Reported Messages Over Threshold
+                    {tx('Auto-Delete Reported Messages Over Threshold')}
                   </Switch.Content>
                 </Switch>
                 <Switch
@@ -100,7 +102,7 @@ export function ReportPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Allow Anonymous Reports
+                    {tx('Allow Anonymous Reports')}
                   </Switch.Content>
                 </Switch>
                 <Switch
@@ -111,23 +113,56 @@ export function ReportPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    DM Reporters When Resolved/Discarded
+                    {tx('DM Reporters When Resolved/Discarded')}
                   </Switch.Content>
                 </Switch>
               </div>
 
-              <div className="sm:col-span-2 space-y-3 border-t border-separator pt-3">
-                <div>
-                  <Label>Preset Message Report Reasons</Label>
-                  <TagInput
-                    values={data.messageReasons}
-                    onChange={(messageReasons) => setData({ ...data, messageReasons })}
-                  />
+              <div className="sm:col-span-2 space-y-4 border-t border-separator pt-3">
+                <SwitchField
+                  label={tx('Require a Reason')}
+                  hint={tx('Right-clicking a message and choosing Report opens a small form.')}
+                  value={data.askReason}
+                  onChange={(askReason) => setData({ ...data, askReason })}
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>{tx('Preset Reasons for Messages')}</Label>
+                    <TagInput
+                      values={data.messageReasons}
+                      maxItems={25}
+                      onChange={(messageReasons) => setData({ ...data, messageReasons })}
+                    />
+                    {data.messageReasons.length > 0 && (
+                      <SwitchField
+                        label={tx('Also Allow Their Own Words')}
+                        value={data.allowCustomMessageReason}
+                        onChange={(allowCustomMessageReason) => setData({ ...data, allowCustomMessageReason })}
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{tx('Preset Reasons for Members')}</Label>
+                    <TagInput
+                      values={data.userReasons}
+                      maxItems={25}
+                      onChange={(userReasons) => setData({ ...data, userReasons })}
+                    />
+                    {data.userReasons.length > 0 && (
+                      <SwitchField
+                        label={tx('Also Allow Their Own Words')}
+                        value={data.allowCustomUserReason}
+                        onChange={(allowCustomUserReason) => setData({ ...data, allowCustomUserReason })}
+                      />
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <Label>Preset User Report Reasons</Label>
-                  <TagInput values={data.userReasons} onChange={(userReasons) => setData({ ...data, userReasons })} />
-                </div>
+                <SwitchField
+                  label={tx('Several Members Can Report the Same Message')}
+                  hint={tx('Always on while you require several reports or use auto-delete.')}
+                  value={data.allowMultipleUsersOnSameMessage}
+                  onChange={(allowMultipleUsersOnSameMessage) => setData({ ...data, allowMultipleUsersOnSameMessage })}
+                />
               </div>
             </Card.Content>
           </Card>

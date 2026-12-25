@@ -5,6 +5,25 @@ import { RecurringReminderModel } from '../db/models/Automation.js';
 import { ModCaseModel } from '../db/models/Moderation.js';
 import { renderMessagePayload } from '../services/messageRenderer.js';
 import { getGuildConfig } from '../services/guildConfigCache.js';
+import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
+import { endBirthdayRoles, runBirthdays } from '../services/birthdayService.js';
+import { prepareInvites } from '../services/inviteTracker.js';
+import { endDueGiveaways, refreshEntryCounts } from '../services/giveawayService.js';
+import { tidyTempVoice } from '../services/tempVoice.js';
+import { updateCounters } from '../services/voiceCounters.js';
+import { checkSocialAlerts } from '../services/social/alerts.js';
+import { runAutoPurge } from '../services/tools/autoPurge.js';
+import { syncAllSlashCommands } from '../services/tools/slashCustom.js';
+import { endExpiredPurchases } from '../services/shop.js';
+import { saveCoinsRegularly } from '../services/wallet.js';
+import { saveXpRegularly } from '../services/levelStore.js';
+import { runDailyBackups } from '../services/serverBackup.js';
+import { renewQuarantine } from '../services/quarantineService.js';
+import { pruneAntiNuke } from '../bot/plugins/antiNuke.js';
+import { kickIfUnverified } from '../bot/plugins/joinVerification.js';
+import { awardVoiceXp } from '../bot/plugins/levels.js';
+import { closeFinishedRaids } from '../bot/plugins/raid.js';
+import { tr } from '../i18n/index.js';
 
 export type RecurringIntervalUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
 
@@ -79,11 +98,44 @@ export class TaskScheduler {
   async tick(): Promise<void> {
     if (this.running || !this.client) return;
     this.running = true;
+    const { client } = this;
+    const jobs: Array<[name: string, run: () => unknown]> = [
+      ['tasks', () => this.processScheduledTasks()],
+      ['reminders', () => this.processRecurringReminders()],
+      ['raids', () => closeFinishedRaids(client)],
+      ['anti-nuke', () => pruneAntiNuke()],
+      ['voice XP', () => awardVoiceXp(client)],
+      ['giveaways', () => endDueGiveaways(client)],
+      ['giveaway counts', () => refreshEntryCounts(client)],
+      ['birthdays', () => runBirthdays(client)],
+      ['birthday roles', () => endBirthdayRoles(client)],
+      ['invites', () => prepareInvites(client)],
+      ['temporary channels', () => tidyTempVoice(client)],
+      ['live counters', () => updateCounters(client)],
+      // Not waited for: web services can be slow.
+      [
+        'social alerts',
+        () => void checkSocialAlerts(client).catch((err) => console.error('[NightBot] Social alerts failed:', err)),
+      ],
+      [
+        'auto-purge',
+        () => void runAutoPurge(client).catch((err) => console.error('[NightBot] Auto-purge failed:', err)),
+      ],
+      ['slash custom commands', () => void syncAllSlashCommands(client)],
+      ['saving Coins', () => saveCoinsRegularly()],
+      ['shop roles', () => endExpiredPurchases(client)],
+      ['saving XP', () => saveXpRegularly()],
+      ['backups', () => runDailyBackups(client)],
+    ];
     try {
-      await this.processScheduledTasks();
-      await this.processRecurringReminders();
-    } catch (err) {
-      console.error('[NightBot Scheduler] Tick error:', err);
+      for (const [name, run] of jobs) {
+        try {
+          await run();
+        } catch (err) {
+          // One job that fails must not keep the others from running.
+          console.error(`[NightBot Scheduler] The job "${name}" failed:`, err);
+        }
+      }
     } finally {
       this.running = false;
     }
@@ -109,7 +161,8 @@ export class TaskScheduler {
             await task.save();
             continue;
           }
-          await guild.members.unban(task.targetId, 'NightBot: Temporary ban expired');
+          const cfg = await getGuildConfig(task.guildId);
+          await guild.members.unban(task.targetId, tr(cfg, 'The temporary ban ended'));
           if (task.caseNumber) {
             await ModCaseModel.updateOne(
               { guildId: task.guildId, caseNumber: task.caseNumber },
@@ -123,7 +176,7 @@ export class TaskScheduler {
           const member = guild ? await guild.members.fetch(task.targetId).catch(() => null) : null;
           if (member) {
             if (cfg.moderation.mutedRoleId && member.roles.cache.has(cfg.moderation.mutedRoleId)) {
-              await member.roles.remove(cfg.moderation.mutedRoleId, 'NightBot: Temporary mute expired');
+              await member.roles.remove(cfg.moderation.mutedRoleId, tr(cfg, 'The temporary mute ended'));
             }
             const caseDoc = task.caseNumber
               ? await ModCaseModel.findOne({ guildId: task.guildId, caseNumber: task.caseNumber })
@@ -131,7 +184,7 @@ export class TaskScheduler {
             if (caseDoc && caseDoc.savedRoles.length > 0) {
               const restorable = caseDoc.savedRoles.filter((rid: string) => guild?.roles.cache.has(rid));
               if (restorable.length > 0) {
-                await member.roles.add(restorable, 'NightBot: Restoring roles after mute expiry').catch(() => null);
+                await member.roles.add(restorable, tr(cfg, 'The temporary mute ended')).catch(() => null);
               }
             }
           }
@@ -154,13 +207,33 @@ export class TaskScheduler {
             }
           }
           task.status = 'done';
+        } else if (task.kind === 'guild_data_delete' && task.guildId) {
+          const client = this.client;
+          const due = isGuildDeletionDue(task, client.user?.id, (id) => client.guilds.cache.has(id));
+          if (due === 'not_ours') continue;
+          if (due === 'delete') await deleteGuildData(task.guildId);
+          task.status = due === 'delete' ? 'done' : 'cancelled';
+        } else if (task.kind === 'quarantine_renew' && task.guildId) {
+          const guild = this.client.guilds.cache.get(task.guildId);
+          if (guild) await renewQuarantine(guild, task.targetId, await getGuildConfig(task.guildId));
+          task.status = 'done';
+        } else if (task.kind === 'verification_kick' && task.guildId) {
+          const guild = this.client.guilds.cache.get(task.guildId);
+          if (guild) await kickIfUnverified(guild, task.targetId, (task.payload as { joinedAt?: number })?.joinedAt);
+          task.status = 'done';
         } else if (task.kind === 'personal_reminder') {
           const user = await this.client.users.fetch(task.targetId).catch(() => null);
-          const reminderText = String((task.payload as { text?: string })?.text ?? 'Reminder');
+          const cfg = task.guildId ? await getGuildConfig(task.guildId) : {};
+          const reminderText = String((task.payload as { text?: string })?.text ?? tr(cfg, 'Reminder'));
           const messageUrl = (task.payload as { messageUrl?: string })?.messageUrl;
           if (user) {
             await user
-              .send(`⏰ **Reminder:** ${reminderText}${messageUrl ? `\nJump to message: ${messageUrl}` : ''}`)
+              .send(
+                tr(cfg, '⏰ **Reminder:** {reminderText}{link}', {
+                  reminderText,
+                  link: messageUrl ? tr(cfg, '\nJump to message: {messageUrl}', { messageUrl }) : '',
+                })
+              )
               .catch(() => null);
           }
           task.status = 'done';

@@ -7,6 +7,7 @@ import { AppShell } from '../components/layout/AppShell.js';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
+import { tx, txListed, txNodes, txWord } from '../i18n/tx.js';
 
 export function DashboardHome() {
   const { guildId } = useParams();
@@ -15,11 +16,16 @@ export function DashboardHome() {
 
   const togglePlugin = async (pluginId: PluginId, enabled: boolean) => {
     if (!guildId) return;
-    await apiFetch(`/api/v1/guilds/${guildId}/plugins/${pluginId}/toggle`, {
-      method: 'PATCH',
-      body: JSON.stringify({ enabled }),
-    });
-    toast.success(`${pluginId} ${enabled ? t('common.enabled') : t('common.disabled')}`);
+    try {
+      await apiFetch(`/api/v1/guilds/${guildId}/plugins/${pluginId}/toggle`, {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled }),
+      });
+    } catch {
+      return; // apiFetch already showed the reason
+    }
+    const name = txListed(PLUGINS_REGISTRY.find((p) => p.id === pluginId)?.defaultName ?? pluginId);
+    toast.success(`${name} ${enabled ? t('common.enabled') : t('common.disabled')}`);
     await refreshGuildSummary();
   };
 
@@ -29,7 +35,7 @@ export function DashboardHome() {
         <p className="py-12 text-center text-sm text-muted">{t('common.loading')}</p>
       ) : !guildSummary ? (
         <Card className="p-6 text-center text-sm text-muted">
-          Could not load server dashboard. Ensure NightBot is in this server and you have permissions.
+          {tx('Could not load server dashboard. Ensure NightBot is in this server and you have permissions.')}
         </Card>
       ) : (
         <div className="space-y-8">
@@ -41,8 +47,10 @@ export function DashboardHome() {
               <div>
                 <h1 className="text-2xl font-bold">{guildSummary.guild.name}</h1>
                 <p className="text-sm text-muted">
-                  Prefix: <code className="text-accent">{guildSummary.core.prefix}</code> • Boost Level{' '}
-                  {guildSummary.guild.premiumTier}
+                  {txNodes('Prefix: {code} • Boost Level {premiumTier}', {
+                    code: <code className="text-accent">{guildSummary.core.prefix}</code>,
+                    premiumTier: guildSummary.guild.premiumTier,
+                  })}
                 </p>
               </div>
             </div>
@@ -72,7 +80,7 @@ export function DashboardHome() {
               },
             ].map((kpi) => (
               <Card key={kpi.label} className="nb-glow-card">
-                <Card.Content className="flex items-center justify-between p-4">
+                <Card.Content className="flex flex-row items-center justify-between p-4">
                   <div>
                     <p className="text-xs font-medium text-muted">{kpi.label}</p>
                     <p className={`mt-1 text-2xl font-extrabold ${kpi.color}`}>{kpi.val}</p>
@@ -85,11 +93,11 @@ export function DashboardHome() {
             ))}
           </div>
 
-          {/* 18-Plugin Grid */}
+          {/* Plugins */}
           <div className="space-y-4">
             <h2 className="text-lg font-bold flex items-center gap-2">
               <Blocks className="h-5 w-5 text-accent" />
-              {t('overview.pluginsGrid')}
+              {t('overview.pluginsGrid', { total: PLUGINS_REGISTRY.filter((p) => p.id !== 'settings').length })}
             </h2>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -102,17 +110,17 @@ export function DashboardHome() {
                     <Card.Header className="flex flex-row items-start justify-between gap-2 pb-2">
                       <div>
                         <Link to={path} className="font-semibold text-base hover:text-accent transition-colors">
-                          {plugin.defaultName}
+                          {txListed(plugin.defaultName)}
                         </Link>
                         <div className="mt-1">
                           <Chip size="sm" variant="soft" color={isEnabled ? 'success' : 'default'}>
-                            <Chip.Label>{plugin.category}</Chip.Label>
+                            <Chip.Label>{txWord(plugin.category)}</Chip.Label>
                           </Chip>
                         </div>
                       </div>
                       {plugin.id !== 'settings' && hasPagePerm('overview', 'edit') && (
                         <Switch
-                          aria-label={plugin.defaultName}
+                          aria-label={txListed(plugin.defaultName)}
                           isSelected={isEnabled}
                           onChange={(v) => void togglePlugin(plugin.id, v)}
                         >
@@ -125,7 +133,7 @@ export function DashboardHome() {
                       )}
                     </Card.Header>
                     <Card.Content className="text-xs text-muted leading-relaxed">
-                      {plugin.defaultDescription}
+                      {txListed(plugin.defaultDescription)}
                     </Card.Content>
                   </Card>
                 );

@@ -1,7 +1,13 @@
+import { tr } from '../../i18n/index.js';
 import type { GuildMember, PartialGuildMember, TextChannel } from 'discord.js';
-import type { MessagePayload, WelcomeMessageItem } from '@nightbot/shared';
+import type { MessagePayload, WelcomeCard, WelcomeMessageItem } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
+import { attachCard, hasContent } from '../../services/cardMessage.js';
+import { drawableName } from '../../services/cardText.js';
+import { renderWelcomeCard } from '../../services/imageCard.js';
+import type { InviteInfo } from '../../services/inviteTracker.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
+import { resolveVariables, type VariableContext } from '../../services/variableEngine.js';
 
 const joinedBeforeMap = new Map<string, Set<string>>();
 
@@ -21,14 +27,38 @@ async function assignAutoroles(member: GuildMember, cfg: GuildConfigDoc): Promis
   });
 
   if (safeIds.length > 0) {
-    await member.roles.add(safeIds, 'NightBot Welcome Autoroles').catch(() => null);
+    await member.roles.add(safeIds, tr(cfg, 'Welcome')).catch(() => null);
   }
+}
+
+async function welcomeCard(
+  member: GuildMember | PartialGuildMember,
+  card: WelcomeCard,
+  context: VariableContext,
+  cfg: GuildConfigDoc
+): Promise<Buffer | null> {
+  const username = member.user?.username ?? member.id;
+  const name = drawableName(member.nickname || member.user?.globalName || username, username);
+  const user = { ...context.user!, nickname: name, globalName: name };
+  const write = async (text: string) =>
+    // A mention means nothing in a picture, so the name is written instead.
+    (await resolveVariables(text, { ...context, user })).text.replaceAll(`<@${member.id}>`, name);
+  return renderWelcomeCard({
+    guildId: member.guild.id,
+    cfg,
+    style: card.style,
+    name,
+    avatarUrl: member.user?.displayAvatarURL({ extension: 'png', forceStatic: true, size: 256 }) ?? null,
+    title: await write(card.title),
+    subtitle: await write(card.subtitle),
+  });
 }
 
 async function dispatchWelcomeMessages(
   member: GuildMember | PartialGuildMember,
   kind: WelcomeMessageItem['type'],
-  cfg: GuildConfigDoc
+  cfg: GuildConfigDoc,
+  invite: InviteInfo | null = null
 ): Promise<void> {
   if (!cfg.enabledPlugins?.welcome) return;
   const w = cfg.welcome;
@@ -44,7 +74,7 @@ async function dispatchWelcomeMessages(
 
   for (const item of items) {
     if (kind === 'join' && item.skipOnRejoin && isRejoin) continue;
-    const rendered = await renderMessagePayload(item.message as MessagePayload, {
+    const context: VariableContext = {
       scope: kind === 'join' ? 'welcome' : 'welcome_leave',
       guild: {
         id: member.guild.id,
@@ -61,7 +91,22 @@ async function dispatchWelcomeMessages(
         createdAtMs: member.user?.createdTimestamp,
         joinedAtMs: member.joinedTimestamp,
       },
-    });
+      ...(invite && {
+        invite: {
+          code: invite.code ?? '',
+          uses: invite.credits,
+          unknown: tr(cfg, 'Unknown'),
+          ...(invite.inviterId && {
+            inviter: { id: invite.inviterId, username: invite.inviterName ?? tr(cfg, 'Unknown') },
+          }),
+        },
+      }),
+    };
+    const rendered = attachCard(
+      await renderMessagePayload(item.message as MessagePayload, context),
+      item.card?.enabled ? await welcomeCard(member, item.card, context, cfg) : null
+    );
+    if (!hasContent(rendered)) continue;
 
     if (item.sendInDm && member.user) {
       await member.user.send(rendered).catch(() => null);
@@ -80,16 +125,42 @@ async function dispatchWelcomeMessages(
   }
 }
 
-export async function handleMemberWelcomeJoin(member: GuildMember, cfg: GuildConfigDoc): Promise<void> {
+/** `invite` is only known while the Invite Tracker is on. */
+export async function handleMemberWelcomeJoin(
+  member: GuildMember,
+  cfg: GuildConfigDoc,
+  invite: InviteInfo | null = null
+): Promise<void> {
   if (cfg.welcome.waitForMembershipScreening && member.pending) return;
   await assignAutoroles(member, cfg);
-  await dispatchWelcomeMessages(member, 'join', cfg);
+  await dispatchWelcomeMessages(member, 'join', cfg, invite);
+}
+
+const BAN_NOTICE_WAIT_MS = 1_500;
+const BAN_MEMORY_MS = 60_000;
+const recentBans = new Map<string, number>();
+
+/** Discord reports a ban as "banned" plus "left", in either order. This remembers the first half. */
+export function noteBan(guildId: string, userId: string, now = Date.now()): void {
+  for (const [key, at] of recentBans) if (now - at > BAN_MEMORY_MS) recentBans.delete(key);
+  recentBans.set(`${guildId}:${userId}`, now);
+}
+
+/** True once per ban, and only right after it: the member may be unbanned and leave again later. */
+function takeRecentBan(guildId: string, userId: string): boolean {
+  const key = `${guildId}:${userId}`;
+  const at = recentBans.get(key);
+  recentBans.delete(key);
+  return at !== undefined && Date.now() - at <= BAN_MEMORY_MS;
 }
 
 export async function handleMemberWelcomeLeave(
   member: GuildMember | PartialGuildMember,
-  wasBanned: boolean,
   cfg: GuildConfigDoc
 ): Promise<void> {
-  await dispatchWelcomeMessages(member, wasBanned ? 'ban' : 'goodbye', cfg);
+  if (!cfg.enabledPlugins?.welcome) return;
+  const hasBanMessage = cfg.welcome.messages.some((m) => m.type === 'ban');
+  if (hasBanMessage) await new Promise((resolve) => setTimeout(resolve, BAN_NOTICE_WAIT_MS));
+  const banned = takeRecentBan(member.guild.id, member.id);
+  await dispatchWelcomeMessages(member, banned && hasBanMessage ? 'ban' : 'goodbye', cfg);
 }

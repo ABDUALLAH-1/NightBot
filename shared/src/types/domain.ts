@@ -1,3 +1,4 @@
+import type { Language } from '../i18n/text.js';
 import type { DashboardPageKey, RbacAction } from '../constants/plugins.js';
 
 export type ButtonStyleName = 'blurple' | 'grey' | 'green' | 'red' | 'link';
@@ -102,6 +103,8 @@ export interface GuildCoreSettings {
   restrictSayToMods: boolean;
   useDiscordReply: boolean;
   respondWithEmbeds: boolean;
+  /** The Bot Language: what NightBot writes in Discord. */
+  language: Language;
   botProfile: {
     nickname: string;
     avatarUrl: string;
@@ -263,6 +266,14 @@ export interface ModerationConfig {
   modlogsSortOrder: 'newest' | 'oldest';
   defaultModlogsPage: 'overview' | 'modlogs' | 'notes';
   presetReasons: ModerationPresetReason[];
+  autoPurge: AutoPurgeRule[];
+}
+
+/** A channel that is emptied again and again. */
+export interface AutoPurgeRule {
+  id: string;
+  channelId?: string | null;
+  everyHours: number;
 }
 
 export type LoggingEventKey =
@@ -347,6 +358,111 @@ export interface StarboardConfig {
   showNickname: boolean;
 }
 
+/** How an Image Card looks. Shared by every Plugin that draws one. */
+export interface ImageCardStyle {
+  backgroundColor: string;
+  /** An uploaded picture (docs/adr/0004). It covers the background color. */
+  backgroundId?: string | null;
+  accentColor: string;
+  textColor: string;
+}
+
+export interface WelcomeCard {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  style: ImageCardStyle;
+}
+
+export interface LevelReward {
+  id: string;
+  level: number;
+  roleId: string;
+}
+
+export interface LevelsConfig {
+  textXp: { enabled: boolean; min: number; max: number; cooldownSec: number };
+  voiceXp: { enabled: boolean; perMinute: number };
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  rewards: LevelReward[];
+  announce: {
+    where: 'off' | 'same' | 'channel' | 'dm';
+    channelId?: string | null;
+    message: MessagePayload;
+    showCard: boolean;
+  };
+  card: ImageCardStyle;
+  webLeaderboard: boolean;
+}
+
+export interface GiveawaysConfig {
+  /** May run giveaways, besides moderators. */
+  managerRoles: string[];
+  dmWinners: boolean;
+  color: string;
+}
+
+export interface BirthdaysConfig {
+  channelId?: string;
+  /** Given for 24 hours. */
+  roleId?: string;
+  /** When the day starts for the bot, on the clock of `timeZone`. */
+  hour: number;
+  timeZone: string;
+  message: MessagePayload;
+}
+
+export interface InviteTrackerConfig {
+  logChannelId?: string;
+  /** Younger accounts count as fake. */
+  minAccountDays: number;
+}
+
+export interface VoiceCreator {
+  id: string;
+  channelId?: string | null;
+  /** Where the new channels go. Empty means next to the Creator Channel. */
+  categoryId?: string | null;
+  nameTemplate: string;
+  /** 0 means no limit. */
+  userLimit: number;
+}
+
+export interface VoiceCounter {
+  id: string;
+  channelId?: string | null;
+  kind: 'members' | 'online' | 'voice' | 'boosts' | 'role';
+  /** Only for the kind `role`. */
+  roleId?: string | null;
+  /** The name of the channel, with {count} where the number goes. */
+  template: string;
+}
+
+export interface VoiceConfig {
+  creators: VoiceCreator[];
+  counters: VoiceCounter[];
+}
+
+export type SocialPlatform = 'youtube' | 'twitch' | 'kick';
+
+/** One account a server follows. */
+export interface SocialAccount {
+  id: string;
+  platform: SocialPlatform;
+  /** The id of the account on that service. */
+  accountId: string;
+  name: string;
+  url: string;
+  channelId?: string | null;
+  pingRoleId?: string | null;
+  message: MessagePayload;
+}
+
+export interface SocialAlertsConfig {
+  accounts: SocialAccount[];
+}
+
 export interface WelcomeMessageItem {
   id: string;
   type: 'join' | 'goodbye' | 'ban';
@@ -355,6 +471,7 @@ export interface WelcomeMessageItem {
   deleteAfterMinutes?: number | null;
   skipOnRejoin?: boolean;
   message: MessagePayload;
+  card?: WelcomeCard;
 }
 
 export interface WelcomeConfig {
@@ -369,9 +486,9 @@ export interface SuggestionsConfig {
   channelId?: string;
   managerRoles: string[];
   notifyRoles: string[];
-  notifyManagersByDefault: boolean;
+  /** Also ping the manager roles on every new suggestion. */
+  notifyManagers?: boolean;
   submissionStyle: 'slash' | 'modal';
-  slashCommandArgs: Array<{ name: string; description: string; required: boolean }>;
   modalTitle: string;
   modalFields: Array<{
     id: string;
@@ -381,7 +498,6 @@ export interface SuggestionsConfig {
     required: boolean;
     allowMultiple?: boolean;
     options?: string[];
-    forumTagMap?: Record<string, string[]>;
   }>;
   newSuggestionMessage: MessagePayload;
   allowMemberVoting: boolean;
@@ -396,6 +512,8 @@ export interface SuggestionsConfig {
     targetChannelId?: string;
     message?: MessagePayload;
     removeButtonsAfter: boolean;
+    /** Board column the card moves to. */
+    moveToColumnId?: string;
   }>;
   reviewButtons: Array<{
     id: string;
@@ -419,8 +537,6 @@ export interface SuggestionsConfig {
 
 export interface ReportConfig {
   queueChannelId?: string;
-  contextCommandName: string;
-  slashCommandName: string;
   notifyRoles: string[];
   blockedRoles: string[];
   exemptRoles: string[];
@@ -468,6 +584,69 @@ export interface RobloxConfig {
   binds: RobloxBind[];
 }
 
+export interface SecurityConfig {
+  logChannelId?: string;
+  /** Pinged with every alert. */
+  alertRoles: string[];
+  /** A Raid is `joins` accounts within `windowSec` seconds; it ends `quietMinutes` after the last such wave. */
+  raid: { enabled: boolean; joins: number; windowSec: number; quietMinutes: number };
+  honeypot: { enabled: boolean; channelId: string | null };
+}
+
+/** Stored apart from the rest of Security, because only the server owner may change it. */
+export interface AntiNukeConfig {
+  enabled: boolean;
+  /** Destructive actions within `windowSec` seconds that lead to Quarantine. */
+  limit: number;
+  trustedLimit: number;
+  windowSec: number;
+  /** Trusted Staff, as user IDs. A role would let an admin add more people. */
+  trustedUsers: string[];
+}
+
+/** One reason to open a Ticket, such as "Support" or "Buy a role". Each has its own button and staff. */
+export interface TicketType {
+  id: string;
+  name: string;
+  emoji?: string;
+  style: Exclude<ButtonStyleName, 'link'>;
+  /** The Discord category new Ticket channels go into. */
+  categoryId?: string | null;
+  /** Empty means the server's moderators. */
+  staffRoles: string[];
+  pingStaff: boolean;
+  openingText: string;
+  questions: SuggestionsConfig['modalFields'];
+}
+
+/** A message with one button for each of its ticket types. */
+export interface TicketPanel {
+  id: string;
+  channelId?: string | null;
+  typeIds: string[];
+  message: MessagePayload;
+}
+
+export interface TicketsConfig {
+  types: TicketType[];
+  panels: TicketPanel[];
+  transcriptChannelId?: string;
+  sendTranscriptToMember: boolean;
+  membersCanClose: boolean;
+  blockedRoles: string[];
+}
+
+export interface JoinVerificationConfig {
+  method: 'button' | 'website';
+  channelId?: string;
+  verifiedRoleId?: string;
+  logChannelId?: string;
+  promptMessage: MessagePayload;
+  promptButtonLabel: string;
+  kickUnverified: boolean;
+  kickAfterHours: number;
+}
+
 export interface BanAppealQuestion {
   id: string;
   type:
@@ -499,7 +678,6 @@ export interface BanAppealConfig {
   logChannelId?: string;
   turnaroundMode: 'manual' | 'automatic';
   turnaroundDays: number;
-  managerRoles: string[];
   alertRoles: string[];
   bannedReasonSnippets: string[];
   allowTempAppeals: boolean;
@@ -540,3 +718,22 @@ export type RbacCheckResult = {
   pageKey: DashboardPageKey;
   action: RbacAction;
 };
+
+export interface ShopItem {
+  id: string;
+  roleId?: string | null;
+  price: number;
+  /** 0 sells the role for good. */
+  hours: number;
+}
+
+export interface EconomyConfig {
+  dailyAmount: number;
+  chat: { enabled: boolean; min: number; max: number; cooldownSec: number };
+  perLevel: number;
+  transfers: boolean;
+  minAccountDays: number;
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  shop: ShopItem[];
+}

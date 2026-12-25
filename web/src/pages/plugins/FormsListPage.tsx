@@ -5,6 +5,8 @@ import { Copy, Edit, FileText, Inbox, Plus, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { apiFetch } from '../../lib/api.js';
+import { newForm } from '../../lib/formDraft.js';
+import { tx } from '../../i18n/tx.js';
 
 interface FormSummaryDoc {
   _id: string;
@@ -31,33 +33,12 @@ export function FormsListPage() {
 
   const createQuickForm = async () => {
     if (!guildId) return;
-    await apiFetch(`/api/v1/guilds/${guildId}/forms`, {
+    const created = await apiFetch<{ form: { _id: string } }>(`/api/v1/guilds/${guildId}/forms`, {
       method: 'POST',
-      body: JSON.stringify({
-        name: 'Staff Application',
-        description: 'Apply to join our server moderation team.',
-        isOpen: true,
-        questions: [
-          {
-            id: 'q1',
-            pageIndex: 0,
-            type: 'short_answer',
-            title: 'What is your Discord username & timezone?',
-            required: true,
-            validationRule: 'none',
-          },
-          {
-            id: 'q2',
-            pageIndex: 0,
-            type: 'long_answer',
-            title: 'Why would you like to help moderate this community?',
-            required: true,
-            validationRule: 'none',
-          },
-        ],
-      }),
-    });
-    toast.success('Created form');
+      body: JSON.stringify(newForm()),
+    }).catch(() => null); // apiFetch already showed the reason
+    if (!created) return;
+    toast.success(tx('Created form'));
     await load();
   };
 
@@ -67,7 +48,7 @@ export function FormsListPage() {
         pluginId="forms"
         extraActions={
           <Button size="sm" variant="primary" onPress={() => void createQuickForm()}>
-            <Plus className="h-3.5 w-3.5 me-1" /> Create Form
+            <Plus className="h-3.5 w-3.5 me-1" /> {tx('Create Form')}
           </Button>
         }
       />
@@ -79,14 +60,18 @@ export function FormsListPage() {
               <div className="flex items-start justify-between gap-2">
                 <Card.Title className="text-base">{f.name}</Card.Title>
                 <Chip size="sm" color={f.isOpen ? 'success' : 'default'} variant="soft">
-                  <Chip.Label>{f.isOpen ? 'Open' : 'Closed'}</Chip.Label>
+                  <Chip.Label>{f.isOpen ? tx('Open') : tx('Closed')}</Chip.Label>
                 </Chip>
               </div>
               <Card.Description className="text-xs line-clamp-2">{f.description}</Card.Description>
             </Card.Header>
             <Card.Content className="text-xs text-muted pb-2">
               <span className="inline-flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5" /> {f.questions?.length ?? 0} questions • {f.responseCount} responses
+                <FileText className="h-3.5 w-3.5" />{' '}
+                {tx('{count} questions • {responseCount} responses', {
+                  count: f.questions?.length ?? 0,
+                  responseCount: f.responseCount,
+                })}
               </span>
             </Card.Content>
             <Card.Footer className="flex flex-wrap justify-end gap-1.5 pt-2">
@@ -94,22 +79,22 @@ export function FormsListPage() {
                 size="sm"
                 variant="ghost"
                 isIconOnly
-                aria-label="Copy Public Form URL"
+                aria-label={tx('Copy Public Form URL')}
                 onPress={() => {
                   void navigator.clipboard.writeText(`${window.location.origin}/forms/${f._id}`);
-                  toast.success('Public link copied!');
+                  toast.success(tx('Public link copied!'));
                 }}
               >
                 <Copy className="h-3.5 w-3.5" />
               </Button>
               <Link to={`/dashboard/${guildId}/forms/${f._id}/responses`}>
                 <Button size="sm" variant="secondary">
-                  <Inbox className="h-3.5 w-3.5 me-1" /> Responses
+                  <Inbox className="h-3.5 w-3.5 me-1" /> {tx('Responses')}
                 </Button>
               </Link>
               <Link to={`/dashboard/${guildId}/forms/${f._id}`}>
                 <Button size="sm" variant="outline">
-                  <Edit className="h-3.5 w-3.5 me-1" /> Edit
+                  <Edit className="h-3.5 w-3.5 me-1" /> {tx('Edit')}
                 </Button>
               </Link>
               <Button

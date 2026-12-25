@@ -24,6 +24,7 @@ export function createDiscordClient(): Client {
       GatewayIntentBits.GuildIntegrations,
       GatewayIntentBits.GuildInvites,
       GatewayIntentBits.GuildVoiceStates,
+      GatewayIntentBits.GuildScheduledEvents,
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.GuildMessageReactions,
       GatewayIntentBits.DirectMessages,
@@ -70,7 +71,7 @@ function addSlashOption(builder: SlashCommandBuilder | SlashCommandSubcommandBui
         base(o);
         if (option.choices) o.addChoices(...option.choices);
         if (option.max !== undefined) o.setMaxLength(option.max);
-        if (option.duration) o.setAutocomplete(true);
+        if (option.duration || option.suggestions) o.setAutocomplete(true);
         return o;
       });
       break;

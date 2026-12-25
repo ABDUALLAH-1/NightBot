@@ -1,4 +1,5 @@
 import { toast } from '@heroui/react';
+import { apiErrorMessage } from './apiError.js';
 
 export interface ApiError extends Error {
   status?: number;
@@ -25,10 +26,9 @@ export async function apiFetch<T = unknown>(url: string, options: RequestInit & 
   }
 
   if (!res.ok) {
-    const errObj = data as { error?: string; message?: string };
-    const err: ApiError = new Error(errObj.message || errObj.error || `HTTP ${res.status}`);
+    const err: ApiError = new Error(apiErrorMessage(data as object, res.status));
     err.status = res.status;
-    err.code = errObj.error;
+    err.code = (data as { error?: string }).error;
     if (!silent) {
       toast.danger(err.message);
     }

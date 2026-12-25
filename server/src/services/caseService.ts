@@ -2,9 +2,13 @@ import type { ModerationPresetReason } from '@nightbot/shared';
 import { allocateCaseNumber } from '../db/models/GuildConfig.js';
 import { ModCaseModel, type ModActionType, type ModCaseDoc } from '../db/models/Moderation.js';
 
-export function resolvePresetReason(rawReason: string, presets: ModerationPresetReason[]): string {
+export function resolvePresetReason(
+  rawReason: string,
+  presets: ModerationPresetReason[],
+  fallback = 'No reason provided'
+): string {
   const trimmed = rawReason.trim();
-  if (!trimmed) return 'No reason provided';
+  if (!trimmed) return fallback;
   const match = presets.find((p) => p.shortcut.toLowerCase() === trimmed.toLowerCase());
   return match ? match.reason : trimmed;
 }
@@ -37,6 +41,8 @@ export function computeModStatsSummary(cases: ModStatsCaseInput[]): ModStatsSumm
     unban: 0,
     lock: 0,
     unlock: 0,
+    quarantine: 0,
+    unquarantine: 0,
   };
   const byModerator: Record<string, { total: number; automatic: number; manual: number }> = {};
 

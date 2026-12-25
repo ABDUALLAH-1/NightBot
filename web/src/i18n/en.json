@@ -119,7 +119,7 @@
     "activeCases": "Active Cases",
     "openSuggestions": "Suggestions",
     "pendingAppeals": "Pending Appeals",
-    "pluginsGrid": "All Plugins (18)"
+    "pluginsGrid": "All Plugins ({{total}})"
   },
   "palette": {
     "placeholder": "Type a command, *server, >action, /plugin, #setting, or ?docs...",

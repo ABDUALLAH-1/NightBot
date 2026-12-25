@@ -13,7 +13,8 @@ vi.mock('../services/guildConfigCache.js', () => ({
 vi.mock('../services/usageLogService.js', () => ({ recordUsageLog: vi.fn() }));
 
 const { buildSlashCommandPayloads } = await import('../bot/client.js');
-const { SLASH_COMMANDS, buildSlashArgs, suggestDurations } = await import('../bot/commands/slashOptions.js');
+const { SLASH_COMMANDS, buildSlashArgs, suggestDurations, suggestFrom } =
+  await import('../bot/commands/slashOptions.js');
 const { handleChatInputCommand } = await import('../bot/commands/dispatcher.js');
 const { executeModerationCommand } = await import('../bot/commands/moderation.js');
 const { executeRobloxCommand } = await import('../bot/commands/roblox.js');
@@ -30,6 +31,22 @@ interface OptionJson {
   required?: boolean;
   options?: OptionJson[];
 }
+
+describe('lists that keep growing', () => {
+  const plugins = PLUGINS_REGISTRY.map((p) => ({ name: p.defaultName, value: p.slug }));
+
+  it('are suggestions, because Discord allows 25 fixed choices and there are more plugins', () => {
+    expect(plugins.length).toBeGreaterThan(25);
+    expect(suggestFrom('', plugins)).toHaveLength(25);
+    expect(suggestFrom('give', plugins)).toEqual([{ name: 'Giveaways', value: 'giveaways' }]);
+  });
+
+  it('are found by their Arabic name too', () => {
+    const ar = { core: { language: 'ar' as const } };
+    expect(suggestFrom('السحو', plugins, ar)).toEqual([{ name: 'السحوبات', value: 'giveaways' }]);
+    expect(suggestFrom('giveaways', plugins, ar)).toEqual([{ name: 'السحوبات', value: 'giveaways' }]);
+  });
+});
 
 describe('slash command registration', () => {
   // The builders validate names, lengths and choice counts, so building at all is already a check.
@@ -60,7 +77,7 @@ describe('slash command registration', () => {
 });
 
 describe('buildSlashArgs', () => {
-  const build = (name: string, values = {}, sub: string | null = null) => buildSlashArgs(name, sub, values, HERE);
+  const build = (name: string, values = {}, sub: string | null = null) => buildSlashArgs(name, sub, values, HERE, {});
 
   it('keeps the duration apart from the reason', () => {
     expect(build('mute', { user: TARGET, reason: '2 hours of spam', silent: true })).toEqual({

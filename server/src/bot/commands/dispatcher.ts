@@ -2,29 +2,44 @@ import {
   MessageFlags,
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
+  type InteractionEditReplyOptions,
+  type InteractionReplyOptions,
+  type MessageCreateOptions,
   type Message,
+  type ModalBuilder,
   type TextChannel,
 } from 'discord.js';
-import { BUILT_IN_COMMANDS, FUN_COMMANDS } from '@nightbot/shared';
+import { BUILT_IN_COMMANDS, findArabicCommand, FUN_COMMANDS } from '@nightbot/shared';
+import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { recordUsageLog } from '../../services/usageLogService.js';
+import { logCommandUse } from '../plugins/logging.js';
+import { buildSuggestionForm } from '../plugins/suggestions.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
 import { executeAdminCommand } from './admin.js';
+import { executeEventCommand } from './events.js';
 import { executeFunCommand } from './fun.js';
 import {
   isMemberAdmin,
   isMemberMod,
   memberMeetsLevel,
+  toReplyBody,
   type CommandPermissionLevel,
   type CommandReplyPayload,
   type UnifiedCommandContext,
 } from './helpers.js';
 import { executeInfoCommand } from './info.js';
+import { executeEconomyCommand } from './economy.js';
+import { executeLevelCommand } from './levels.js';
 import { executeModerationCommand, extractModerationFlags, resolveTargetFromMessageOrArg } from './moderation.js';
 import { executeRobloxCommand } from './roblox.js';
-import { buildSlashArgs, slashOptionsFor, suggestDurations, type SlashValues } from './slashOptions.js';
+import { executeSecurityCommand } from './security.js';
+import { buildSlashArgs, slashOptionsFor, suggestDurations, suggestFrom, type SlashValues } from './slashOptions.js';
+import { executeTicketCommand } from './tickets.js';
 import { executeUtilityCommand } from './utility.js';
+import { tr } from '../../i18n/index.js';
 
 export { extractModerationFlags, resolveTargetFromMessageOrArg };
 
@@ -84,7 +99,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
     if (override?.noPermissionMessage) {
       await ctx.reply({ content: override.noPermissionMessage, ephemeral: true });
     } else if (ctx.interaction || ctx.alwaysRespond) {
-      await ctx.reply({ content: 'You cannot use this command here.', ephemeral: true });
+      await ctx.reply({ content: tr(ctx.config, 'You cannot use this command here.'), ephemeral: true });
     }
     return true;
   }
@@ -96,8 +111,8 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
       content:
         override?.noPermissionMessage ||
         (requiredLevel === 'admin'
-          ? 'This command requires Administrator or Manage Server permission.'
-          : 'This command is for server moderators only.'),
+          ? tr(ctx.config, 'This command requires Administrator or Manage Server permission.')
+          : tr(ctx.config, 'This command is for server moderators only.')),
       ephemeral: true,
     });
     return true;
@@ -107,18 +122,35 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   void recordUsageLog({
     guildId: guild.id,
     kind: 'command',
-    actorId: ctx.authorId,
-    actorTag: ctx.authorTag,
-    summary: `/${canonicalName} ${ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`
-      .trim()
-      .slice(0, 120),
+    actorId: ctx.anonymous ? 'anonymous' : ctx.authorId,
+    actorTag: ctx.anonymous ? 'Anonymous' : ctx.authorTag,
+    summary:
+      `/${canonicalName} ${ctx.anonymous ? '' : ctx.rawArgs}${ctx.explicitDuration ? ` (${ctx.explicitDuration})` : ''}`
+        .trim()
+        .slice(0, 120),
     dangerous: meta?.category === 'moderation' || meta?.category === 'admin',
   });
 
+  if (!ctx.anonymous) {
+    void logCommandUse({
+      guild,
+      cfg: config,
+      member,
+      userId: ctx.authorId,
+      channelId: ctx.channelId,
+      text: `/${canonicalName} ${ctx.rawArgs}`,
+    });
+  }
+
   if (await executeInfoCommand(ctx)) return true;
   if (await executeModerationCommand(ctx)) return true;
+  if (await executeSecurityCommand(ctx)) return true;
   if (await executeAdminCommand(ctx)) return true;
   if (await executeRobloxCommand(ctx)) return true;
+  if (await executeTicketCommand(ctx)) return true;
+  if (await executeLevelCommand(ctx)) return true;
+  if (await executeEconomyCommand(ctx)) return true;
+  if (await executeEventCommand(ctx)) return true;
   if (await executeUtilityCommand(ctx)) return true;
   if (await executeFunCommand(ctx)) return true;
   return false;
@@ -154,13 +186,12 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
     const normalized: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
     if (normalized.silent) {
       if (message.deletable && cfg.moderation.deleteModInvocation) {
+        markOwnDeletion(message.id);
         await message.delete().catch(() => null);
       }
       return;
     }
-    const opts = normalized.embed
-      ? { embeds: [normalized.embed], allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } }
-      : { content: normalized.content ?? '', allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } };
+    const opts = toReplyBody(normalized, cfg);
 
     if (cfg.core.useDiscordReply) {
       await message.reply(opts).catch(() => null);
@@ -169,14 +200,15 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
     }
   };
 
-  if (matchedBuiltInName) {
+  const { guild, member } = message;
+  const runBuiltIn = async (commandName: string) => {
     const ctx: UnifiedCommandContext = {
-      guild: message.guild,
-      member: message.member,
+      guild,
+      member,
       channelId: message.channel.id,
       authorId: message.author.id,
       authorTag: message.author.username,
-      commandName: matchedBuiltInName,
+      commandName,
       rawArgs,
       args: rawArgs.split(/\s+/).filter(Boolean),
       config: cfg,
@@ -187,29 +219,96 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
       sourceMessage: message,
     };
     return executeBuiltInCommand(ctx);
-  }
+  };
+  if (matchedBuiltInName) return runBuiltIn(matchedBuiltInName);
 
-  return handleCustomCommand(message, invName, rawArgs, cfg, async (nestedCmdText) => {
+  const ranCustom = await handleCustomCommand(message, invName, rawArgs, cfg, nestedRunner(message, cfg, sendReply));
+  if (ranCustom) return true;
+  // Last, so a server's own command with the same name keeps working.
+  const arabicName = findArabicCommand(invName);
+  return arabicName ? runBuiltIn(arabicName) : false;
+}
+
+/** Runs the built-in commands that a custom command asks for with {c!...}. */
+function nestedRunner(message: Message, cfg: GuildConfigDoc, reply: UnifiedCommandContext['reply']) {
+  return async (nestedCmdText: string) => {
     const parts = nestedCmdText.trim().split(/\s+/);
-    const nName = (parts[0] ?? '').toLowerCase();
-    const nArgs = parts.slice(1).join(' ');
-    if (builtInByAlias.has(nName)) {
-      await executeBuiltInCommand({
-        guild: message.guild!,
-        member: message.member!,
-        channelId: message.channel.id,
-        authorId: message.author.id,
-        authorTag: message.author.username,
-        commandName: nName,
-        rawArgs: nArgs,
-        args: nArgs.split(/\s+/).filter(Boolean),
-        config: cfg,
-        repliedMessageAuthorId: null,
-        reply: sendReply,
-        sourceMessage: message,
-      });
+    const typedName = (parts[0] ?? '').toLowerCase();
+    const name = builtInByAlias.has(typedName) ? typedName : findArabicCommand(typedName);
+    if (!name) return;
+    const rawArgs = parts.slice(1).join(' ');
+    await executeBuiltInCommand({
+      guild: message.guild!,
+      member: message.member!,
+      channelId: message.channel.id,
+      authorId: message.author.id,
+      authorTag: message.author.username,
+      commandName: name,
+      rawArgs,
+      args: parts.slice(1),
+      config: cfg,
+      repliedMessageAuthorId: null,
+      reply,
+      sourceMessage: message,
+    });
+  };
+}
+
+async function handleSlashCustomCommand(interaction: ChatInputCommandInteraction, cfg: GuildConfigDoc) {
+  const { guild, channel, user, commandName } = interaction;
+  if (!guild || !channel) return;
+  const member = await guild.members.fetch(user.id).catch(() => null);
+  if (!member) return;
+  await interaction.deferReply().catch(() => null);
+  let answered = false;
+  const answer = async (body: MessageCreateOptions, hidden = false): Promise<Message | null> => {
+    const first = !answered;
+    answered = true;
+    if (hidden) {
+      if (first) await interaction.deleteReply().catch(() => null);
+      return interaction
+        .followUp({ ...body, flags: MessageFlags.Ephemeral } as InteractionReplyOptions)
+        .catch(() => null);
     }
-  });
+    return first
+      ? interaction.editReply(body as InteractionEditReplyOptions).catch(() => null)
+      : interaction.followUp(body as InteractionReplyOptions).catch(() => null);
+  };
+  const text = String(interaction.options.get('text')?.value ?? '');
+  // The parts of a message that custom commands use.
+  const message = {
+    id: interaction.id,
+    guild,
+    channel,
+    author: user,
+    member,
+    content: `/${commandName} ${text}`.trim(),
+    deletable: false,
+    reference: null,
+    react: async () => null,
+    delete: async () => null,
+    reply: (body: MessageCreateOptions) => answer(body, true),
+  } as unknown as Message;
+  const reply = async (payload: CommandReplyPayload | string) => {
+    const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
+    await answer(toReplyBody(p, cfg) as MessageCreateOptions, Boolean(p.ephemeral || p.silent));
+  };
+  const ran = await handleCustomCommand(message, commandName, text, cfg, nestedRunner(message, cfg, reply), (body) =>
+    answer(body)
+  );
+  if (!answered) {
+    await answer({ content: tr(cfg, ran ? 'Done.' : 'This command is not available.') }, true);
+  }
+}
+
+/** The pop-up to show instead of running a slash command right away, or null. */
+function commandForm(commandName: string, args: string[], cfg: GuildConfigDoc): ModalBuilder | null {
+  if (commandName === 'suggest' && cfg.enabledPlugins?.suggestions) {
+    const { submissionStyle, modalFields } = cfg.suggestions;
+    if (submissionStyle === 'modal' && modalFields.length > 0)
+      return buildSuggestionForm(cfg.suggestions, args.join(' '));
+  }
+  return null;
 }
 
 export async function handleChatInputCommand(interaction: ChatInputCommandInteraction): Promise<void> {
@@ -219,18 +318,30 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
 
   const cfg = await getGuildConfig(interaction.guild.id);
   const commandName = interaction.commandName.toLowerCase();
+  if (!builtInByAlias.has(commandName) && !funNames.has(commandName)) {
+    return handleSlashCustomCommand(interaction, cfg);
+  }
   const subcommand = interaction.options.getSubcommand(false);
   const values: SlashValues = {};
   for (const option of slashOptionsFor(commandName, subcommand)) {
     values[option.name] = interaction.options.get(option.name)?.value;
   }
-  const built = buildSlashArgs(commandName, subcommand, values, interaction.channelId);
+  const built = buildSlashArgs(commandName, subcommand, values, interaction.channelId, cfg);
   if (typeof built === 'string') {
     await interaction.reply({ content: built, flags: MessageFlags.Ephemeral }).catch(() => null);
     return;
   }
 
-  await interaction.deferReply().catch(() => null);
+  const form = commandForm(commandName, built.args, cfg);
+  if (form) {
+    // A form can only be opened instead of "NightBot is thinking…". Submitting it runs all permission checks.
+    await interaction.showModal(form);
+    return;
+  }
+
+  // Reports must not show the channel who ran the command.
+  const isPrivateCommand = commandName === 'report';
+  await interaction.deferReply(isPrivateCommand ? { flags: MessageFlags.Ephemeral } : {}).catch(() => null);
 
   let responded = false;
   const ctx: UnifiedCommandContext = {
@@ -244,15 +355,16 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
     args: built.args,
     explicitDuration: built.duration ?? null,
     config: cfg,
+    anonymous: values.anonymous === true,
     repliedMessageAuthorId: null,
     interaction,
     reply: async (payload) => {
       const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
-      const body = p.embed
-        ? { embeds: [p.embed], allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } }
-        : { content: p.content || 'Done.', allowedMentions: { parse: [] as Array<'users' | 'roles' | 'everyone'> } };
+      const body = toReplyBody(p, cfg);
       const isPrivate = p.ephemeral || p.silent;
-      if (isPrivate && !responded && (interaction.deferred || interaction.replied)) {
+      if (isPrivateCommand && !responded) {
+        await interaction.editReply(body).catch(() => null);
+      } else if (isPrivate && !responded && (interaction.deferred || interaction.replied)) {
         // The defer was public; drop it and answer privately so ephemeral text is not shown to everyone.
         await interaction.deleteReply().catch(() => null);
         await interaction.followUp({ ...body, flags: MessageFlags.Ephemeral }).catch(() => null);
@@ -271,7 +383,9 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
   const handled = await executeBuiltInCommand(ctx);
   if (!responded) {
     // Never leave "NightBot is thinking…" hanging.
-    await interaction.editReply({ content: handled ? 'Done.' : 'This command is not available.' }).catch(() => null);
+    await interaction
+      .editReply({ content: handled ? tr(ctx.config, 'Done.') : tr(ctx.config, 'This command is not available.') })
+      .catch(() => null);
   }
 }
 
@@ -280,8 +394,9 @@ export async function handleSlashAutocomplete(interaction: AutocompleteInteracti
   const option = slashOptionsFor(interaction.commandName, interaction.options.getSubcommand(false)).find(
     (o) => o.name === focused.name
   );
+  const cfg = interaction.guild ? await getGuildConfig(interaction.guild.id) : {};
   const suggestions = option?.duration
-    ? suggestDurations(focused.value, option.duration, interaction.commandName === 'slowmode')
-    : [];
+    ? suggestDurations(focused.value, option.duration, interaction.commandName === 'slowmode', cfg)
+    : suggestFrom(focused.value, option?.suggestions ?? [], cfg);
   await interaction.respond(suggestions).catch(() => null);
 }

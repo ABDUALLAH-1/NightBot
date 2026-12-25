@@ -13,6 +13,7 @@ const customCommandSchema = new Schema(
     responseChannelId: { type: String, default: null },
     deleteAfterSec: { type: Number, default: null },
     requiredArgs: { type: Number, default: 0 },
+    trigger: { type: String, default: 'typed' },
     allowMentions: { type: Boolean, default: false },
     deleteTrigger: { type: Boolean, default: false },
     suppressCommandOutput: { type: Boolean, default: false },
@@ -69,7 +70,8 @@ const reactionRolePanelSchema = new Schema(
   {
     guildId: { type: String, required: true, index: true },
     name: { type: String, required: true },
-    creationType: { type: String, enum: ['buttons', 'reactions', 'custom_message'], default: 'buttons' },
+    creationType: { type: String, enum: ['buttons', 'reactions', 'dropdown', 'custom_message'], default: 'buttons' },
+    maxOne: { type: Boolean, default: false },
     channelId: { type: String, required: true },
     messageId: { type: String, default: null },
     message: { type: Schema.Types.Mixed, required: true },

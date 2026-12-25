@@ -30,6 +30,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../lib/authContext.js';
 import { AppShell } from '../components/layout/AppShell.js';
 import { NightBotLockup, NightBotMark } from '../components/NightBotLogo.js';
+import { tx, txListed } from '../i18n/tx.js';
 
 const COMMANDS_PREVIEW_COUNT = 8;
 const LOGIN_URL = '/api/v1/auth/login';
@@ -200,7 +201,7 @@ function DashboardPreview() {
       className="dark nb-light-field relative overflow-hidden rounded-[28px] border border-white/10 p-3 sm:p-6 lg:p-10"
       aria-label={t('landing.previewLabel')}
     >
-      <div dir="ltr" className="flex gap-5">
+      <div className="flex gap-5">
         <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0d] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)]">
           <div className="flex items-center gap-1.5 border-b border-border px-4 py-3">
             <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
@@ -214,8 +215,8 @@ function DashboardPreview() {
                   AR
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate font-medium">Arab Gamers</p>
-                  <p className="text-[11px] text-muted">2,481 members</p>
+                  <p className="truncate font-medium">{tx('Arab Gamers')}</p>
+                  <p className="text-[11px] text-muted">{tx('2,481 members')}</p>
                 </div>
               </div>
               <ul className="space-y-0.5">
@@ -228,7 +229,7 @@ function DashboardPreview() {
                   >
                     <span className="flex items-center gap-2">
                       <item.icon className={`h-3.5 w-3.5 ${item.active ? 'text-accent' : ''}`} />
-                      {item.label}
+                      {txListed(item.label)}
                     </span>
                     {item.on !== undefined && (
                       <span className={`h-1.5 w-1.5 rounded-full ${item.on ? 'bg-success' : 'bg-zinc-700'}`} />
@@ -241,8 +242,8 @@ function DashboardPreview() {
             <div className="min-w-0 flex-1 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-base font-semibold">Automod</p>
-                  <p className="text-muted">Filters run on every new and edited message.</p>
+                  <p className="text-base font-semibold">{tx('Automod')}</p>
+                  <p className="text-muted">{tx('Filters run on every new and edited message.')}</p>
                 </div>
                 <Toggle on />
               </div>
@@ -252,8 +253,8 @@ function DashboardPreview() {
                   {PREVIEW_FILTERS.map((f) => (
                     <li key={f.name} className="flex items-center justify-between gap-3 px-3 py-2.5">
                       <div className="min-w-0">
-                        <p className="font-medium">{f.name}</p>
-                        <p className="truncate text-[12px] text-muted">{f.detail}</p>
+                        <p className="font-medium">{txListed(f.name)}</p>
+                        <p className="truncate text-[12px] text-muted">{txListed(f.detail)}</p>
                       </div>
                       <Toggle on={f.on} />
                     </li>
@@ -261,15 +262,17 @@ function DashboardPreview() {
                 </ul>
 
                 <div className="hidden rounded-xl border border-border bg-surface md:block">
-                  <p className="border-b border-border px-3 py-2.5 font-medium">Recent cases</p>
+                  <p className="border-b border-border px-3 py-2.5 font-medium">{tx('Recent cases')}</p>
                   <ul className="divide-y divide-border">
                     {PREVIEW_CASES.map((c) => (
                       <li key={c.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
                         <div className="min-w-0">
                           <p className="truncate">
-                            <span className="nb-num text-muted">#{c.id}</span> {c.action}
+                            <span className="nb-num text-muted">#{c.id}</span> {txListed(c.action)}
                           </p>
-                          <p className="truncate text-[12px] text-muted">@{c.user}</p>
+                          <p dir="auto" className="truncate text-[12px] text-muted">
+                            @{c.user}
+                          </p>
                         </div>
                         <span className="nb-num text-[12px] text-muted">{c.when}</span>
                       </li>
@@ -281,9 +284,11 @@ function DashboardPreview() {
               <div className="mt-4 flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2.5">
                 <span className="flex items-center gap-2 text-muted">
                   <Hash className="h-3.5 w-3.5" />
-                  Log actions to <span className="text-foreground">#mod-log</span>
+                  {tx('Log actions to')} <span className="text-foreground">#mod-log</span>
                 </span>
-                <span className="rounded-full bg-accent px-3 py-1 text-[12px] font-medium text-white">Save</span>
+                <span className="rounded-full bg-accent px-3 py-1 text-[12px] font-medium text-white">
+                  {tx('Save')}
+                </span>
               </div>
             </div>
           </div>
@@ -292,24 +297,26 @@ function DashboardPreview() {
         <div className="hidden w-60 shrink-0 overflow-hidden rounded-[26px] border border-white/10 bg-[#0b0b0d] p-4 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:block">
           <div className="mx-auto mb-4 h-5 w-20 rounded-full bg-zinc-900" />
           <p className="text-[11px] text-muted">nightbot.awtadlabs.com</p>
-          <p className="mt-1 text-lg font-semibold">Ban appeal</p>
-          <p className="text-[12px] text-muted">Arab Gamers</p>
+          <p className="mt-1 text-lg font-semibold">{tx('Ban appeal')}</p>
+          <p className="text-[12px] text-muted">{tx('Arab Gamers')}</p>
           <div className="mt-4 space-y-3 text-[12px]">
             <div>
-              <p className="mb-1 text-muted">Why were you banned?</p>
-              <div className="rounded-lg border border-border bg-surface px-2.5 py-2">Spamming invites in #general</div>
+              <p className="mb-1 text-muted">{tx('Why were you banned?')}</p>
+              <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
+                {tx('Spamming invites in #general')}
+              </div>
             </div>
             <div>
-              <p className="mb-1 text-muted">Why should we unban you?</p>
+              <p className="mb-1 text-muted">{tx('Why should we unban you?')}</p>
               <div className="h-16 rounded-lg border border-border bg-surface px-2.5 py-2">
-                I read the rules and it won't happen again.
+                {tx("I read the rules and it won't happen again.")}
               </div>
             </div>
             <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2">
               <ShieldCheck className="h-3.5 w-3.5 text-success" />
-              Ban verified with Discord
+              {tx('Ban verified with Discord')}
             </div>
-            <div className="rounded-full bg-accent py-2 text-center font-medium text-white">Submit appeal</div>
+            <div className="rounded-full bg-accent py-2 text-center font-medium text-white">{tx('Submit appeal')}</div>
           </div>
         </div>
       </div>
@@ -349,8 +356,8 @@ function PluginsSection() {
               <ul className="divide-y divide-border">
                 {items.map((p) => (
                   <li key={p.id} dir="auto" className="py-3.5">
-                    <p className="font-medium">{p.defaultName}</p>
-                    <p className="mt-0.5 text-sm text-muted">{p.defaultDescription}</p>
+                    <p className="font-medium">{txListed(p.defaultName)}</p>
+                    <p className="mt-0.5 text-sm text-muted">{txListed(p.defaultDescription)}</p>
                   </li>
                 ))}
               </ul>
@@ -417,7 +424,7 @@ function CommandsSection() {
                   /{c.usages[0] ?? c.name}
                 </p>
                 <p dir="auto" className="mt-1 text-sm text-muted">
-                  {c.description}
+                  {txListed(c.description)}
                 </p>
               </div>
               <span

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Chip, Input } from '@heroui/react';
 import { X } from 'lucide-react';
+import { tx } from '../../i18n/tx.js';
 
 export function TagInput({
   values,
   onChange,
-  placeholder = 'Type & press Enter...',
+  placeholder = tx('Type & press Enter...'),
   maxItems = 100,
 }: {
   values: string[];
@@ -45,7 +46,7 @@ export function TagInput({
               <Chip.Label>{v}</Chip.Label>
               <button
                 type="button"
-                aria-label={`Remove ${v}`}
+                aria-label={tx('Remove {v}', { v })}
                 onClick={() => onChange(values.filter((x) => x !== v))}
                 className="rounded-full p-0.5 hover:bg-white/10"
               >

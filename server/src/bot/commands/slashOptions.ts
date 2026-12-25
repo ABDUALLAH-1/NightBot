@@ -1,12 +1,14 @@
 import { ChannelType } from 'discord.js';
 import {
+  GIVEAWAY_LIMITS,
+  MAX_XP,
   COMMAND_DURATION_BOUNDS,
   PLUGINS_REGISTRY,
-  formatDurationHuman,
   parseDuration,
   type AutomodFilterKey,
   type DurationBounds,
 } from '@nightbot/shared';
+import { tr, trDuration, trListed, trText, type HasLanguage, type Text } from '../../i18n/index.js';
 
 type SlashOptionType = 'user' | 'channel' | 'role' | 'string' | 'integer' | 'boolean';
 
@@ -15,7 +17,10 @@ export interface SlashOption {
   description: string;
   type: SlashOptionType;
   required?: boolean;
+  /** At most 25; Discord refuses all commands when one has more. Use `suggestions` for lists that grow. */
   choices?: ReadonlyArray<{ name: string; value: string }>;
+  /** Offered while typing, by their English or translated name. Any other text still works. */
+  suggestions?: ReadonlyArray<{ name: string; value: string }>;
   min?: number;
   max?: number;
   /** Offers common durations inside these bounds while typing. Any other valid duration still works. */
@@ -35,7 +40,7 @@ export interface SlashArgs {
 interface SlashAction {
   options?: readonly SlashOption[];
   /** Returns the arguments, or a message for the member when the combination makes no sense. */
-  toArgs?: (values: SlashValues, channelId: string) => SlashArgs | string;
+  toArgs?: (values: SlashValues, channelId: string) => SlashArgs | Text;
 }
 
 export interface SlashCommandSpec extends SlashAction {
@@ -139,7 +144,19 @@ const PURGE_FILTERS = [
   'reactions',
   ...PURGE_TEXT_FILTERS,
 ];
-const CASE_ACTIONS = ['warn', 'mute', 'unmute', 'kick', 'softban', 'ban', 'unban', 'lock', 'unlock'];
+const CASE_ACTIONS = [
+  'warn',
+  'mute',
+  'unmute',
+  'kick',
+  'softban',
+  'ban',
+  'unban',
+  'lock',
+  'unlock',
+  'quarantine',
+  'unquarantine',
+];
 const caseNumber: SlashOption = {
   name: 'case',
   description: 'Case number (empty = latest case)',
@@ -147,10 +164,33 @@ const caseNumber: SlashOption = {
   min: 1,
 };
 
+const giveawayNumber: SlashOption = {
+  name: 'number',
+  description: 'The number at the bottom of the giveaway',
+  type: 'integer',
+  required: true,
+  min: 1,
+};
+
+const xpEdit = (action: string, description: string) => ({
+  description,
+  options: [
+    user('Which member'),
+    { name: 'amount', description: 'How much XP', type: 'integer', required: true, min: 0, max: MAX_XP } as SlashOption,
+  ],
+  toArgs: (v: SlashValues) => ({ args: [action, String(v.user), String(v.amount)] }),
+});
+
 /**
  * Typed options per slash command. Only what the command handlers really support is listed;
  * commands that take no input are left out.
  */
+const anonymous: SlashOption = {
+  name: 'anonymous',
+  type: 'boolean',
+  description: 'Hide your name from the staff (if this server allows it)',
+};
+
 export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   // Information
   docs: { options: [text('query', 'What to look for')], toArgs: pick('query') },
@@ -200,6 +240,23 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     ],
     toArgs: pick('user', 'reason', 'silent'),
   },
+  afk: { options: [text('reason', 'Why you are away', false, 150)], toArgs: pick('reason') },
+  highlight: {
+    subcommands: {
+      add: {
+        description: 'Get a DM when this word is said',
+        options: [text('word', 'The word', true, 30)],
+        toArgs: (v) => ({ args: ['add', String(v.word)] }),
+      },
+      remove: {
+        description: 'Stop watching a word',
+        options: [text('word', 'The word', true, 30)],
+        toArgs: (v) => ({ args: ['remove', String(v.word)] }),
+      },
+      list: { description: 'Show your words', toArgs: () => ({ args: ['list'] }) },
+      clear: { description: 'Remove all your words', toArgs: () => ({ args: ['clear'] }) },
+    },
+  },
   note: {
     subcommands: {
       add: {
@@ -226,6 +283,21 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   notes: { options: [user('Member whose notes to show')], toArgs: pick('user') },
   points: { options: [user('Whose points to show (default: you)', false)], toArgs: pick('user') },
   presets: { options: [text('query', 'Search the preset reasons')], toArgs: pick('query') },
+  quarantine: {
+    subcommands: {
+      add: {
+        description: 'Take away a member’s roles and time them out until staff release them',
+        options: [user('Member to quarantine'), reason],
+        toArgs: (v) => ({ args: ['add', String(v.user), ...(v.reason ? [String(v.reason)] : [])] }),
+      },
+      release: {
+        description: 'Give a member their roles back',
+        options: [user('Member to release')],
+        toArgs: (v) => ({ args: ['release', String(v.user)] }),
+      },
+      list: { description: 'Show everyone who is in quarantine', toArgs: () => ({ args: ['list'] }) },
+    },
+  },
   purge: {
     options: [
       { name: 'count', description: 'How many messages (1-100)', type: 'integer', min: 1, max: 100 },
@@ -234,11 +306,13 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
       text('text', 'Text for contains, excludes, startswith and endswith'),
     ],
     toArgs: (v) => {
-      if (v.count === undefined && v.within === undefined) return 'Set `count`, `within`, or both.';
+      if (v.count === undefined && v.within === undefined) return { text: 'Set `count`, `within`, or both.' };
       const filter = v.filter === undefined && v.text !== undefined ? 'contains' : v.filter;
       const needsText = PURGE_TEXT_FILTERS.includes(String(filter));
-      if (needsText && !String(v.text ?? '').trim()) return `The \`${filter}\` filter needs \`text\`.`;
-      if (!needsText && v.text !== undefined) return `The \`${filter}\` filter does not use \`text\`.`;
+      if (needsText && !String(v.text ?? '').trim())
+        return { text: 'The `{filter}` filter needs `text`.', vars: { filter: String(filter) } };
+      if (!needsText && v.text !== undefined)
+        return { text: 'The `{filter}` filter does not use `text`.', vars: { filter: String(filter) } };
       return {
         args: [filter, v.count ?? 100, v.text].filter((x) => x !== undefined).map(String),
         duration: v.within === undefined ? undefined : String(v.within),
@@ -290,7 +364,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
         name: 'plugin',
         description: 'Open this plugin directly',
         type: 'string',
-        choices: PLUGINS_REGISTRY.map((p) => ({ name: p.defaultName, value: p.slug })),
+        suggestions: PLUGINS_REGISTRY.map((p) => ({ name: p.defaultName, value: p.slug })),
       },
     ],
     toArgs: pick('plugin'),
@@ -360,7 +434,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     ],
     toArgs: (v) => {
       if (v.user === undefined) return pick('username')(v);
-      return v.username ? { args: ['bypass', String(v.user), String(v.username)] } : 'Set `username` too.';
+      return v.username ? { args: ['bypass', String(v.user), String(v.username)] } : { text: 'Set `username` too.' };
     },
   },
 
@@ -375,7 +449,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   emojis: { options: [text('query', 'Filter by emoji name')], toArgs: pick('query') },
   enlarge: {
     options: [text('emoji', 'A custom emoji'), { ...role('A role with an icon'), required: false }],
-    toArgs: (v) => (v.emoji || v.role ? pick('emoji', 'role')(v) : 'Set `emoji` or `role`.'),
+    toArgs: (v) => (v.emoji || v.role ? pick('emoji', 'role')(v) : { text: 'Set `emoji` or `role`.' }),
   },
   quote: { options: [text('message', 'Message link or ID', true)], toArgs: pick('message') },
   remindme: {
@@ -400,18 +474,186 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     subcommands: {
       user: {
         description: 'Report a member to the moderators',
-        options: [user('Member to report'), reason],
+        options: [user('Member to report'), reason, anonymous],
         toArgs: (v) => ({ args: ['user', ...pick('user', 'reason')(v).args] }),
       },
       message: {
         description: 'Report a message to the moderators',
-        options: [text('message', 'Message link or ID', true), reason],
+        options: [text('message', 'Message link or ID', true), reason, anonymous],
         toArgs: (v) => ({ args: ['message', ...pick('message', 'reason')(v).args] }),
       },
     },
   },
   roleinfo: { options: [role('Role to inspect')], toArgs: pick('role') },
-  suggest: { options: [text('suggestion', 'Your suggestion', true, 2000)], toArgs: pick('suggestion') },
+  suggest: { options: [text('suggestion', 'Your suggestion', false, 2000)], toArgs: pick('suggestion') },
+  giveaway: {
+    subcommands: {
+      start: {
+        description: 'Start a giveaway (more options on the dashboard)',
+        options: [
+          text('prize', 'What the winners get', true, GIVEAWAY_LIMITS.PRIZE),
+          duration(COMMAND_DURATION_BOUNDS.giveaway, 'How long it runs (e.g. 1d or 12h)', true),
+          { name: 'winners', description: 'How many winners (default 1)', type: 'integer', min: 1, max: 20 },
+          channel('Where to post it (default: here)'),
+          { name: 'role', description: 'Role to ping', type: 'role' },
+        ],
+        toArgs: (v) => ({
+          duration: String(v.duration),
+          args: [
+            'start',
+            String(v.winners ?? 1),
+            ...(v.channel ? [`<#${v.channel}>`] : []),
+            ...(v.role ? [`<@&${v.role}>`] : []),
+            String(v.prize),
+          ],
+        }),
+      },
+      end: {
+        description: 'End a giveaway now and draw the winners',
+        options: [giveawayNumber],
+        toArgs: (v) => ({ args: ['end', String(v.number)] }),
+      },
+      reroll: {
+        description: 'Draw new winners',
+        options: [giveawayNumber, user('Only replace this winner', false)],
+        toArgs: (v) => ({ args: ['reroll', String(v.number), ...(v.user ? [String(v.user)] : [])] }),
+      },
+      list: { description: 'Show the running giveaways', toArgs: () => ({ args: ['list'] }) },
+    },
+  },
+  poll: {
+    options: [
+      text('question', 'What to ask', true, 300),
+      ...Array.from({ length: 10 }, (_, i) =>
+        text(`answer${i + 1}`, 'An answer. It can start with an emoji', i < 2, 60)
+      ),
+      duration(COMMAND_DURATION_BOUNDS.poll, 'How long it runs, up to 32 days (default 1 day)'),
+      { name: 'several', description: 'Let people pick several answers', type: 'boolean' },
+    ],
+    toArgs: (v) => ({
+      duration: v.duration === undefined ? undefined : String(v.duration),
+      args: [
+        // A "|" inside an answer would look like the start of the next one.
+        [v.question, ...Array.from({ length: 10 }, (_, i) => v[`answer${i + 1}`])]
+          .filter((part) => part !== undefined)
+          .map((part) => String(part).replaceAll('|', '/'))
+          .join(' | '),
+      ],
+    }),
+  },
+  birthday: {
+    subcommands: {
+      set: {
+        description: 'Share your birthday in this server, without the year',
+        options: [
+          { name: 'day', description: 'Day of the month', type: 'integer', required: true, min: 1, max: 31 },
+          { name: 'month', description: 'Month as a number', type: 'integer', required: true, min: 1, max: 12 },
+        ],
+        toArgs: (v) => ({ args: ['set', String(v.day), String(v.month)] }),
+      },
+      remove: { description: 'Delete your birthday', toArgs: () => ({ args: ['remove'] }) },
+      show: {
+        description: 'Show the birthday of a member',
+        options: [user('Whose birthday (default: you)', false)],
+        toArgs: (v) => ({ args: ['show', ...(v.user ? [String(v.user)] : [])] }),
+      },
+      next: { description: 'Show the next birthdays', toArgs: () => ({ args: ['next'] }) },
+    },
+  },
+  invites: {
+    subcommands: {
+      show: {
+        description: 'Show how many people a member invited',
+        options: [user('Whose invites (default: you)', false)],
+        toArgs: (v) => ({ args: ['show', ...(v.user ? [String(v.user)] : [])] }),
+      },
+      top: { description: 'Show who invited the most people', toArgs: () => ({ args: ['top'] }) },
+    },
+  },
+  rank: { options: [user('Whose level to show (default: you)', false)], toArgs: pick('user') },
+  leaderboard: {
+    options: [{ name: 'page', description: 'Which page to show', type: 'integer', min: 1, max: 10_000 }],
+    toArgs: pick('page'),
+  },
+  xp: {
+    subcommands: {
+      give: xpEdit('give', 'Give XP to a member'),
+      take: xpEdit('take', 'Take XP from a member'),
+      set: xpEdit('set', 'Set the XP of a member'),
+      reset: {
+        description: 'Take away all XP of a member',
+        options: [user('Whose XP to reset')],
+        toArgs: (v) => ({ args: ['reset', String(v.user)] }),
+      },
+    },
+  },
+  coins: {
+    subcommands: {
+      balance: {
+        description: 'See how many Coins someone has',
+        options: [user('Member (default: you)', false)],
+        toArgs: (v) => ({ args: ['balance', ...(v.user ? [String(v.user)] : [])] }),
+      },
+      send: {
+        description: 'Send your Coins to someone',
+        options: [user('Who to send to'), text('amount', 'How many Coins', true, 12)],
+        toArgs: (v) => ({ args: ['send', String(v.user), String(v.amount)] }),
+      },
+      top: { description: 'See who has the most Coins', toArgs: () => ({ args: ['top'] }) },
+    },
+  },
+  shop: {
+    subcommands: {
+      list: { description: 'See what you can buy', toArgs: () => ({ args: ['list'] }) },
+      buy: {
+        description: 'Buy a role',
+        options: [text('number', 'The number in the shop list', true, 3)],
+        toArgs: (v) => ({ args: ['buy', String(v.number)] }),
+      },
+    },
+  },
+  bank: {
+    subcommands: {
+      give: {
+        description: 'Give Coins to a member',
+        options: [user('Who gets them'), text('amount', 'How many Coins', true, 12)],
+        toArgs: (v) => ({ args: ['give', String(v.user), String(v.amount)] }),
+      },
+      take: {
+        description: 'Take Coins from a member',
+        options: [user('From whom'), text('amount', 'How many Coins', true, 12)],
+        toArgs: (v) => ({ args: ['take', String(v.user), String(v.amount)] }),
+      },
+      reset: {
+        description: 'Take away all Coins of a member',
+        options: [user('Whose Coins to reset')],
+        toArgs: (v) => ({ args: ['reset', String(v.user)] }),
+      },
+    },
+  },
+  ticket: {
+    subcommands: {
+      close: {
+        description: 'Save the conversation and close this ticket',
+        options: [reason],
+        toArgs: (v) => ({ args: ['close', ...(v.reason ? [String(v.reason)] : [])] }),
+      },
+      claim: {
+        description: 'Show that you handle this ticket, or stop handling it',
+        toArgs: () => ({ args: ['claim'] }),
+      },
+      add: {
+        description: 'Let someone see and write in this ticket',
+        options: [user('Who to add')],
+        toArgs: (v) => ({ args: ['add', String(v.user)] }),
+      },
+      remove: {
+        description: 'Take someone out of this ticket',
+        options: [user('Who to remove')],
+        toArgs: (v) => ({ args: ['remove', String(v.user)] }),
+      },
+    },
+  },
   whois: { options: [user('Member (default: you)', false)], toArgs: pick('user') },
 };
 
@@ -425,19 +667,26 @@ export function buildSlashArgs(
   commandName: string,
   subcommand: string | null,
   values: SlashValues,
-  channelId: string
+  channelId: string,
+  config: HasLanguage
 ): SlashArgs | string {
   const spec = SLASH_COMMANDS[commandName];
   const action = subcommand ? spec?.subcommands?.[subcommand] : spec;
   const result = action?.toArgs?.(values, channelId) ?? { args: [] };
-  if (typeof result === 'string' || result.duration === undefined) return result;
+  if ('text' in result) return trText(config, result);
+  if (result.duration === undefined) return result;
 
   const bounds = slashOptionsFor(commandName, subcommand).find((o) => o.duration)?.duration;
   if (commandName === 'slowmode' && /^(off|0)$/i.test(result.duration.trim())) return result;
   const parsed = parseDuration(result.duration, bounds);
-  if (!parsed || parsed.remainder) return `\`${result.duration}\` is not a duration. Try \`10m\`, \`2h\` or \`7d\`.`;
+  if (!parsed || parsed.remainder) {
+    return tr(config, '`{duration}` is not a duration. Try `10m`, `2h` or `7d`.', { duration: result.duration });
+  }
   if (parsed.error && bounds) {
-    return `The duration must be between ${formatDurationHuman(bounds.minMs)} and ${formatDurationHuman(bounds.maxMs)}.`;
+    return tr(config, 'Duration must be between {time} and {time2}.', {
+      time: trDuration(config, bounds.minMs),
+      time2: trDuration(config, bounds.maxMs),
+    });
   }
   return result;
 }
@@ -464,10 +713,26 @@ const COMMON_DURATIONS = [
 ];
 
 /** Autocomplete for a duration option: what was typed (if valid) first, then common values. */
+const MAX_SUGGESTIONS = 25;
+
+export function suggestFrom(
+  typed: string,
+  list: NonNullable<SlashOption['suggestions']>,
+  config: HasLanguage = {}
+): Array<{ name: string; value: string }> {
+  const query = typed.trim().toLowerCase();
+  return list
+    .map(({ name, value }) => ({ name: trListed(config, name).slice(0, 100), english: name, value }))
+    .filter((item) => [item.name, item.english, item.value].some((text) => text.toLowerCase().includes(query)))
+    .slice(0, MAX_SUGGESTIONS)
+    .map(({ name, value }) => ({ name, value }));
+}
+
 export function suggestDurations(
   typed: string,
   bounds: DurationBounds,
-  allowOff = false
+  allowOff = false,
+  config: HasLanguage = {}
 ): Array<{ name: string; value: string }> {
   const query = typed.trim().toLowerCase();
   const fits = (value: string) => {
@@ -482,8 +747,8 @@ export function suggestDurations(
     const ms = fits(value);
     return ms === null || value.length > 100
       ? []
-      : [{ name: `${value} (${formatDurationHuman(ms)})`.slice(0, 100), value }];
+      : [{ name: `${value} (${trDuration(config, ms)})`.slice(0, 100), value }];
   });
   if (allowOff && 'off'.startsWith(query)) suggestions.unshift({ name: 'off', value: 'off' });
-  return suggestions.slice(0, 25);
+  return suggestions.slice(0, MAX_SUGGESTIONS);
 }

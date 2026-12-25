@@ -6,6 +6,7 @@ import { PLUGINS_REGISTRY } from '@nightbot/shared';
 import { useAuth } from '../../lib/authContext.js';
 import { parsePaletteQuery } from './paletteParser.js';
 import { useTranslation } from 'react-i18next';
+import { tx, txListed } from '../../i18n/tx.js';
 
 interface PaletteItem {
   id: string;
@@ -42,18 +43,19 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
     const base = activeGuildId ? `/dashboard/${activeGuildId}` : '/servers';
 
     for (const p of PLUGINS_REGISTRY) {
+      const name = txListed(p.defaultName);
       items.push({
         id: `plugin-${p.id}`,
         group: 'plugins',
-        title: p.defaultName,
-        subtitle: p.defaultDescription,
+        title: name,
+        subtitle: txListed(p.defaultDescription),
         path: activeGuildId ? (p.id === 'settings' ? `${base}/settings` : `${base}/${p.slug}`) : '/servers',
       });
       items.push({
         id: `doc-${p.slug}`,
         group: 'docs',
-        title: `Docs: ${p.defaultName}`,
-        subtitle: `Open NightBot documentation for ${p.defaultName}`,
+        title: tx('Docs: {name}', { name }),
+        subtitle: tx('Open NightBot documentation for {name}', { name }),
         path: `/docs#${p.slug}`,
       });
     }
@@ -63,7 +65,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
         id: `srv-${g.id}`,
         group: 'servers',
         title: g.name,
-        subtitle: g.botPresent ? 'Open server dashboard' : 'Invite NightBot to server',
+        subtitle: g.botPresent ? tx('Open server dashboard') : tx('Invite NightBot to server'),
         path: g.botPresent ? `/dashboard/${g.id}` : `/api/v1/invite?guildId=${g.id}`,
       });
     }
@@ -73,28 +75,28 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
         id: 'set-core',
         group: 'settings',
         title: t('nav.settings'),
-        subtitle: 'Prefix, ignored channels, bot profile, RBAC permissions',
+        subtitle: tx('Prefix, ignored channels, bot profile, RBAC permissions'),
         path: activeGuildId ? `${base}/settings` : '/servers',
       },
       {
         id: 'set-commands',
         group: 'settings',
         title: t('nav.commands'),
-        subtitle: 'Built-in 61+ commands permissions & bulk edit',
+        subtitle: tx('Built-in command permissions & bulk edit'),
         path: activeGuildId ? `${base}/commands` : '/servers',
       },
       {
         id: 'set-logs',
         group: 'settings',
         title: t('nav.usageLogs'),
-        subtitle: 'Recent 50 dashboard & command execution audit logs',
+        subtitle: tx('Recent 50 dashboard & command execution audit logs'),
         path: activeGuildId ? `${base}/usage-logs` : '/servers',
       },
       {
         id: 'act-theme',
         group: 'actions',
-        title: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-        subtitle: 'Toggle NightBot dashboard color theme',
+        title: theme === 'dark' ? tx('Switch to Light Mode') : tx('Switch to Dark Mode'),
+        subtitle: tx('Toggle NightBot dashboard color theme'),
         run: () => {
           toggleTheme();
           onClose();
@@ -103,8 +105,8 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
       {
         id: 'act-lang',
         group: 'actions',
-        title: lang === 'en' ? 'Switch Language to Arabic (العربية RTL)' : 'Switch Language to English (LTR)',
-        subtitle: 'Change interface language and layout direction',
+        title: lang === 'en' ? tx('Switch Language to Arabic (العربية RTL)') : tx('Switch Language to English (LTR)'),
+        subtitle: tx('Change interface language and layout direction'),
         run: () => {
           setLanguage(lang === 'en' ? 'ar' : 'en');
           onClose();
@@ -113,8 +115,8 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
       {
         id: 'doc-vars',
         group: 'docs',
-        title: 'Variables Reference Guide',
-        subtitle: 'Syntax for variables: {user}, {server}, {1+}, {c!...}, {pick:...}, {events.*}',
+        title: tx('Variables Reference Guide'),
+        subtitle: tx('Syntax for variables: {user}, {server}, {1+}, {c!...}, {pick:...}, {events.*}'),
         path: '/docs#variable-reference',
       }
     );
@@ -128,7 +130,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
       .filter((item) => {
         if (parsed.mode !== 'all' && item.group !== parsed.mode) return false;
         if (!q) return true;
-        return item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q);
+        return `${item.title} ${item.subtitle} ${item.id}`.toLowerCase().includes(q);
       })
       .slice(0, 14);
   }, [allItems, parsed]);
@@ -233,7 +235,7 @@ export function CommandPalette({ isOpen, onClose }: { isOpen: boolean; onClose: 
               <span>{t('palette.hintDocs')}</span>
             </div>
             <span className="inline-flex items-center gap-1">
-              <Moon className="h-3 w-3" /> Ctrl+Enter: New Tab
+              <Moon className="h-3 w-3" /> {tx('Ctrl+Enter: New Tab')}
             </span>
           </Modal.Footer>
         </Modal.Dialog>

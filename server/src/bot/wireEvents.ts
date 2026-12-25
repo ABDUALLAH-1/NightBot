@@ -1,215 +1,66 @@
-import { Events, MessageFlags, type Client, type Message } from 'discord.js';
-import { AutomodInfractionModel } from '../db/models/Moderation.js';
-import { MessageCacheModel, ScheduledTaskModel } from '../db/models/System.js';
-import { createModCase } from '../services/caseService.js';
+import { forgetAfk, handleAfkMessage } from '../services/tools/afk.js';
+import { handleHighlights, saveWords } from '../services/tools/highlights.js';
+import { Events, MessageFlags, type Client } from 'discord.js';
+import { MessageCacheModel } from '../db/models/System.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
+import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
+import { removeBirthday } from '../services/birthdayService.js';
+import { endInvite, forgetInviteCounts, onInviteCreated, onInviteDeleted } from '../services/inviteTracker.js';
+import { setInServer } from '../services/levelStore.js';
+import { forgetTempVoice, handleVoiceMove } from '../services/tempVoice.js';
+import { endTicketOfChannel, noteOpenerLeft } from '../services/ticketService.js';
+import { handlePrefixMessage } from './commands/dispatcher.js';
+import { isMemberMod } from './commands/helpers.js';
+import { routeInteraction } from './interactionRouter.js';
+import { handleMemberJoin, handleScreeningPassed } from './memberJoin.js';
+import { watchAuditLog } from './plugins/antiNuke.js';
+import { handleHoneypotMessage } from './plugins/honeypot.js';
+import { needsJoinVerification } from './plugins/joinVerification.js';
+import { wasRemovedByRaid } from './plugins/raid.js';
 import {
-  executeBuiltInCommand,
-  handleChatInputCommand,
-  handleSlashAutocomplete,
-  handlePrefixMessage,
-} from './commands/dispatcher.js';
-import { isMemberAdmin, isMemberMod, type CommandReplyPayload } from './commands/helpers.js';
-import { evaluateAutomodMessage, safeApplyTimeout, type AutomodRuntimeState } from './plugins/automodEngine.js';
+  automodState,
+  pruneAutomodState,
+  runAutomodOnMessage,
+  runGhostMentionCheck,
+} from './plugins/automodActions.js';
 import { handleAutoReply } from './plugins/autoReply.js';
 import { autoSlowmodeController } from './plugins/autoSlowmode.js';
-import { cacheMessageSnapshot, emitGuildLog, handleLoggedMessageDelete } from './plugins/logging.js';
-import { handleReactionRoleButton, handleReactionRoleReaction } from './plugins/reactionRoles.js';
-import { handleReportInteraction } from './plugins/reports.js';
+import { cacheMessageSnapshot, emitGuildLog, handleLoggedMessageDelete, roleIdsOf } from './plugins/logging.js';
+import { awardMessageXp, takeBackMessageXp } from './plugins/levels.js';
+import { awardMessageCoins, takeBackMessageCoins } from './plugins/economy.js';
+import { safeListener } from './safeListener.js';
+import { handleReactionRoleReaction } from './plugins/reactionRoles.js';
+import { wireServerLogs } from './plugins/serverLogs.js';
 import { handleStarboardReaction } from './plugins/starboard.js';
-import { handleSuggestionInteraction } from './plugins/suggestions.js';
-import { handleMemberWelcomeJoin, handleMemberWelcomeLeave } from './plugins/welcome.js';
+import { handleMemberWelcomeLeave, noteBan } from './plugins/welcome.js';
+import { tr } from '../i18n/index.js';
 
-const automodState: AutomodRuntimeState = {
-  userMessageTimestamps: new Map(),
-  recentChannelMessages: new Map(),
+type FlaggedMessage = {
+  partial: boolean;
+  editedTimestamp: number | null;
+  flags: { has: (flag: MessageFlags) => boolean } | null;
 };
 
-const AUTOMOD_STATE_MAX_AGE_MS = 10 * 60_000;
-
-/** Drops automod spam-tracking entries older than 10 minutes so the maps cannot grow forever. */
-export function pruneAutomodState(state: AutomodRuntimeState, now = Date.now()): void {
-  for (const [key, stamps] of state.userMessageTimestamps) {
-    const fresh = stamps.filter((t) => now - t < AUTOMOD_STATE_MAX_AGE_MS);
-    if (fresh.length === 0) state.userMessageTimestamps.delete(key);
-    else if (fresh.length !== stamps.length) state.userMessageTimestamps.set(key, fresh);
-  }
-  for (const [key, msgs] of state.recentChannelMessages) {
-    const fresh = msgs.filter((m) => now - m.ts < AUTOMOD_STATE_MAX_AGE_MS);
-    if (fresh.length === 0) state.recentChannelMessages.delete(key);
-    else if (fresh.length !== msgs.length) state.recentChannelMessages.set(key, fresh);
-  }
-}
-
-/**
- * Wraps an async event listener so a rejected promise is logged instead of becoming an
- * unhandled rejection (which would stop the Node process).
- */
-export function safeListener<A extends unknown[]>(
-  name: string,
-  fn: (...args: A) => Promise<unknown>
-): (...args: A) => void {
-  return (...args: A) => {
-    fn(...args).catch((err) => console.error(`[NightBot] ${name} handler error:`, err));
-  };
-}
-
-async function applyRepeatOffenderAction(message: Message, cfg: Awaited<ReturnType<typeof getGuildConfig>>) {
-  if (!message.guild || !message.member) return;
-  const ro = cfg.automod.repeatOffender;
-  const botId = message.client.user?.id ?? message.author.id;
-  const reason = 'NightBot Automod Repeat Offender';
-  const member = message.member;
-  const durationMs = ro.durationMs ?? 300_000;
-
-  if (ro.action === 'temp_mute' || ro.action === 'perm_mute') {
-    if (!member.moderatable) return;
-    // Discord timeouts max out at 28 days; "perm" mute uses the maximum.
-    const ms = ro.action === 'perm_mute' ? 28 * 86_400_000 : durationMs;
-    await safeApplyTimeout(member as never, ms, reason);
-    await createModCase({
-      guildId: message.guild.id,
-      action: 'mute',
-      targetId: member.id,
-      moderatorId: botId,
-      reason,
-      durationMs: ms,
-      automatic: true,
-    });
-  } else if (ro.action === 'kick') {
-    if (!member.kickable) return;
-    await member.kick(reason).catch(() => null);
-    await createModCase({
-      guildId: message.guild.id,
-      action: 'kick',
-      targetId: member.id,
-      moderatorId: botId,
-      reason,
-      automatic: true,
-    });
-  } else if (ro.action === 'temp_ban' || ro.action === 'perm_ban') {
-    if (!member.bannable) return;
-    await message.guild.members.ban(member.id, { reason }).catch(() => null);
-    const banDuration = ro.action === 'temp_ban' ? durationMs : null;
-    const created = await createModCase({
-      guildId: message.guild.id,
-      action: 'ban',
-      targetId: member.id,
-      moderatorId: botId,
-      reason,
-      durationMs: banDuration,
-      automatic: true,
-    });
-    if (banDuration) {
-      await ScheduledTaskModel.create({
-        kind: 'temp_ban_expire',
-        guildId: message.guild.id,
-        targetId: member.id,
-        caseNumber: created.caseNumber,
-        executeAt: new Date(Date.now() + banDuration),
-      });
-    }
-  }
-
-  // Reset the counter so the next single violation doesn't punish again immediately.
-  await AutomodInfractionModel.deleteMany({ guildId: message.guild.id, userId: member.id }).catch(() => null);
-}
-
-async function runAutomodOnMessage(message: Message): Promise<boolean> {
-  if (!message.guild || message.author.bot || !message.member) return false;
-  const cfg = await getGuildConfig(message.guild.id);
-  if (!cfg.enabledPlugins?.automod) return false;
-
-  const parentId = 'parentId' in message.channel ? message.channel.parentId : null;
-  const memberRoles = [...message.member.roles.cache.keys()];
-  const attachments = [...message.attachments.values()];
-  const imageAttachmentCount = attachments.filter((a) => (a.contentType ?? '').startsWith('image/')).length;
-  const pollTexts = message.poll
-    ? [message.poll.question.text ?? '', ...message.poll.answers.map((a) => a.text ?? '')]
-    : [];
-
-  const hit = evaluateAutomodMessage(
-    {
-      guildId: message.guild.id,
-      channelId: message.channel.id,
-      parentId,
-      authorId: message.author.id,
-      memberRoleIds: memberRoles,
-      isBot: message.author.bot,
-      isModeratorOrAdmin: isMemberMod(message.member, cfg),
-      content: message.content,
-      attachmentCount: attachments.length,
-      imageAttachmentCount,
-      attachmentFilenames: attachments.map((a) => a.name ?? ''),
-      stickerCount: message.stickers.size,
-      mentionCount: message.mentions.users.size + message.mentions.roles.size,
-      mentionedUserIds: [...message.mentions.users.keys()],
-      mentionedRoleIds: [...message.mentions.roles.keys()],
-      pollTexts,
-      timestampMs: Date.now(),
-    },
-    { ...cfg.automod, enabled: true },
-    automodState
-  );
-
-  if (!hit) return false;
-
-  if ((hit.action === 'delete' || hit.action === 'delete_warn') && message.deletable) {
-    await message.delete().catch(() => null);
-  }
-
-  if (hit.action === 'warn' || hit.action === 'delete_warn') {
-    await AutomodInfractionModel.create({
-      guildId: message.guild.id,
-      userId: message.author.id,
-      filterKey: hit.filterKey,
-    }).catch(() => null);
-
-    await createModCase({
-      guildId: message.guild.id,
-      action: 'warn',
-      targetId: message.author.id,
-      moderatorId: message.client.user?.id ?? message.author.id,
-      reason: `[Automod: ${hit.filterKey}] ${hit.reason}`,
-      automatic: true,
-    });
-
-    if (cfg.automod.dmOnWarn) {
-      await message.author.send(`Automod notice in **${message.guild.name}**: ${hit.reason}`).catch(() => null);
-    }
-
-    if (cfg.automod.repeatOffender.enabled) {
-      const recentCount = await AutomodInfractionModel.countDocuments({
-        guildId: message.guild.id,
-        userId: message.author.id,
-      });
-      if (recentCount >= cfg.automod.repeatOffender.maxViolations) {
-        await applyRepeatOffenderAction(message, cfg);
-      }
-    }
-  }
-
-  await emitGuildLog({
-    guild: message.guild,
-    cfg,
-    eventKey: 'discordAutomodActionExecution',
-    sourceChannelId: message.channel.id,
-    title: `Automod Triggered (${hit.filterKey})`,
-    description: `**User:** <@${message.author.id}>\n**Channel:** <#${message.channel.id}>\n**Action:** ${hit.action}\n**Reason:** ${hit.reason}`,
-  });
-
-  return hit.action === 'delete' || hit.action === 'delete_warn';
+/** Publishing an announcement arrives as an edit that adds the "crossposted" flag. */
+export function wasJustPublished(before: FlaggedMessage, after: FlaggedMessage): boolean {
+  if (!after.flags?.has(MessageFlags.Crossposted)) return false;
+  // For a message NightBot never saw, an edit time means it was published earlier and is now being edited.
+  if (before.partial) return after.editedTimestamp === null;
+  return !before.flags?.has(MessageFlags.Crossposted);
 }
 
 export function wireBotEvents(client: Client): void {
+  wireServerLogs(client);
+
   client.on(
     Events.MessageCreate,
     safeListener('MessageCreate', async (message) => {
       try {
         if (!message.guild || message.author.bot) return;
-        await cacheMessageSnapshot(message);
-
         const cfg = await getGuildConfig(message.guild.id);
+        if (await handleHoneypotMessage(message, cfg)) return;
+        await cacheMessageSnapshot(message, cfg);
+
         if (cfg.enabledPlugins?.['auto-slowmode']) {
           const chRule = cfg.autoSlowmode.channels.find(
             (c: { channelId: string; enabled: boolean }) => c.channelId === message.channel.id && c.enabled
@@ -224,17 +75,23 @@ export function wireBotEvents(client: Client): void {
               Date.now()
             );
             if (nextSec !== message.channel.rateLimitPerUser) {
-              await message.channel.setRateLimitPerUser(nextSec, 'NightBot Auto Slowmode').catch(() => null);
+              await message.channel.setRateLimitPerUser(nextSec, tr(cfg, 'Slowmode')).catch(() => null);
             }
           }
         }
 
-        const deletedByAutomod = await runAutomodOnMessage(message);
+        const deletedByAutomod = await runAutomodOnMessage(message, cfg);
         if (deletedByAutomod) return;
 
+        const note = (what: string) => (err: unknown) => console.error(`[NightBot] ${what} failed:`, err);
+        // Before the commands, so that setting AFK is not ended by its own message.
+        await handleAfkMessage(message, cfg).catch(note('AFK'));
         const handledCmd = await handlePrefixMessage(message);
         if (!handledCmd) {
+          await awardMessageXp(message, cfg).catch((err) => console.error('[NightBot] Could not give XP:', err));
+          awardMessageCoins(message, cfg);
           await handleAutoReply(message, cfg);
+          void handleHighlights(message, cfg).catch(note('Highlights'));
         }
       } catch (err) {
         console.error('[NightBot] MessageCreate error:', err);
@@ -242,119 +99,65 @@ export function wireBotEvents(client: Client): void {
     })
   );
 
+  client.on(Events.GuildAuditLogEntryCreate, safeListener('GuildAuditLogEntryCreate (anti-nuke)', watchAuditLog));
+
   client.on(
-    Events.InteractionCreate,
-    safeListener('InteractionCreate', async (interaction) => {
-      try {
-        if (interaction.isChatInputCommand()) {
-          await handleChatInputCommand(interaction);
-        } else if (interaction.isAutocomplete()) {
-          await handleSlashAutocomplete(interaction);
-        } else if (interaction.isButton()) {
-          if (interaction.customId.startsWith('nb_rr:')) {
-            await handleReactionRoleButton(interaction);
-          } else if (interaction.customId.startsWith('nb_sug_')) {
-            await handleSuggestionInteraction(interaction);
-          } else if (interaction.customId.startsWith('nb_rep_')) {
-            await handleReportInteraction(interaction);
-          }
-        } else if (interaction.isUserContextMenuCommand() && interaction.guild) {
-          const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-          if (!member) return;
-          const cfg = await getGuildConfig(interaction.guild.id);
-          await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
-          const cmdMap: Record<string, string> = {
-            'Ban User': 'ban',
-            'Mute User': 'mute',
-            'View Modlogs': 'modlogs',
-            'View Points': 'points',
-            'Update Roblox': 'update',
-          };
-          const mapped = cmdMap[interaction.commandName];
-          if (mapped) {
-            await executeBuiltInCommand({
-              guild: interaction.guild,
-              member,
-              channelId: interaction.channelId,
-              authorId: interaction.user.id,
-              authorTag: interaction.user.username,
-              commandName: mapped,
-              rawArgs: interaction.targetId,
-              args: [interaction.targetId],
-              config: cfg,
-              repliedMessageAuthorId: null,
-              alwaysRespond: true,
-              reply: async (p: string | CommandReplyPayload) => {
-                const body =
-                  typeof p === 'string'
-                    ? { content: p }
-                    : p.embed
-                      ? { embeds: [p.embed] }
-                      : { content: p.content ?? 'Done.' };
-                await interaction.editReply(body).catch(() => null);
-              },
-            });
-          }
-        } else if (interaction.isMessageContextMenuCommand() && interaction.guild) {
-          const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-          if (!member) return;
-          const cfg = await getGuildConfig(interaction.guild.id);
-          await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
-          await executeBuiltInCommand({
-            guild: interaction.guild,
-            member,
-            channelId: interaction.channelId,
-            authorId: interaction.user.id,
-            authorTag: interaction.user.username,
-            commandName: 'report',
-            rawArgs: `message ${interaction.targetId}`,
-            args: ['message', interaction.targetId],
-            config: cfg,
-            repliedMessageAuthorId: null,
-            alwaysRespond: true,
-            reply: async (p: string | CommandReplyPayload) => {
-              const body =
-                typeof p === 'string'
-                  ? { content: p }
-                  : p.embed
-                    ? { embeds: [p.embed] }
-                    : { content: p.content ?? 'Reported.' };
-              await interaction.editReply(body).catch(() => null);
-            },
-          });
-        }
-      } catch (err) {
-        console.error('[NightBot] InteractionCreate error:', err);
-      }
+    Events.ChannelDelete,
+    safeListener('ChannelDelete (tickets, voice)', async (channel) => {
+      if (channel.isDMBased()) return;
+      if (channel.isVoiceBased()) await forgetTempVoice(channel.id);
+      await endTicketOfChannel(channel.guild.id, channel.id, await getGuildConfig(channel.guild.id));
     })
   );
+
+  // A fresh connection, not a resumed one: joins in between were missed.
+  client.on(
+    Events.ShardReady,
+    safeListener('ShardReady (tracker)', async () => forgetInviteCounts())
+  );
+  client.on(
+    Events.InviteCreate,
+    safeListener('InviteCreate (tracker)', async (invite) => onInviteCreated(invite))
+  );
+  client.on(
+    Events.InviteDelete,
+    safeListener('InviteDelete (tracker)', async (invite) => onInviteDeleted(invite))
+  );
+
+  client.on(Events.InteractionCreate, safeListener('InteractionCreate', routeInteraction));
 
   client.on(
     Events.GuildMemberAdd,
     safeListener('GuildMemberAdd', async (member) => {
       const cfg = await getGuildConfig(member.guild.id);
-      await handleMemberWelcomeJoin(member, cfg);
-      await emitGuildLog({
-        guild: member.guild,
-        cfg,
-        eventKey: 'memberJoin',
-        title: 'Member Joined',
-        description: `<@${member.id}> (**${member.user.username}**) joined. Account created <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>.`,
-      });
+      await handleMemberJoin(member, cfg);
     })
   );
 
   client.on(
     Events.GuildMemberRemove,
     safeListener('GuildMemberRemove', async (member) => {
+      // Also for a Raid: its first accounts were let in before it was noticed.
+      await endInvite(member.guild.id, member.id);
+      await forgetAfk(member.guild.id, member.id);
+      await saveWords(member.guild.id, member.id, []);
+      if (wasRemovedByRaid(member.guild.id, member.id)) return;
       const cfg = await getGuildConfig(member.guild.id);
-      await handleMemberWelcomeLeave(member, false, cfg);
+      await removeBirthday(member.guild, member.id, cfg);
+      // Nobody welcomed them, so there is nobody to say goodbye to.
+      if (!needsJoinVerification(member, cfg)) await handleMemberWelcomeLeave(member, cfg);
+      await setInServer(member.guild.id, member.id, false);
+      await noteOpenerLeft(member.guild, member.id, member.user?.username ?? member.id, cfg);
       await emitGuildLog({
         guild: member.guild,
         cfg,
         eventKey: 'memberLeave',
-        title: 'Member Left',
-        description: `<@${member.id}> (**${member.user?.username ?? member.id}**) left the server.`,
+        memberRoleIds: member.partial ? undefined : roleIdsOf(member),
+        title: tr(cfg, 'Member Left'),
+        description: tr(cfg, '<@{member}> (**{username}**) left the server.', {
+          member: member.id,
+          username: member.user?.username ?? member.id,
+        }),
       });
     })
   );
@@ -362,23 +165,26 @@ export function wireBotEvents(client: Client): void {
   client.on(
     Events.GuildMemberUpdate,
     safeListener('GuildMemberUpdate', async (oldMem, newMem) => {
-      const cfg = await getGuildConfig(newMem.guild.id);
-      if (oldMem.pending && !newMem.pending) {
-        await handleMemberWelcomeJoin(newMem, cfg);
-      }
+      if (!oldMem.pending || newMem.pending) return;
+      await handleScreeningPassed(oldMem, newMem, await getGuildConfig(newMem.guild.id));
     })
   );
 
   client.on(
     Events.GuildBanAdd,
     safeListener('GuildBanAdd', async (ban) => {
+      noteBan(ban.guild.id, ban.user.id);
       const cfg = await getGuildConfig(ban.guild.id);
       await emitGuildLog({
         guild: ban.guild,
         cfg,
         eventKey: 'memberBan',
-        title: 'Member Banned',
-        description: `<@${ban.user.id}> (${ban.user.username}) was banned. Reason: ${ban.reason ?? 'None'}`,
+        title: tr(cfg, 'Member Banned'),
+        description: tr(cfg, '<@{user}> ({username}) was banned. Reason: {reason}', {
+          user: ban.user.id,
+          username: ban.user.username,
+          reason: ban.reason ?? tr(cfg, 'None'),
+        }),
       });
     })
   );
@@ -391,8 +197,11 @@ export function wireBotEvents(client: Client): void {
         guild: ban.guild,
         cfg,
         eventKey: 'memberUnban',
-        title: 'Member Unbanned',
-        description: `<@${ban.user.id}> (${ban.user.username}) was unbanned.`,
+        title: tr(cfg, 'Member Unbanned'),
+        description: tr(cfg, '<@{user}> ({username}) was unbanned.', {
+          user: ban.user.id,
+          username: ban.user.username,
+        }),
       });
     })
   );
@@ -400,16 +209,41 @@ export function wireBotEvents(client: Client): void {
   client.on(
     Events.MessageUpdate,
     safeListener('MessageUpdate', async (oldMsg, newMsg) => {
-      if (!newMsg.guild || newMsg.author?.bot) return;
+      if (!newMsg.guild) return;
       const cfg = await getGuildConfig(newMsg.guild.id);
+      if (wasJustPublished(oldMsg, newMsg)) {
+        await emitGuildLog({
+          guild: newMsg.guild,
+          cfg,
+          eventKey: 'messagePublish',
+          sourceChannelId: newMsg.channel.id,
+          title: tr(cfg, 'Announcement Published'),
+          description: tr(cfg, '**Author:** <@{author}>\n**Channel:** <#{channel}>\n[Jump to Message]({url})', {
+            author: newMsg.author?.id,
+            channel: newMsg.channel.id,
+            url: newMsg.url,
+          }),
+        });
+      }
+      if (newMsg.author?.bot) return;
       if (oldMsg.content === newMsg.content) return;
       await emitGuildLog({
         guild: newMsg.guild,
         cfg,
         eventKey: 'messageEdit',
         sourceChannelId: newMsg.channel.id,
-        title: 'Message Edited',
-        description: `**Author:** <@${newMsg.author?.id}>\n**Channel:** <#${newMsg.channel.id}>\n**Before:** ${(oldMsg.content ?? '[Uncached]').slice(0, 700)}\n**After:** ${(newMsg.content ?? '').slice(0, 700)}`,
+        memberRoleIds: roleIdsOf(newMsg.member),
+        title: tr(cfg, 'Message Edited'),
+        description: tr(
+          cfg,
+          '**Author:** <@{author}>\n**Channel:** <#{channel}>\n**Before:** {before}\n**After:** {after}',
+          {
+            author: newMsg.author?.id,
+            channel: newMsg.channel.id,
+            before: (oldMsg.content ?? tr(cfg, '[Unavailable / Uncached]')).slice(0, 700),
+            after: (newMsg.content ?? '').slice(0, 700),
+          }
+        ),
       });
     })
   );
@@ -418,8 +252,11 @@ export function wireBotEvents(client: Client): void {
     Events.MessageDelete,
     safeListener('MessageDelete', async (message) => {
       if (!message.guild) return;
+      await takeBackMessageXp([message.id]);
+      await takeBackMessageCoins([message.id]);
       const cfg = await getGuildConfig(message.guild.id);
-      await handleLoggedMessageDelete(message, cfg);
+      // Side by side: both wait a moment for Discord, and neither may stop the other.
+      await Promise.all([runGhostMentionCheck(message, cfg), handleLoggedMessageDelete(message, cfg)]);
     })
   );
 
@@ -430,6 +267,8 @@ export function wireBotEvents(client: Client): void {
       if (!guild) return;
       const cfg = await getGuildConfig(guild.id);
       const ids = [...messages.keys()];
+      await takeBackMessageXp(ids);
+      await takeBackMessageCoins(ids);
       const cachedDocs = await MessageCacheModel.find({ _id: { $in: ids } }).lean<
         Array<{ _id: string; authorTag?: string; content?: string }>
       >();
@@ -440,7 +279,7 @@ export function wireBotEvents(client: Client): void {
         .reverse()
         .map((m) => {
           const cached = mapById.get(m.id);
-          return `[${cached?.authorTag ?? m.author?.username ?? 'Unknown'}] ${m.content || cached?.content || '[Attachment/Embed]'}`;
+          return `[${cached?.authorTag ?? m.author?.username ?? tr(cfg, 'Unknown')}] ${m.content || cached?.content || tr(cfg, '[Embed/Attachment]')}`;
         })
         .join('\n');
 
@@ -449,11 +288,24 @@ export function wireBotEvents(client: Client): void {
         cfg,
         eventKey: 'bulkMessageDelete',
         sourceChannelId: channel.id,
-        title: 'Bulk Message Delete',
-        description: `Deleted **${messages.size}** messages in <#${channel.id}>.`,
-        attachmentText: { filename: `bulk-delete-${channel.id}.txt`, content: lines || 'No cached text available.' },
+        title: tr(cfg, 'Messages Deleted in Bulk'),
+        description: tr(cfg, 'Deleted **{count}** messages in <#{channel}>.', {
+          count: messages.size,
+          channel: channel.id,
+        }),
+        attachmentText: {
+          filename: `bulk-delete-${channel.id}.txt`,
+          content: lines || tr(cfg, 'No cached text available.'),
+        },
       });
     })
+  );
+
+  client.on(
+    Events.VoiceStateUpdate,
+    safeListener('VoiceStateUpdate (temporary channels)', async (before, after) =>
+      handleVoiceMove(before, after, await getGuildConfig(after.guild.id))
+    )
   );
 
   client.on(
@@ -466,8 +318,12 @@ export function wireBotEvents(client: Client): void {
           cfg,
           eventKey: 'voiceJoin',
           sourceChannelId: newState.channelId,
-          title: 'Voice Join',
-          description: `<@${newState.id}> joined <#${newState.channelId}>`,
+          memberRoleIds: roleIdsOf(newState.member),
+          title: tr(cfg, 'Voice Channel Joined'),
+          description: tr(cfg, '<@{member}> joined <#{channelId}>', {
+            member: newState.id,
+            channelId: newState.channelId,
+          }),
         });
       } else if (oldState.channelId && !newState.channelId) {
         await emitGuildLog({
@@ -475,8 +331,12 @@ export function wireBotEvents(client: Client): void {
           cfg,
           eventKey: 'voiceLeave',
           sourceChannelId: oldState.channelId,
-          title: 'Voice Leave',
-          description: `<@${newState.id}> left <#${oldState.channelId}>`,
+          memberRoleIds: roleIdsOf(oldState.member),
+          title: tr(cfg, 'Voice Channel Left'),
+          description: tr(cfg, '<@{member}> left <#{channelId}>', {
+            member: newState.id,
+            channelId: oldState.channelId,
+          }),
         });
       } else if (oldState.channelId && newState.channelId && oldState.channelId !== newState.channelId) {
         await emitGuildLog({
@@ -484,8 +344,13 @@ export function wireBotEvents(client: Client): void {
           cfg,
           eventKey: 'voiceSwitch',
           sourceChannelId: newState.channelId,
-          title: 'Voice Switch',
-          description: `<@${newState.id}> moved from <#${oldState.channelId}> to <#${newState.channelId}>`,
+          memberRoleIds: roleIdsOf(newState.member),
+          title: tr(cfg, 'Voice Channel Switched'),
+          description: tr(cfg, '<@{member}> moved from <#{from}> to <#{to}>', {
+            member: newState.id,
+            from: oldState.channelId,
+            to: newState.channelId,
+          }),
         });
       }
     })
@@ -520,6 +385,8 @@ export function wireBotEvents(client: Client): void {
     safeListener('GuildCreate', async (guild) => {
       // Make sure a config document exists as soon as the bot joins.
       await getGuildConfig(guild.id);
+      await markGuildsServed([guild.id], client.user!.id);
+      await cancelGuildDataDeletion([guild.id]);
       console.log(`[NightBot] Joined guild ${guild.name} (${guild.id})`);
     })
   );
@@ -528,12 +395,11 @@ export function wireBotEvents(client: Client): void {
     Events.GuildDelete,
     safeListener('GuildDelete', async (guild) => {
       invalidateGuildConfig(guild.id);
-      console.log(`[NightBot] Removed from guild ${guild.id}`);
+      await scheduleGuildDataDeletion(guild.id, client.user!.id);
+      console.log(`[NightBot] Removed from guild ${guild.id}; its data is deleted in 30 days`);
     })
   );
 
   const pruneTimer = setInterval(() => pruneAutomodState(automodState), 5 * 60_000);
   pruneTimer.unref?.();
 }
-
-export { isMemberAdmin };

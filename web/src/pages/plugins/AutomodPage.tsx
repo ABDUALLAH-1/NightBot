@@ -1,55 +1,22 @@
 import React, { useState } from 'react';
 import { Button, Card, Chip, Input, Label, Modal, Switch } from '@heroui/react';
 import { SlidersHorizontal } from 'lucide-react';
-import type { AutomodAction, AutomodConfig, AutomodFilterConfig, AutomodFilterKey } from '@nightbot/shared';
+import {
+  AUTOMOD_FILTERS,
+  type AutomodAction,
+  type AutomodConfig,
+  type AutomodFilterConfig,
+  type AutomodFilterKey,
+} from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { MultiChannelPicker, SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { NumberField, TextField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { TagInput } from '../../components/common/TagInput.js';
 import { useSectionConfig } from './useSectionConfig.js';
-
-const FILTER_META: Array<{ key: AutomodFilterKey; label: string; desc: string }> = [
-  { key: 'antiSpam', label: 'Anti Spam', desc: 'Limits rapid consecutive messages per member.' },
-  { key: 'multiUserSpam', label: 'Multi-User Spam', desc: 'Detects coordinated identical messages across users.' },
-  { key: 'scamPatterns', label: 'Scam Patterns', desc: 'Blocks phishing links, lookalike domains & nitro scams.' },
-  {
-    key: 'badWords',
-    label: 'Bad Words (Anti-Bypass)',
-    desc: 'Matches banned phrases inside text & polls with zero-width/leet normalization.',
-  },
-  {
-    key: 'inviteLinks',
-    label: 'Discord Invite Links',
-    desc: 'Blocks Discord invite links including backslash/space bypasses.',
-  },
-  {
-    key: 'links',
-    label: 'External Links Filter',
-    desc: 'Allowlist or blocklist domains with automatic subdomain support.',
-  },
-  { key: 'massMentions', label: 'Mass Mentions', desc: 'Caps total user and role pings per message.' },
-  {
-    key: 'antiMention',
-    label: 'Protected Member/Role Mentions',
-    desc: 'Stops members from pinging VIP users or roles.',
-  },
-  {
-    key: 'ghostMentions',
-    label: 'Ghost Mentions',
-    desc: 'Warns or applies non-overwriting timeout when pings are deleted.',
-  },
-  { key: 'imageSpam', label: 'Image Spam', desc: 'Caps image attachments per message.' },
-  { key: 'files', label: 'Blocked File Extensions', desc: 'Blocks dangerous attachments such as .exe, .bat, .msi.' },
-  { key: 'stickers', label: 'Stickers', desc: 'Blocks Discord sticker messages.' },
-  { key: 'excessiveCaps', label: 'Excessive Caps', desc: 'Detects messages over percentage uppercase threshold.' },
-  { key: 'duplicatedText', label: 'Duplicated Characters', desc: 'Flags stretched repeated characters.' },
-  { key: 'emojiSpam', label: 'Emoji Spam', desc: 'Limits combined Unicode & custom emojis per message.' },
-  { key: 'newlines', label: 'Max Newlines', desc: 'Prevents vertical wall-of-text spam.' },
-  { key: 'noHeaders', label: 'No Markdown Headers', desc: 'Blocks #, ##, ### oversized chat headings.' },
-  { key: 'maxLength', label: 'Max Character Length', desc: 'Enforces maximum message length per channel.' },
-];
+import { tx, txListed, txWord } from '../../i18n/tx.js';
 
 export function AutomodPage() {
   const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<AutomodConfig>('automod');
@@ -73,38 +40,38 @@ export function AutomodPage() {
       <PluginHeader pluginId="automod" />
 
       {loading || !data ? (
-        <p className="py-10 text-center text-sm text-muted">Loading Automod configuration...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Automod configuration...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
           {/* Global Settings */}
           <Card className="nb-glow-card">
             <Card.Header>
-              <Card.Title>Global Automod Settings &amp; Repeat Offender</Card.Title>
+              <Card.Title>{tx('Global Automod Settings & Repeat Offender')}</Card.Title>
             </Card.Header>
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Automod Log Channel</Label>
+                <Label>{tx('Automod Log Channel')}</Label>
                 <SingleChannelPicker
                   value={data.logChannelId}
                   onChange={(logChannelId) => setData({ ...data, logChannelId })}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Ignored Roles</Label>
+                <Label>{tx('Ignored Roles')}</Label>
                 <MultiRolePicker
                   values={data.ignoredRoles}
                   onChange={(ignoredRoles) => setData({ ...data, ignoredRoles })}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Ignored Channels</Label>
+                <Label>{tx('Ignored Channels')}</Label>
                 <MultiChannelPicker
                   values={data.ignoredChannels}
                   onChange={(ignoredChannels) => setData({ ...data, ignoredChannels })}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Ignored Categories</Label>
+                <Label>{tx('Ignored Categories')}</Label>
                 <MultiChannelPicker
                   filter="category"
                   values={data.ignoredCategories}
@@ -118,7 +85,7 @@ export function AutomodPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    DM Users on Automod Warning
+                    {tx('DM Users on Automod Warning')}
                   </Switch.Content>
                 </Switch>
 
@@ -130,7 +97,7 @@ export function AutomodPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Repeat Offender Escalation (5m Window)
+                    {tx('Repeat Offender Escalation (5m Window)')}
                   </Switch.Content>
                 </Switch>
               </div>
@@ -138,7 +105,7 @@ export function AutomodPage() {
               {data.repeatOffender.enabled && (
                 <div className="sm:col-span-2 grid gap-3 sm:grid-cols-3 rounded-xl border border-border bg-surface-secondary/40 p-3">
                   <div>
-                    <Label>Violations Threshold</Label>
+                    <Label>{tx('Violations Threshold')}</Label>
                     <Input
                       type="number"
                       min={2}
@@ -153,7 +120,7 @@ export function AutomodPage() {
                     />
                   </div>
                   <div>
-                    <Label>Punishment Action</Label>
+                    <Label>{tx('Punishment Action')}</Label>
                     <select
                       value={data.repeatOffender.action}
                       onChange={(e) =>
@@ -167,15 +134,17 @@ export function AutomodPage() {
                       }
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
-                      <option value="warn">Warn</option>
-                      <option value="temp_mute">Temp Mute</option>
-                      <option value="perm_mute">Perm Mute</option>
-                      <option value="kick">Kick</option>
-                      <option value="temp_ban">Temp Ban</option>
+                      <option value="warn">{tx('Warn')}</option>
+                      <option value="temp_mute">{tx('Temp Mute')}</option>
+                      <option value="perm_mute">{tx('Perm Mute')}</option>
+                      <option value="kick">{tx('Kick')}</option>
+                      <option value="softban">{tx('Softban')}</option>
+                      <option value="temp_ban">{tx('Temp Ban')}</option>
+                      <option value="perm_ban">{tx('Perm Ban')}</option>
                     </select>
                   </div>
                   <div>
-                    <Label>Duration (Minutes)</Label>
+                    <Label>{tx('Duration (Minutes)')}</Label>
                     <Input
                       type="number"
                       min={1}
@@ -198,34 +167,34 @@ export function AutomodPage() {
 
           {/* 18 Automod Filters */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {FILTER_META.map((item) => {
+            {AUTOMOD_FILTERS.map((item) => {
               const cfg = data.filters[item.key];
               const isOff = !cfg || cfg.action === 'disabled';
               return (
                 <Card key={item.key} className="nb-glow-card flex flex-col justify-between">
                   <Card.Header className="pb-2">
                     <div className="flex items-start justify-between gap-2">
-                      <Card.Title className="text-base">{item.label}</Card.Title>
+                      <Card.Title className="text-base">{txListed(item.label)}</Card.Title>
                       <Chip size="sm" color={isOff ? 'default' : 'accent'} variant="soft">
-                        <Chip.Label className="capitalize">{cfg?.action?.replace('_', ' + ') || 'disabled'}</Chip.Label>
+                        <Chip.Label className="capitalize">{txWord(cfg?.action || 'disabled')}</Chip.Label>
                       </Chip>
                     </div>
-                    <Card.Description className="text-xs">{item.desc}</Card.Description>
+                    <Card.Description className="text-xs">{txListed(item.desc)}</Card.Description>
                   </Card.Header>
                   <Card.Footer className="flex items-center justify-between gap-2 pt-2">
                     <select
-                      aria-label={`${item.label} action`}
+                      aria-label={tx('{filter}: action', { filter: txListed(item.label) })}
                       value={cfg?.action ?? 'disabled'}
                       onChange={(e) => updateFilter(item.key, { action: e.target.value as AutomodAction })}
                       className="rounded-lg border border-field-border bg-field-background px-2.5 py-1.5 text-xs"
                     >
-                      <option value="disabled">Disabled</option>
-                      <option value="delete">Delete</option>
-                      <option value="warn">Warn</option>
-                      <option value="delete_warn">Delete + Warn</option>
+                      <option value="disabled">{tx('Disabled')}</option>
+                      <option value="delete">{tx('Delete')}</option>
+                      <option value="warn">{tx('Warn')}</option>
+                      <option value="delete_warn">{tx('Delete + Warn')}</option>
                     </select>
                     <Button variant="outline" size="sm" onPress={() => setEditingKey(item.key)}>
-                      <SlidersHorizontal className="h-3.5 w-3.5 me-1" /> Configure
+                      <SlidersHorizontal className="h-3.5 w-3.5 me-1" /> {tx('Configure')}
                     </Button>
                   </Card.Footer>
                 </Card>
@@ -244,32 +213,56 @@ export function AutomodPage() {
         <Modal.Container size="lg">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>Configure Filter: {FILTER_META.find((f) => f.key === editingKey)?.label}</Modal.Heading>
+              <Modal.Heading>
+                {tx('Configure Filter: {filter}', {
+                  filter: txListed(AUTOMOD_FILTERS.find((f) => f.key === editingKey)?.label ?? ''),
+                })}
+              </Modal.Heading>
             </Modal.Header>
             {editingKey && activeFilter && (
               <Modal.Body className="space-y-4 max-h-[70vh] overflow-y-auto">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label>Action</Label>
+                    <Label>{tx('Action')}</Label>
                     <select
                       value={activeFilter.action}
                       onChange={(e) => updateFilter(editingKey, { action: e.target.value as AutomodAction })}
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
-                      <option value="disabled">Disabled</option>
-                      <option value="delete">Delete Only</option>
-                      <option value="warn">Warn Only</option>
-                      <option value="delete_warn">Delete + Warn</option>
+                      <option value="disabled">{tx('Disabled')}</option>
+                      <option value="delete">{tx('Delete Only')}</option>
+                      <option value="warn">{tx('Warn Only')}</option>
+                      <option value="delete_warn">{tx('Delete + Warn')}</option>
                     </select>
                   </div>
                   <div>
-                    <Label>Per-Filter Log Channel</Label>
+                    <Label>{tx('Per-Filter Log Channel')}</Label>
                     <SingleChannelPicker
                       value={activeFilter.logChannelId}
                       onChange={(logChannelId) => updateFilter(editingKey, { logChannelId })}
                     />
                   </div>
                 </div>
+
+                <TextField
+                  label={tx('Custom Warning Message')}
+                  hint={tx(
+                    'Posted in the channel for 10 seconds and used in the DM. {user} mentions the member. Only for actions that warn.'
+                  )}
+                  value={activeFilter.customWarningMessage ?? ''}
+                  maxLength={500}
+                  onChange={(customWarningMessage) => updateFilter(editingKey, { customWarningMessage })}
+                />
+
+                {editingKey === 'ghostMentions' && (
+                  <NumberField
+                    label={tx('Count as a Ghost Mention When Deleted Within (Seconds)')}
+                    min={5}
+                    max={600}
+                    value={activeFilter.windowSec ?? 60}
+                    onChange={(windowSec) => updateFilter(editingKey, { windowSec })}
+                  />
+                )}
 
                 {editingKey === 'badWords' && (
                   <div className="space-y-3">
@@ -281,11 +274,11 @@ export function AutomodPage() {
                         <Switch.Control>
                           <Switch.Thumb />
                         </Switch.Control>
-                        Anti-Bypass Normalization (zero-width, accents, leetspeak)
+                        {tx('Anti-Bypass Normalization (zero-width, accents, leetspeak)')}
                       </Switch.Content>
                     </Switch>
                     <div>
-                      <Label>Blocked Words &amp; Phrases</Label>
+                      <Label>{tx('Blocked Words & Phrases')}</Label>
                       <TagInput
                         values={activeFilter.words ?? []}
                         onChange={(words) => updateFilter(editingKey, { words })}
@@ -297,7 +290,7 @@ export function AutomodPage() {
                 {editingKey === 'links' && (
                   <div className="space-y-3">
                     <div>
-                      <Label>Mode</Label>
+                      <Label>{tx('Mode')}</Label>
                       <select
                         value={activeFilter.mode ?? 'all'}
                         onChange={(e) =>
@@ -305,17 +298,17 @@ export function AutomodPage() {
                         }
                         className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                       >
-                        <option value="all">Block All Links</option>
-                        <option value="allowlist">Allowlist Only (All Subdomains Included)</option>
-                        <option value="blocklist">Blocklist Domains</option>
+                        <option value="all">{tx('Block All Links')}</option>
+                        <option value="allowlist">{tx('Allowlist Only (All Subdomains Included)')}</option>
+                        <option value="blocklist">{tx('Blocklist Domains')}</option>
                       </select>
                     </div>
                     <div>
-                      <Label>Domains</Label>
+                      <Label>{tx('Domains')}</Label>
                       <TagInput
                         values={activeFilter.domains ?? []}
                         onChange={(domains) => updateFilter(editingKey, { domains })}
-                        placeholder="youtube.com, nightbot.awtadlabs.com..."
+                        placeholder={tx('youtube.com, nightbot.awtadlabs.com...')}
                       />
                     </div>
                   </div>
@@ -323,7 +316,7 @@ export function AutomodPage() {
 
                 {editingKey === 'files' && (
                   <div>
-                    <Label>Blocked File Extensions</Label>
+                    <Label>{tx('Blocked File Extensions')}</Label>
                     <TagInput
                       values={activeFilter.blockedExtensions ?? []}
                       onChange={(blockedExtensions) => updateFilter(editingKey, { blockedExtensions })}
@@ -334,14 +327,14 @@ export function AutomodPage() {
                 {editingKey === 'antiMention' && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <Label>Protected VIP Users (IDs)</Label>
+                      <Label>{tx('Protected VIP Users (IDs)')}</Label>
                       <TagInput
                         values={activeFilter.vipUsers ?? []}
                         onChange={(vipUsers) => updateFilter(editingKey, { vipUsers })}
                       />
                     </div>
                     <div>
-                      <Label>Protected VIP Roles</Label>
+                      <Label>{tx('Protected VIP Roles')}</Label>
                       <MultiRolePicker
                         values={activeFilter.vipRoles ?? []}
                         onChange={(vipRoles) => updateFilter(editingKey, { vipRoles })}
@@ -359,7 +352,7 @@ export function AutomodPage() {
                   editingKey === 'duplicatedText') && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <Label>Threshold Count</Label>
+                      <Label>{tx('Threshold Count')}</Label>
                       <Input
                         type="number"
                         value={String(activeFilter.maxCount ?? 5)}
@@ -368,7 +361,7 @@ export function AutomodPage() {
                     </div>
                     {(editingKey === 'antiSpam' || editingKey === 'multiUserSpam') && (
                       <div>
-                        <Label>Window (Seconds)</Label>
+                        <Label>{tx('Window (Seconds)')}</Label>
                         <Input
                           type="number"
                           value={String(activeFilter.windowSec ?? 5)}
@@ -376,12 +369,21 @@ export function AutomodPage() {
                         />
                       </div>
                     )}
+                    {editingKey === 'multiUserSpam' && (
+                      <NumberField
+                        label={tx('Different Members Needed')}
+                        min={2}
+                        max={50}
+                        value={activeFilter.maxUsers ?? 3}
+                        onChange={(maxUsers) => updateFilter(editingKey, { maxUsers })}
+                      />
+                    )}
                   </div>
                 )}
 
                 {editingKey === 'maxLength' && (
                   <div>
-                    <Label>Max Characters Allowed</Label>
+                    <Label>{tx('Max Characters Allowed')}</Label>
                     <Input
                       type="number"
                       value={String(activeFilter.maxChars ?? 1500)}
@@ -393,7 +395,7 @@ export function AutomodPage() {
                 {editingKey === 'excessiveCaps' && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <Label>Min Letters</Label>
+                      <Label>{tx('Min Letters')}</Label>
                       <Input
                         type="number"
                         value={String(activeFilter.minLength ?? 8)}
@@ -401,7 +403,7 @@ export function AutomodPage() {
                       />
                     </div>
                     <div>
-                      <Label>Uppercase %</Label>
+                      <Label>{tx('Uppercase %')}</Label>
                       <Input
                         type="number"
                         value={String(activeFilter.percent ?? 70)}
@@ -413,14 +415,22 @@ export function AutomodPage() {
 
                 <div className="grid gap-3 sm:grid-cols-2 border-t border-separator pt-3">
                   <div>
-                    <Label>Per-Filter Ignored Channels</Label>
+                    <Label>{tx('Per-Filter Ignored Channels')}</Label>
                     <MultiChannelPicker
                       values={activeFilter.ignoredChannels}
                       onChange={(ignoredChannels) => updateFilter(editingKey, { ignoredChannels })}
                     />
                   </div>
                   <div>
-                    <Label>Per-Filter Ignored Roles</Label>
+                    <Label>{tx('Per-Filter Ignored Categories')}</Label>
+                    <MultiChannelPicker
+                      filter="category"
+                      values={activeFilter.ignoredCategories}
+                      onChange={(ignoredCategories) => updateFilter(editingKey, { ignoredCategories })}
+                    />
+                  </div>
+                  <div>
+                    <Label>{tx('Per-Filter Ignored Roles')}</Label>
                     <MultiRolePicker
                       values={activeFilter.ignoredRoles}
                       onChange={(ignoredRoles) => updateFilter(editingKey, { ignoredRoles })}
@@ -431,7 +441,7 @@ export function AutomodPage() {
             )}
             <Modal.Footer>
               <Button variant="primary" size="sm" onPress={() => setEditingKey(null)}>
-                Done
+                {tx('Done')}
               </Button>
             </Modal.Footer>
           </Modal.Dialog>

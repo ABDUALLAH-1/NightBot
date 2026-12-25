@@ -1,4 +1,5 @@
-import type { AutomodAction, AutomodFilterKey } from '@nightbot/shared';
+import { normalizeArabic, type AutomodAction, type AutomodFilterKey } from '@nightbot/shared';
+import type { BotText, Text } from '../../i18n/index.js';
 
 export interface AutomodFilterSettings {
   action: AutomodAction;
@@ -73,7 +74,7 @@ export interface AutomodRuntimeState {
 export interface AutomodHit {
   filterKey: AutomodFilterKey;
   action: Exclude<AutomodAction, 'disabled'>;
-  reason: string;
+  reason: Text;
   matchedValue?: string;
 }
 
@@ -122,8 +123,78 @@ export function normalizeForBadWords(text: string): string {
   return stripped.replace(/([a-z])\1{2,}/g, '$1');
 }
 
+const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+const ARABIC_ONLY = /^\p{Script=Arabic}+$/u;
+/** What may stand around a short Arabic word without making it a different word: "and", "the", "your"… */
+const ARABIC_PREFIXES = ['', 'و', 'يا', 'ال', 'وال', 'يال'];
+const ARABIC_SUFFIXES = ['', 'ك', 'كم', 'ي', 'ه', 'ها', 'هم', 'ين', 'ات'];
+
+/**
+ * Text as separate words, without vowel marks, stretched letters, hidden characters or signs inside
+ * a word. Letters written apart ("ح م ا ر") are joined again.
+ */
+function foldWords(text: string): string[] {
+  const words = normalizeArabic(
+    text
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD\u0640]/g, '')
+      .normalize('NFKD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+  )
+    .split(/\s+/)
+    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, '').replace(/(\p{L})\1{2,}/gu, '$1'))
+    .filter(Boolean);
+  const joined: string[] = [];
+  let apart = '';
+  for (const word of [...words, '']) {
+    if ([...word].length === 1) {
+      apart += word;
+      continue;
+    }
+    if (apart) joined.push(apart);
+    apart = '';
+    if (word) joined.push(word);
+  }
+  return joined;
+}
+
+/**
+ * Finds a blocked word or phrase in Arabic and other non-Latin text. Spaces count here, unlike in
+ * `normalizeForBadWords`: many Arabic words have three letters, which often meet by chance across two words.
+ */
+function containsWord(words: string[], needle: string[]): boolean {
+  if (needle.length === 0) return false;
+  if (needle.length > 1) return ` ${words.join(' ')} `.includes(` ${needle.join(' ')} `);
+  const [word] = needle as [string];
+  if ([...word].length > 3 || !ARABIC_ONLY.test(word)) return words.some((w) => w.includes(word));
+  return words.some((w) => {
+    const at = w.indexOf(word);
+    if (at < 0) return false;
+    return ARABIC_PREFIXES.includes(w.slice(0, at)) && ARABIC_SUFFIXES.includes(w.slice(at + word.length));
+  });
+}
+
+/** The first blocked word found in any of the texts, as staff wrote it. */
+export function findBadWord(
+  texts: string[],
+  filter: Pick<AutomodFilterSettings, 'words' | 'antiBypass'> | undefined
+): string | undefined {
+  const clean = (value: string) =>
+    filter?.antiBypass !== false ? normalizeForBadWords(value) : value.toLowerCase().trim();
+  const inspected = texts.map(clean);
+  const inspectedWords = texts.map(foldWords);
+  return filter?.words?.find((word) => {
+    if (filter.antiBypass !== false && NON_LATIN_LETTER.test(word)) {
+      const wanted = foldWords(word);
+      return inspectedWords.some((words) => containsWord(words, wanted));
+    }
+    const needle = clean(word);
+    return needle.length > 0 && inspected.some((text) => text.includes(needle));
+  });
+}
+
 function isExempt(
-  input: AutomodMessageInput,
+  input: Pick<AutomodMessageInput, 'channelId' | 'parentId' | 'memberRoleIds'>,
   ignoredChannels?: string[],
   ignoredCategories?: string[],
   ignoredRoles?: string[]
@@ -158,11 +229,11 @@ function countEmojis(text: string): number {
 function hit(
   filterKey: AutomodFilterKey,
   f: AutomodFilterSettings,
-  reason: string,
+  reason: BotText | Text,
   matchedValue?: string
 ): AutomodHit | null {
   if (f.action === 'disabled') return null;
-  return { filterKey, action: f.action, reason, matchedValue };
+  return { filterKey, action: f.action, reason: typeof reason === 'string' ? { text: reason } : reason, matchedValue };
 }
 
 export function evaluateAutomodMessage(
@@ -193,7 +264,10 @@ export function evaluateAutomodMessage(
     prev.push(now);
     state.userMessageTimestamps.set(key, prev);
     if (prev.length > limit) {
-      return hit('antiSpam', antiSpam, `Sent ${prev.length} messages within ${antiSpam.windowSec ?? 5}s`);
+      return hit('antiSpam', antiSpam, {
+        text: 'Sent {count} messages within {seconds} seconds',
+        vars: { count: prev.length, seconds: antiSpam.windowSec ?? 5 },
+      });
     }
   }
 
@@ -202,7 +276,9 @@ export function evaluateAutomodMessage(
   if (!checkFilterExempt(multiSpam) && input.content.trim().length > 0) {
     const chKey = `${input.guildId}:${input.channelId}`;
     const windowMs = (multiSpam.windowSec ?? 10) * 1000;
-    const norm = normalizeForBadWords(input.content);
+    const norm = NON_LATIN_LETTER.test(input.content)
+      ? foldWords(input.content).join('')
+      : normalizeForBadWords(input.content);
     const prev = (state.recentChannelMessages.get(chKey) ?? []).filter((m) => now - m.ts <= windowMs);
     prev.push({ authorId: input.authorId, normalized: norm, ts: now });
     state.recentChannelMessages.set(chKey, prev);
@@ -244,15 +320,8 @@ export function evaluateAutomodMessage(
   // 5. Bad Words (text + poll choices)
   const badWords = settings.filters.badWords;
   if (!checkFilterExempt(badWords) && (badWords.words?.length ?? 0) > 0) {
-    for (const piece of textsToInspect) {
-      const normalizedPiece = badWords.antiBypass !== false ? normalizeForBadWords(piece) : piece.toLowerCase();
-      for (const word of badWords.words ?? []) {
-        const cleanWord = badWords.antiBypass !== false ? normalizeForBadWords(word) : word.toLowerCase().trim();
-        if (cleanWord && normalizedPiece.includes(cleanWord)) {
-          return hit('badWords', badWords, 'Blocked word detected', word);
-        }
-      }
-    }
+    const word = findBadWord(textsToInspect, badWords);
+    if (word) return hit('badWords', badWords, 'Blocked word detected', word);
   }
 
   // 6. Anti Mention (VIP users/roles)
@@ -270,7 +339,10 @@ export function evaluateAutomodMessage(
   if (!checkFilterExempt(massMentions)) {
     const limit = massMentions.maxMentions ?? massMentions.maxCount ?? 5;
     if (input.mentionCount > limit) {
-      return hit('massMentions', massMentions, `Exceeded max mentions (${input.mentionCount}/${limit})`);
+      return hit('massMentions', massMentions, {
+        text: 'Too many mentions ({count}/{limit})',
+        vars: { count: input.mentionCount, limit },
+      });
     }
   }
 
@@ -285,7 +357,10 @@ export function evaluateAutomodMessage(
   if (!checkFilterExempt(imageSpam)) {
     const limit = imageSpam.maxImages ?? imageSpam.maxCount ?? 3;
     if (input.imageAttachmentCount > limit) {
-      return hit('imageSpam', imageSpam, `Too many images (${input.imageAttachmentCount}/${limit})`);
+      return hit('imageSpam', imageSpam, {
+        text: 'Too many images ({count}/{limit})',
+        vars: { count: input.imageAttachmentCount, limit },
+      });
     }
   }
 
@@ -296,7 +371,7 @@ export function evaluateAutomodMessage(
     for (const filename of input.attachmentFilenames) {
       const ext = filename.split('.').pop()?.toLowerCase() ?? '';
       if (ext && blocked.includes(ext)) {
-        return hit('files', files, `Blocked file extension .${ext}`, filename);
+        return hit('files', files, { text: 'Blocked file type .{ext}', vars: { ext } }, filename);
       }
     }
   }
@@ -320,10 +395,10 @@ export function evaluateAutomodMessage(
         }
         const matched = domainMatches(host, domains);
         if (mode === 'allowlist' && !matched) {
-          return hit('links', links, `Domain not in allowlist: ${host}`, rawUrl);
+          return hit('links', links, { text: 'Links to {host} are not allowed', vars: { host } }, rawUrl);
         }
         if (mode === 'blocklist' && matched) {
-          return hit('links', links, `Blocked domain: ${host}`, rawUrl);
+          return hit('links', links, { text: 'Links to {host} are not allowed', vars: { host } }, rawUrl);
         }
       }
     }
@@ -339,7 +414,10 @@ export function evaluateAutomodMessage(
       const upperCount = (letters.match(/[A-Z]/g) ?? []).length;
       const pct = (upperCount / letters.length) * 100;
       if (pct >= thresholdPct) {
-        return hit('excessiveCaps', caps, `Excessive capital letters (${Math.round(pct)}%)`);
+        return hit('excessiveCaps', caps, {
+          text: 'Too many capital letters ({percent}%)',
+          vars: { percent: Math.round(pct) },
+        });
       }
     }
   }
@@ -360,7 +438,7 @@ export function evaluateAutomodMessage(
     const limit = emojiSpam.maxEmojis ?? emojiSpam.maxCount ?? 6;
     const count = countEmojis(input.content);
     if (count > limit) {
-      return hit('emojiSpam', emojiSpam, `Too many emojis (${count}/${limit})`);
+      return hit('emojiSpam', emojiSpam, { text: 'Too many emojis ({count}/{limit})', vars: { count, limit } });
     }
   }
 
@@ -370,7 +448,7 @@ export function evaluateAutomodMessage(
     const limit = newlines.maxNewlines ?? newlines.maxCount ?? 8;
     const count = (input.content.match(/\n/g) ?? []).length;
     if (count > limit) {
-      return hit('newlines', newlines, `Too many newlines (${count}/${limit})`);
+      return hit('newlines', newlines, { text: 'Too many lines ({count}/{limit})', vars: { count, limit } });
     }
   }
 
@@ -387,11 +465,44 @@ export function evaluateAutomodMessage(
   if (!checkFilterExempt(maxLen)) {
     const limit = maxLen.maxChars ?? maxLen.maxCount ?? 1500;
     if (input.content.length > limit) {
-      return hit('maxLength', maxLen, `Message exceeded ${limit} characters`);
+      return hit('maxLength', maxLen, { text: 'Message is longer than {limit} characters', vars: { limit } });
     }
   }
 
   return null;
+}
+
+export interface GhostMentionInput {
+  channelId: string;
+  parentId: string | null;
+  authorId: string;
+  memberRoleIds: string[];
+  isBot: boolean;
+  isModeratorOrAdmin: boolean;
+  mentionedUserIds: string[];
+  mentionedRoleIds: string[];
+  createdAtMs: number;
+  deletedAtMs: number;
+}
+
+/** A Ghost Mention: pinging someone and deleting the message soon after, so they find nothing. */
+export function evaluateGhostMention(
+  input: GhostMentionInput,
+  settings: Pick<AutomodSettingsInput, 'ignoredChannels' | 'ignoredCategories' | 'ignoredRoles' | 'filters'>
+): AutomodHit | null {
+  const f = settings.filters.ghostMentions;
+  if (!f || f.action === 'disabled' || input.isBot || input.isModeratorOrAdmin) return null;
+  if (isExempt(input, settings.ignoredChannels, settings.ignoredCategories, settings.ignoredRoles)) return null;
+  if (isExempt(input, f.ignoredChannels, f.ignoredCategories, f.ignoredRoles)) return null;
+  if (input.deletedAtMs - input.createdAtMs > (f.windowSec ?? 60) * 1000) return null;
+
+  const pinged = input.mentionedUserIds.filter((id) => id !== input.authorId);
+  if (pinged.length === 0 && input.mentionedRoleIds.length === 0) return null;
+  const names = [...pinged.map((id) => `<@${id}>`), ...input.mentionedRoleIds.map((id) => `<@&${id}>`)];
+  return hit('ghostMentions', f, {
+    text: 'Deleted a message that mentioned {names}',
+    vars: { names: names.slice(0, 5).join(', ') },
+  });
 }
 
 export interface TimeoutableMember {
@@ -403,7 +514,7 @@ export interface TimeoutableMember {
 export async function safeApplyTimeout(
   member: TimeoutableMember,
   durationMs: number,
-  reason = 'NightBot Automod'
+  reason = 'Automod'
 ): Promise<'applied' | 'kept_longer'> {
   const existingUntil = member.communicationDisabledUntilTimestamp;
   const targetUntil = Date.now() + durationMs;

@@ -1,3 +1,4 @@
+import type { Text } from '../i18n/index.js';
 import type {
   CommandOverrideConfig,
   DashboardPageKey,
@@ -180,7 +181,7 @@ export interface RoleSafetyInput {
 export interface RoleSafetyResult {
   ok: boolean;
   code?: 'ROLE_SAFETY_ADMIN_ESCALATION' | 'ACTOR_ROLE_TOO_LOW' | 'BOT_ROLE_TOO_LOW';
-  message?: string;
+  message?: Text;
 }
 
 export function assertRoleSafety(input: RoleSafetyInput): RoleSafetyResult {
@@ -188,21 +189,30 @@ export function assertRoleSafety(input: RoleSafetyInput): RoleSafetyResult {
     return {
       ok: false,
       code: 'ROLE_SAFETY_ADMIN_ESCALATION',
-      message: `Role Safety prevented assigning "${input.targetRole.name}" because it holds Administrator/Manage Server permissions.`,
+      message: {
+        text: 'Role Safety prevented assigning **{name}** because it holds Administrator/Manage Server permissions.',
+        vars: { name: input.targetRole.name },
+      },
     };
   }
   if (!input.actorIsOwner && input.targetRole.position >= input.actorHighestPosition) {
     return {
       ok: false,
       code: 'ACTOR_ROLE_TOO_LOW',
-      message: `Your highest role is not high enough to manage "${input.targetRole.name}".`,
+      message: {
+        text: 'Your highest role is not high enough to manage **{name}**.',
+        vars: { name: input.targetRole.name },
+      },
     };
   }
   if (input.targetRole.position >= input.botHighestPosition) {
     return {
       ok: false,
       code: 'BOT_ROLE_TOO_LOW',
-      message: `NightBot's highest role must sit above "${input.targetRole.name}" in Server Settings -> Roles.`,
+      message: {
+        text: "NightBot's highest role must sit above **{name}** in Server Settings -> Roles.",
+        vars: { name: input.targetRole.name },
+      },
     };
   }
   return { ok: true };

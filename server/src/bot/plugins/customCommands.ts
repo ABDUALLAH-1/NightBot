@@ -1,10 +1,13 @@
-import type { Message } from 'discord.js';
+import { tr, trDuration } from '../../i18n/index.js';
+import type { Message, MessageCreateOptions } from 'discord.js';
 import type { MessagePayload } from '@nightbot/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
+import { markOwnDeletion } from '../../services/ownDeletions.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { checkCommandPermission } from '../../services/permissionService.js';
 import { resolveVariables } from '../../services/variableEngine.js';
+import { logCommandUse } from './logging.js';
 
 const cooldownBuckets = new Map<string, number>();
 
@@ -15,12 +18,19 @@ const cooldownSweep = setInterval(() => {
 }, 10 * 60_000);
 cooldownSweep.unref?.();
 
+/** A "global" cooldown is shared by the whole server; otherwise every member has their own. */
+export function cooldownKey(guildId: string, command: string, userId: string, type?: 'user' | 'global'): string {
+  return type === 'global' ? `${guildId}:${command}` : `${guildId}:${command}:${userId}`;
+}
+
 export async function handleCustomCommand(
   message: Message,
   commandName: string,
   rawArgsString: string,
   cfg: GuildConfigDoc,
-  runNestedCommand: (cmdText: string) => Promise<void>
+  runNestedCommand: (cmdText: string) => Promise<void>,
+  /** For slash commands: answers the command itself in place of a new message in the channel. */
+  respond?: (body: MessageCreateOptions) => Promise<Message | null>
 ): Promise<boolean> {
   if (!message.guild || message.author.bot) return false;
   if (!cfg.enabledPlugins?.['custom-commands']) return false;
@@ -29,6 +39,7 @@ export async function handleCustomCommand(
     guildId: message.guild.id,
     name: commandName.toLowerCase(),
     enabled: true,
+    trigger: respond ? { $in: ['slash', 'both'] } : { $ne: 'slash' },
   }).lean();
   if (!cmd) return false;
 
@@ -64,18 +75,20 @@ export async function handleCustomCommand(
   }
 
   // Cooldown enforcement
-  const cd = (cmd.cooldown ?? {}) as { seconds?: number; type?: 'user' | 'server'; message?: string };
+  const cd = (cmd.cooldown ?? {}) as { seconds?: number; type?: 'user' | 'global'; message?: string };
   if (cd.seconds && cd.seconds > 0) {
-    const scopeKey =
-      cd.type === 'server' ? `${message.guild.id}:${cmd.name}` : `${message.guild.id}:${cmd.name}:${message.author.id}`;
+    const scopeKey = cooldownKey(message.guild.id, cmd.name, message.author.id, cd.type);
     const nextReadyAt = cooldownBuckets.get(scopeKey) ?? 0;
     const now = Date.now();
     if (nextReadyAt > now) {
       const remSec = Math.ceil((nextReadyAt - now) / 1000);
-      const cdMsg = cd.message || `Please wait ${remSec}s before using \`${cmd.name}\` again.`;
+      const remaining = trDuration(cfg, remSec * 1000);
+      const cdMsg =
+        cd.message ||
+        tr(cfg, 'Please wait {time} before using `{command}` again.', { time: remaining, command: cmd.name });
       const resolved = await resolveVariables(cdMsg, {
         scope: 'custom_command',
-        cooldown: { remainingSeconds: remSec, remainingText: `${remSec}s` },
+        cooldown: { remainingSeconds: remSec, remainingText: remaining },
         user: { id: message.author.id, username: message.author.username },
       });
       await message.reply({ content: resolved.text, allowedMentions: { parse: [] } }).catch(() => null);
@@ -83,6 +96,15 @@ export async function handleCustomCommand(
     }
     cooldownBuckets.set(scopeKey, now + cd.seconds * 1000);
   }
+
+  void logCommandUse({
+    guild: message.guild,
+    cfg,
+    member: message.member,
+    userId: message.author.id,
+    channelId: message.channel.id,
+    text: message.content,
+  });
 
   const varCtx = {
     scope: 'custom_command' as const,
@@ -136,7 +158,10 @@ export async function handleCustomCommand(
         : message.channel;
 
       if (targetChannel && targetChannel.isTextBased() && !targetChannel.isDMBased()) {
-        const sent = await targetChannel.send(rendered).catch(() => null);
+        const sent =
+          respond && !cmd.responseChannelId
+            ? await respond(rendered as MessageCreateOptions)
+            : await targetChannel.send(rendered).catch(() => null);
         if (sent && cmd.deleteAfterSec && cmd.deleteAfterSec > 0) {
           setTimeout(() => void sent.delete().catch(() => null), cmd.deleteAfterSec * 1000);
         }
@@ -149,6 +174,7 @@ export async function handleCustomCommand(
   }
 
   if (cmd.deleteTrigger && message.deletable) {
+    markOwnDeletion(message.id);
     await message.delete().catch(() => null);
   }
 

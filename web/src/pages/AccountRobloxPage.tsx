@@ -5,6 +5,7 @@ import { AppShell } from '../components/layout/AppShell.js';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
+import { tx } from '../i18n/tx.js';
 
 interface RobloxLink {
   discordUserId: string;
@@ -40,7 +41,7 @@ export function AccountRobloxPage() {
         body: JSON.stringify({ username }),
       });
       setPendingCode(res.code);
-      toast.success('Verification code generated!');
+      toast.success(tx('Verification code generated!'));
     } finally {
       setBusy(false);
     }
@@ -54,7 +55,7 @@ export function AccountRobloxPage() {
       });
       setLink(res.link);
       setPendingCode(null);
-      toast.success(`Verified as ${res.link.robloxUsername}!`);
+      toast.success(tx('Verified as {robloxUsername}!', { robloxUsername: res.link.robloxUsername }));
     } finally {
       setBusy(false);
     }
@@ -63,20 +64,20 @@ export function AccountRobloxPage() {
   const unlink = async () => {
     await apiFetch('/api/v1/roblox/account', { method: 'DELETE' });
     setLink(null);
-    toast.success('Unlinked Roblox account');
+    toast.success(tx('Unlinked Roblox account'));
   };
 
   return (
     <AppShell>
       <div className="mx-auto max-w-xl py-6">
         <Card className="nb-glow-card">
-          <Card.Header className="flex items-center gap-3">
+          <Card.Header className="flex flex-row items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent">
               <Gamepad2 className="h-5 w-5" />
             </span>
             <div>
               <Card.Title>{t('nav.accountRoblox')}</Card.Title>
-              <Card.Description>Link your Roblox profile across all NightBot servers.</Card.Description>
+              <Card.Description>{tx('Link your Roblox profile across all NightBot servers.')}</Card.Description>
             </div>
           </Card.Header>
 
@@ -95,24 +96,30 @@ export function AccountRobloxPage() {
                 <div className="space-y-1">
                   <Chip size="sm" color="success" variant="soft">
                     <Chip.Label className="inline-flex items-center gap-1">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Verified
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {tx('Verified')}
                     </Chip.Label>
                   </Chip>
                   <div className="text-lg font-bold">{link.robloxUsername}</div>
-                  <div className="text-xs text-muted font-mono">ID: {link.robloxUserId}</div>
+                  <div className="text-xs text-muted font-mono">
+                    {tx('ID: {robloxUserId}', { robloxUserId: link.robloxUserId })}
+                  </div>
                 </div>
                 <Button variant="danger-soft" size="sm" onPress={() => void unlink()}>
-                  <Unlink className="h-4 w-4 me-1" /> Unlink
+                  <Unlink className="h-4 w-4 me-1" /> {tx('Unlink')}
                 </Button>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>Roblox Username</Label>
+                  <Label>{tx('Roblox Username')}</Label>
                   <div className="flex gap-2">
-                    <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="BuilderMan" />
+                    <Input
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder={tx('BuilderMan')}
+                    />
                     <Button variant="primary" isDisabled={busy} onPress={() => void startVerify()}>
-                      Get Code
+                      {tx('Get Code')}
                     </Button>
                   </div>
                 </div>
@@ -120,13 +127,13 @@ export function AccountRobloxPage() {
                 {pendingCode && (
                   <div className="rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-3">
                     <p className="text-sm">
-                      Copy this code into your Roblox Profile About / Bio section, then click Verify:
+                      {tx('Copy this code into your Roblox Profile About / Bio section, then click Verify:')}
                     </p>
                     <code className="block rounded-lg bg-black/50 p-2.5 text-center font-mono text-base font-bold text-accent">
                       {pendingCode}
                     </code>
                     <Button variant="primary" fullWidth isDisabled={busy} onPress={() => void confirmVerify()}>
-                      Verify Bio Now
+                      {tx('Verify Bio Now')}
                     </Button>
                   </div>
                 )}

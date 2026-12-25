@@ -13,7 +13,11 @@ export type VariableScope =
   | 'starboard'
   | 'report'
   | 'reminder'
-  | 'ban_appeal';
+  | 'ban_appeal'
+  | 'levels'
+  | 'birthdays'
+  | 'voice'
+  | 'social';
 
 export interface UserVar {
   id: string;
@@ -129,6 +133,8 @@ export interface VariableContext {
     commandArgs?: string[];
     formFields?: Array<{ label: string; answer: string }>;
   };
+  /** Who reviewed a suggestion, and why. */
+  review?: { reviewer: UserVar; reason: string };
   roblox?: {
     id: number | string;
     username: string;
@@ -136,10 +142,15 @@ export interface VariableContext {
     createdAtMs?: number;
     daysOld?: number;
   };
+  level?: { level: number; xp: number };
+  /** Social Alerts: whose video or stream it is. */
+  social?: { creator: string; title: string; url: string; category: string };
   invite?: {
     code?: string;
     uses?: number;
     inviter?: UserVar;
+    /** Written when it is not known who invited the member. */
+    unknown?: string;
   };
   boostCount?: number;
   nowMs?: number;
@@ -173,19 +184,24 @@ function formatIsoOrEmpty(ms?: number | null): string {
   return `<t:${Math.floor(ms / 1000)}:F>`;
 }
 
+/** Members choose these names themselves, so they must not be able to ping everyone through NightBot. */
+const withoutPings = (name: string) => name.replace(/@(?=everyone|here)/gi, '@\u200b').replace(/<(?=[@#])/g, '<\u200b');
+
 function lookupUserField(user: UserVar | undefined, prop: string | undefined): string | undefined {
   if (!user) return undefined;
   if (!prop || prop === 'mention') return `<@${user.id}>`;
-  const displayName = user.nickname || user.globalName || user.username;
+  const globalName = withoutPings(user.globalName ?? user.username);
+  const nickname = user.nickname ? withoutPings(user.nickname) : null;
+  const displayName = nickname || globalName || user.username;
   const map: Record<string, string> = {
     id: user.id,
     username: user.username,
     name: user.username,
     tag: user.discriminator && user.discriminator !== '0' ? `${user.username}#${user.discriminator}` : user.username,
-    globalName: user.globalName ?? user.username,
+    globalName,
     displayName,
-    nick: user.nickname ?? displayName,
-    nickname: user.nickname ?? displayName,
+    nick: nickname ?? displayName,
+    nickname: nickname ?? displayName,
     avatar: user.avatarURL ?? '',
     avatarURL: user.avatarURL ?? '',
     staticAvatar: user.staticAvatarURL ?? user.avatarURL ?? '',
@@ -465,6 +481,12 @@ function lookupSimpleVariable(
     return map[parts[1]];
   }
 
+  if (root === 'reviewer' && ctx.review) {
+    if (parts[1] === 'reason') return ctx.review.reason;
+    const path = parts[1] === 'user' ? parts.slice(2) : parts.slice(1);
+    return lookupUserField(ctx.review.reviewer, path.join('.') || undefined);
+  }
+
   // Roblox
   if (root === 'roblox' && ctx.roblox) {
     const map: Record<string, string> = {
@@ -476,6 +498,12 @@ function lookupSimpleVariable(
     };
     return map[parts[1]];
   }
+
+  if (ctx.social && parts.length === 1 && Object.hasOwn(ctx.social, root)) {
+    return ctx.social[root as keyof NonNullable<VariableContext['social']>];
+  }
+  if (ctx.level && root === 'level') return String(ctx.level.level);
+  if (ctx.level && root === 'xp') return String(ctx.level.xp);
 
   // Reply / Cooldown / Invite / Boost
   if (root === 'reply' && ctx.replyTo) {
@@ -495,7 +523,10 @@ function lookupSimpleVariable(
   if (root === 'invite' && ctx.invite) {
     if (parts[1] === 'code') return ctx.invite.code ?? '';
     if (parts[1] === 'uses') return String(ctx.invite.uses ?? 0);
-    if (parts[1] === 'inviter') return lookupUserField(ctx.invite.inviter, parts.slice(2).join('.') || undefined);
+    if (parts[1] === 'inviter') {
+      if (!ctx.invite.inviter) return ctx.invite.unknown;
+      return lookupUserField(ctx.invite.inviter, parts.slice(2).join('.') || undefined);
+    }
   }
 
   if (inner === 'boosts' && ctx.boostCount !== undefined) {

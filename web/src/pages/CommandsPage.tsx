@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Chip, Input, Label, Modal, Switch, toast } from '@heroui/react';
 import { SlidersHorizontal, Terminal } from 'lucide-react';
-import type { CommandMeta, CommandOverrideConfig } from '@nightbot/shared';
+import { ARABIC_COMMAND_NAMES, type CommandMeta, type CommandOverrideConfig } from '@nightbot/shared';
 import { AppShell } from '../components/layout/AppShell.js';
 import { MultiChannelPicker } from '../components/common/ChannelPicker.js';
 import { MultiRolePicker } from '../components/common/RolePicker.js';
 import { TagInput } from '../components/common/TagInput.js';
 import { apiFetch } from '../lib/api.js';
 import { useTranslation } from 'react-i18next';
+import { tx, txListed, txWord } from '../i18n/tx.js';
 
 interface CommandEntry {
   meta: CommandMeta;
@@ -17,7 +18,7 @@ interface CommandEntry {
 
 export function CommandsPage() {
   const { guildId } = useParams();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [commands, setCommands] = useState<CommandEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,7 +77,7 @@ export function CommandsPage() {
       method: 'PUT',
       body: JSON.stringify(editing.override),
     });
-    toast.success(`Saved /${editing.meta.name}`);
+    toast.success(tx('Saved /{name}', { name: editing.meta.name }));
     setEditing(null);
     await load();
   };
@@ -100,7 +101,7 @@ export function CommandsPage() {
         requiredRoles: bulkReqRoles.length > 0 ? bulkReqRoles : undefined,
       }),
     });
-    toast.success(`Updated ${selected.size} commands`);
+    toast.success(tx('Updated {count} commands', { count: selected.size }));
     setBulkOpen(false);
     setSelected(new Set());
     await load();
@@ -119,14 +120,14 @@ export function CommandsPage() {
                 {t('nav.commands')} ({commands.length})
               </h1>
               <p className="text-sm text-muted">
-                Configure per-command permissions, aliases (max 10), ignored channels, or bulk-edit commands.
+                {tx('Configure per-command permissions, aliases (max 10), ignored channels, or bulk-edit commands.')}
               </p>
             </div>
           </div>
 
           {selected.size > 0 && (
             <Button variant="primary" size="sm" onPress={() => setBulkOpen(true)}>
-              Bulk Edit ({selected.size})
+              {tx('Bulk Edit ({count})', { count: selected.size })}
             </Button>
           )}
         </div>
@@ -135,12 +136,12 @@ export function CommandsPage() {
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                ['all', `All (${counts.all})`],
-                ['information', `Info (${counts.information})`],
-                ['moderation', `Mod (${counts.moderation})`],
-                ['admin', `Admin (${counts.admin})`],
-                ['roblox', `Roblox (${counts.roblox})`],
-                ['utility', `Utility (${counts.utility})`],
+                ['all', tx('All ({all})', { all: counts.all })],
+                ['information', tx('Info ({information})', { information: counts.information })],
+                ['moderation', tx('Mod ({moderation})', { moderation: counts.moderation })],
+                ['admin', tx('Admin ({admin})', { admin: counts.admin })],
+                ['roblox', tx('Roblox ({roblox})', { roblox: counts.roblox })],
+                ['utility', tx('Utility ({utility})', { utility: counts.utility })],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -177,7 +178,7 @@ export function CommandsPage() {
                     <div className="flex items-start gap-2.5 min-w-0">
                       <input
                         type="checkbox"
-                        aria-label={`Select ${entry.meta.name}`}
+                        aria-label={tx('Select {name}', { name: entry.meta.name })}
                         checked={checked}
                         onChange={(e) => {
                           const next = new Set(selected);
@@ -192,11 +193,16 @@ export function CommandsPage() {
                           <span className="font-mono text-sm font-bold text-accent">/{entry.meta.name}</span>
                           {!entry.meta.canDisable && (
                             <Chip size="sm" variant="soft" color="accent">
-                              <Chip.Label>Core</Chip.Label>
+                              <Chip.Label>{tx('Core')}</Chip.Label>
                             </Chip>
                           )}
                         </div>
-                        <p className="mt-1 text-xs text-muted line-clamp-2">{entry.meta.description}</p>
+                        <p className="mt-1 text-xs text-muted line-clamp-2">{txListed(entry.meta.description)}</p>
+                        {i18n.language === 'ar' && ARABIC_COMMAND_NAMES[entry.meta.name] && (
+                          <p className="mt-1 text-xs text-accent">
+                            {tx('Also typed as: {names}', { names: ARABIC_COMMAND_NAMES[entry.meta.name]!.join('، ') })}
+                          </p>
+                        )}
                       </div>
                     </div>
                     {entry.meta.canDisable && (
@@ -216,7 +222,7 @@ export function CommandsPage() {
 
                   <Card.Footer className="flex items-center justify-between pt-2">
                     <Chip size="sm" variant="soft" color="default">
-                      <Chip.Label className="capitalize">{entry.meta.category}</Chip.Label>
+                      <Chip.Label className="capitalize">{txWord(entry.meta.category)}</Chip.Label>
                     </Chip>
                     <Button
                       variant="outline"
@@ -224,7 +230,7 @@ export function CommandsPage() {
                       onPress={() => setEditing(JSON.parse(JSON.stringify(entry)) as CommandEntry)}
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5 me-1" />
-                      Permissions
+                      {tx('Permissions')}
                     </Button>
                   </Card.Footer>
                 </Card>
@@ -239,7 +245,7 @@ export function CommandsPage() {
         <Modal.Container size="lg">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>Command Settings: /{editing?.meta.name}</Modal.Heading>
+              <Modal.Heading>{tx('Command Settings: /{name}', { name: editing?.meta.name })}</Modal.Heading>
             </Modal.Header>
             {editing && (
               <Modal.Body className="space-y-4 max-h-[70vh] overflow-y-auto">
@@ -252,24 +258,24 @@ export function CommandsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Command Enabled
+                      {tx('Command Enabled')}
                     </Switch.Content>
                   </Switch>
                 )}
 
                 <div className="space-y-1.5">
-                  <Label>Custom Aliases (max 10)</Label>
+                  <Label>{tx('Custom Aliases (max 10)')}</Label>
                   <TagInput
                     maxItems={10}
                     values={editing.override.aliases}
                     onChange={(aliases) => setEditing({ ...editing, override: { ...editing.override, aliases } })}
-                    placeholder="Type alias & press Enter"
+                    placeholder={tx('Type alias & press Enter')}
                   />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>Required Roles</Label>
+                    <Label>{tx('Required Roles')}</Label>
                     <MultiRolePicker
                       values={editing.override.requiredRoles}
                       onChange={(requiredRoles) =>
@@ -278,7 +284,7 @@ export function CommandsPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Ignored Roles</Label>
+                    <Label>{tx('Ignored Roles')}</Label>
                     <MultiRolePicker
                       values={editing.override.ignoredRoles}
                       onChange={(ignoredRoles) =>
@@ -287,7 +293,7 @@ export function CommandsPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Required Channels</Label>
+                    <Label>{tx('Required Channels')}</Label>
                     <MultiChannelPicker
                       values={editing.override.requiredChannels}
                       onChange={(requiredChannels) =>
@@ -296,7 +302,7 @@ export function CommandsPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Ignored Channels</Label>
+                    <Label>{tx('Ignored Channels')}</Label>
                     <MultiChannelPicker
                       values={editing.override.ignoredChannels}
                       onChange={(ignoredChannels) =>
@@ -307,7 +313,7 @@ export function CommandsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>No-Permission Message (Optional)</Label>
+                  <Label>{tx('No-Permission Message (Optional)')}</Label>
                   <Input
                     value={editing.override.noPermissionMessage ?? ''}
                     onChange={(e) =>
@@ -334,7 +340,7 @@ export function CommandsPage() {
         <Modal.Container size="md">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>Bulk Edit {selected.size} Commands</Modal.Heading>
+              <Modal.Heading>{tx('Bulk Edit {count} Commands', { count: selected.size })}</Modal.Heading>
             </Modal.Header>
             <Modal.Body className="space-y-4">
               <Switch isSelected={bulkEnabled} onChange={setBulkEnabled}>
@@ -342,11 +348,11 @@ export function CommandsPage() {
                   <Switch.Control>
                     <Switch.Thumb />
                   </Switch.Control>
-                  Set Enabled State
+                  {tx('Set Enabled State')}
                 </Switch.Content>
               </Switch>
               <div className="space-y-1.5">
-                <Label>Set Required Roles (Optional)</Label>
+                <Label>{tx('Set Required Roles (Optional)')}</Label>
                 <MultiRolePicker values={bulkReqRoles} onChange={setBulkReqRoles} />
               </div>
             </Modal.Body>

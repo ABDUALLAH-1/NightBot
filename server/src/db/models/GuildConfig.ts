@@ -2,21 +2,32 @@ import mongoose, { Schema, type HydratedDocument } from 'mongoose';
 import {
   NIGHTBOT_BRAND,
   PLUGINS_REGISTRY,
+  type AntiNukeConfig,
   type AutomodConfig,
   type AutomodFilterKey,
   type AutoPunishConfig,
   type AutoSlowmodeManagedChannel,
   type BanAppealConfig,
+  type BirthdaysConfig,
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
+  type GiveawaysConfig,
   type GuildCoreSettings,
+  type EconomyConfig,
+  type InviteTrackerConfig,
+  type JoinVerificationConfig,
+  type LevelsConfig,
   type LoggingConfig,
   type ModerationConfig,
   type PluginId,
   type ReportConfig,
   type RobloxConfig,
+  type SecurityConfig,
+  type SocialAlertsConfig,
   type StarboardConfig,
   type SuggestionsConfig,
+  type TicketsConfig,
+  type VoiceConfig,
   type WelcomeConfig,
 } from '@nightbot/shared';
 
@@ -85,8 +96,12 @@ export function buildDefaultEnabledPlugins(): Record<PluginId, boolean> {
 
 export interface GuildConfigDoc {
   _id: string;
+  /** The bot account that serves this server (see guildDataService). */
+  botId?: string | null;
   caseCounter: number;
   suggestionCounter: number;
+  ticketCounter: number;
+  giveawayCounter: number;
   core: GuildCoreSettings;
   dashboardPermissions: DashboardPermissionsConfig;
   commands: Record<string, CommandOverrideConfig>;
@@ -99,13 +114,29 @@ export interface GuildConfigDoc {
   banAppeal: BanAppealConfig;
   logging: LoggingConfig;
   moderation: ModerationConfig;
-  reactionRolesSettings: {
-    dmOnToggle: boolean;
-  };
   report: ReportConfig;
   roblox: RobloxConfig;
+  security: SecurityConfig;
+  /** Not part of `security`: only the server owner may change it (see routes/security.ts). */
+  antiNuke: AntiNukeConfig;
+  giveaways: GiveawaysConfig;
+  birthdays: BirthdaysConfig;
+  /** The last date birthdays were celebrated, such as "2026-12-25". Missing until the first time. */
+  birthdaysDoneOn?: string;
+  economy: EconomyConfig;
+  inviteTracker: InviteTrackerConfig;
+  joinVerification: JoinVerificationConfig;
+  levels: LevelsConfig;
   starboard: StarboardConfig;
   suggestions: SuggestionsConfig;
+  tickets: TicketsConfig;
+  voice: VoiceConfig;
+  socialAlerts: SocialAlertsConfig;
+  /**
+   * Where each ticket panel was posted, by panel id. Missing until the first one is posted.
+   * Not a setting, so saving the page never overwrites it.
+   */
+  ticketPanelPosts?: Record<string, { channelId: string; messageId: string }>;
   welcome: WelcomeConfig;
   updatedAt: Date;
 }
@@ -113,8 +144,12 @@ export interface GuildConfigDoc {
 const guildConfigSchema = new Schema<GuildConfigDoc>(
   {
     _id: { type: String, required: true },
+    botId: { type: String, default: null, index: true },
     caseCounter: { type: Number, default: 0 },
     suggestionCounter: { type: Number, default: 0 },
+    ticketCounter: { type: Number, default: 0 },
+    giveawayCounter: { type: Number, default: 0 },
+    birthdaysDoneOn: { type: String },
     core: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -126,6 +161,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         restrictSayToMods: true,
         useDiscordReply: false,
         respondWithEmbeds: false,
+        language: 'en',
         botProfile: { nickname: '', avatarUrl: '', bannerUrl: '', bio: '' },
       }),
     },
@@ -173,7 +209,6 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         enabled: false,
         turnaroundMode: 'manual',
         turnaroundDays: 3,
-        managerRoles: [],
         alertRoles: [],
         bannedReasonSnippets: [],
         allowTempAppeals: false,
@@ -225,17 +260,12 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         modlogsSortOrder: 'newest',
         defaultModlogsPage: 'modlogs',
         presetReasons: [],
+        autoPurge: [],
       }),
-    },
-    reactionRolesSettings: {
-      type: Schema.Types.Mixed,
-      default: () => ({ dmOnToggle: false }),
     },
     report: {
       type: Schema.Types.Mixed,
       default: () => ({
-        contextCommandName: 'Report Message',
-        slashCommandName: 'report',
         notifyRoles: [],
         blockedRoles: [],
         exemptRoles: [],
@@ -305,6 +335,117 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         binds: [],
       }),
     },
+    security: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        alertRoles: [],
+        raid: { enabled: true, joins: 10, windowSec: 10, quietMinutes: 10 },
+        honeypot: { enabled: false, channelId: null },
+      }),
+    },
+    antiNuke: {
+      type: Schema.Types.Mixed,
+      default: () => ({ enabled: false, limit: 5, trustedLimit: 15, windowSec: 60, trustedUsers: [] }),
+    },
+    tickets: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        types: [
+          {
+            id: 'support',
+            name: 'Support',
+            emoji: '🎫',
+            style: 'blurple',
+            staffRoles: [],
+            pingStaff: true,
+            openingText: 'Thank you for opening a ticket, {user}. Tell us how we can help, and staff will answer soon.',
+            questions: [],
+          },
+        ],
+        panels: [
+          {
+            id: 'main',
+            typeIds: ['support'],
+            message: {
+              mode: 'embed',
+              allowMentions: false,
+              embed: {
+                title: 'Need help?',
+                description: 'Press the button below to talk to the staff of **{server.name}** in private.',
+                color: '#3B82F6',
+              },
+            },
+          },
+        ],
+        sendTranscriptToMember: true,
+        membersCanClose: true,
+        blockedRoles: [],
+      }),
+    },
+    ticketPanelPosts: { type: Schema.Types.Mixed },
+    giveaways: {
+      type: Schema.Types.Mixed,
+      default: () => ({ managerRoles: [], dmWinners: true, color: '#3B82F6' }),
+    },
+    birthdays: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        hour: 9,
+        timeZone: 'UTC',
+        message: { mode: 'text', content: '🎂 Happy birthday, {user}!', allowMentions: true },
+      }),
+    },
+    socialAlerts: { type: Schema.Types.Mixed, default: () => ({ accounts: [] }) },
+    voice: { type: Schema.Types.Mixed, default: () => ({ creators: [], counters: [] }) },
+    economy: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        dailyAmount: 100,
+        chat: { enabled: true, min: 1, max: 3, cooldownSec: 60 },
+        perLevel: 50,
+        transfers: true,
+        minAccountDays: 7,
+        ignoredChannels: [],
+        ignoredRoles: [],
+        shop: [],
+      }),
+    },
+    inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
+    levels: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        textXp: { enabled: true, min: 15, max: 25, cooldownSec: 60 },
+        voiceXp: { enabled: true, perMinute: 10 },
+        ignoredChannels: [],
+        ignoredRoles: [],
+        rewards: [],
+        announce: {
+          where: 'same',
+          message: { mode: 'text', content: '{user} reached level **{level}**!', allowMentions: true },
+          showCard: false,
+        },
+        card: { backgroundColor: '#111827', accentColor: '#3B82F6', textColor: '#FFFFFF' },
+        webLeaderboard: false,
+      }),
+    },
+    joinVerification: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        method: 'button',
+        promptMessage: {
+          mode: 'embed',
+          allowMentions: false,
+          embed: {
+            title: 'Welcome! One quick check',
+            description: 'Press the button below to show that you are a real person and open **{server.name}**.',
+            color: '#3B82F6',
+          },
+        },
+        promptButtonLabel: 'I am a real person',
+        kickUnverified: false,
+        kickAfterHours: 24,
+      }),
+    },
     starboard: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -326,9 +467,8 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
       default: () => ({
         managerRoles: [],
         notifyRoles: [],
-        notifyManagersByDefault: true,
+        notifyManagers: false,
         submissionStyle: 'slash',
-        slashCommandArgs: [{ name: 'suggestion', description: 'Your suggestion', required: true }],
         modalTitle: 'Submit a Suggestion',
         modalFields: [{ id: 'f1', type: 'paragraph', label: 'Suggestion', required: true }],
         newSuggestionMessage: {
@@ -375,20 +515,38 @@ export type GuildConfigDocument = HydratedDocument<GuildConfigDoc>;
 export const GuildConfigModel =
   mongoose.models.GuildConfig || mongoose.model<GuildConfigDoc>('GuildConfig', guildConfigSchema);
 
-export async function allocateCaseNumber(guildId: string): Promise<number> {
-  const updated = await GuildConfigModel.findByIdAndUpdate(
-    guildId,
-    { $inc: { caseCounter: 1 }, $setOnInsert: { _id: guildId } },
-    { upsert: true, returnDocument: 'after', select: 'caseCounter' }
-  ).lean<{ caseCounter: number }>();
-  return updated?.caseCounter ?? 1;
+let defaults: Record<string, unknown> | null = null;
+
+/** Every section as a new server has it. */
+export function defaultSections(): Record<string, unknown> {
+  // Without `minimize: false` empty settings such as `{}` would be missing, and could then not be saved either.
+  defaults ??= new GuildConfigModel({ _id: 'defaults' }).toObject({ minimize: false }) as Record<string, unknown>;
+  return defaults;
 }
 
-export async function allocateSuggestionNumber(guildId: string): Promise<number> {
+/** Servers saved before a section existed do not have it, so it is filled in with its defaults. */
+export function withDefaultSections(doc: GuildConfigDoc): GuildConfigDoc {
+  const complete = { ...doc } as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(defaultSections())) {
+    if (complete[key] === undefined || complete[key] === null) complete[key] = structuredClone(value);
+  }
+  return complete as unknown as GuildConfigDoc;
+}
+
+/** The next number of a counter, such as the Case number. Numbers are never given twice. */
+async function nextNumber(
+  guildId: string,
+  counter: 'caseCounter' | 'suggestionCounter' | 'ticketCounter' | 'giveawayCounter'
+) {
   const updated = await GuildConfigModel.findByIdAndUpdate(
     guildId,
-    { $inc: { suggestionCounter: 1 }, $setOnInsert: { _id: guildId } },
-    { upsert: true, returnDocument: 'after', select: 'suggestionCounter' }
-  ).lean<{ suggestionCounter: number }>();
-  return updated?.suggestionCounter ?? 1;
+    { $inc: { [counter]: 1 }, $setOnInsert: { _id: guildId } },
+    { upsert: true, returnDocument: 'after', select: counter }
+  ).lean<Partial<Record<typeof counter, number>>>();
+  return updated?.[counter] ?? 1;
 }
+
+export const allocateCaseNumber = (guildId: string) => nextNumber(guildId, 'caseCounter');
+export const allocateSuggestionNumber = (guildId: string) => nextNumber(guildId, 'suggestionCounter');
+export const allocateTicketNumber = (guildId: string) => nextNumber(guildId, 'ticketCounter');
+export const allocateGiveawayNumber = (guildId: string) => nextNumber(guildId, 'giveawayCounter');

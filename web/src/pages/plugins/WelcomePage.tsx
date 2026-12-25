@@ -1,14 +1,60 @@
 import React from 'react';
 import { Button, Card, Input, Label, Switch } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { WelcomeConfig, WelcomeMessageItem } from '@nightbot/shared';
+import { CARD_TEXT_LIMITS, type WelcomeCard, type WelcomeConfig, type WelcomeMessageItem } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
+import { CardStyleEditor, DEFAULT_CARD_STYLE } from '../../components/common/CardStyleEditor.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { SwitchField, TextField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { useSectionConfig } from './useSectionConfig.js';
+import { tx } from '../../i18n/tx.js';
+
+function WelcomeCardEditor({ card, onChange }: { card?: WelcomeCard; onChange: (next: WelcomeCard) => void }) {
+  const value = card ?? {
+    enabled: false,
+    title: tx('Welcome {user.nick}!'),
+    subtitle: tx('You are member number {server.members}'),
+    style: DEFAULT_CARD_STYLE,
+  };
+  return (
+    <div className="space-y-4 rounded-xl border border-border bg-surface-secondary/40 p-3">
+      <SwitchField
+        label={tx('Add an Image Card')}
+        hint={tx('A picture with the avatar and name of the member.')}
+        value={value.enabled}
+        onChange={(enabled) => onChange({ ...value, enabled })}
+      />
+      {value.enabled && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              label={tx('Big Text')}
+              maxLength={CARD_TEXT_LIMITS.TITLE}
+              value={value.title}
+              onChange={(title) => onChange({ ...value, title })}
+            />
+            <TextField
+              label={tx('Small Text')}
+              maxLength={CARD_TEXT_LIMITS.SUBTITLE}
+              value={value.subtitle}
+              onChange={(subtitle) => onChange({ ...value, subtitle })}
+            />
+          </div>
+          <CardStyleEditor
+            page="welcome"
+            style={value.style}
+            previewBody={value}
+            onChange={(style) => onChange({ ...value, style })}
+          />
+        </>
+      )}
+    </div>
+  );
+}
 
 export function WelcomePage() {
   const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<WelcomeConfig>('welcome');
@@ -23,10 +69,10 @@ export function WelcomePage() {
       skipOnRejoin: false,
       message: {
         mode: 'embed',
-        content: 'Welcome {user}!',
+        content: tx('Welcome {user}!'),
         embed: {
-          title: 'Welcome to {server.name}',
-          description: 'You are our #{server.membersSuffix} member!',
+          title: tx('Welcome to {server.name}'),
+          description: tx('You are our #{server.membersSuffix} member!'),
           color: '#3b82f6',
         },
         allowMentions: true,
@@ -39,23 +85,23 @@ export function WelcomePage() {
     <AppShell showSidebar>
       <PluginHeader pluginId="welcome" />
       {loading || !data ? (
-        <p className="py-10 text-center text-sm text-muted">Loading Welcome settings...</p>
+        <p className="py-10 text-center text-sm text-muted">{tx('Loading Welcome settings...')}</p>
       ) : (
         <div className="space-y-6 pb-20">
           <Card className="nb-glow-card">
             <Card.Header>
-              <Card.Title>Autoroles &amp; Screening</Card.Title>
+              <Card.Title>{tx('Autoroles & Screening')}</Card.Title>
             </Card.Header>
             <Card.Content className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label>Regular Member Autoroles</Label>
+                <Label>{tx('Regular Member Autoroles')}</Label>
                 <MultiRolePicker
                   values={data.regularAutoroles}
                   onChange={(regularAutoroles) => setData({ ...data, regularAutoroles })}
                 />
               </div>
               <div>
-                <Label>Bot Autoroles</Label>
+                <Label>{tx('Bot Autoroles')}</Label>
                 <MultiRolePicker
                   values={data.botAutoroles}
                   onChange={(botAutoroles) => setData({ ...data, botAutoroles })}
@@ -69,7 +115,7 @@ export function WelcomePage() {
                   <Switch.Control>
                     <Switch.Thumb />
                   </Switch.Control>
-                  Ignore Bots for Regular Autoroles
+                  {tx('Ignore Bots for Regular Autoroles')}
                 </Switch.Content>
               </Switch>
               <Switch
@@ -80,22 +126,24 @@ export function WelcomePage() {
                   <Switch.Control>
                     <Switch.Thumb />
                   </Switch.Control>
-                  Wait Until Member Completes Screening
+                  {tx('Wait Until Member Completes Screening')}
                 </Switch.Content>
               </Switch>
             </Card.Content>
           </Card>
 
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">Join, Goodbye &amp; Ban Messages ({data.messages.length})</h2>
+            <h2 className="text-lg font-bold">
+              {tx('Join, Goodbye & Ban Messages ({count})', { count: data.messages.length })}
+            </h2>
             <Button variant="primary" size="sm" onPress={addMessage}>
-              <Plus className="h-3.5 w-3.5 me-1" /> Add Message
+              <Plus className="h-3.5 w-3.5 me-1" /> {tx('Add Message')}
             </Button>
           </div>
 
           {data.messages.map((item, idx) => (
             <Card key={item.id} className="nb-glow-card">
-              <Card.Header className="flex flex-wrap items-center justify-between gap-3">
+              <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <select
                     value={item.type}
@@ -106,9 +154,9 @@ export function WelcomePage() {
                     }}
                     className="rounded-xl border border-field-border bg-field-background px-3 py-1.5 text-sm font-medium"
                   >
-                    <option value="join">Join Welcome</option>
-                    <option value="goodbye">Goodbye</option>
-                    <option value="ban">Ban Departure</option>
+                    <option value="join">{tx('Join Welcome')}</option>
+                    <option value="goodbye">{tx('Goodbye')}</option>
+                    <option value="ban">{tx('Ban Departure')}</option>
                   </select>
 
                   <Switch
@@ -123,7 +171,7 @@ export function WelcomePage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Send in DM
+                      {tx('Send in DM')}
                     </Switch.Content>
                   </Switch>
 
@@ -140,7 +188,7 @@ export function WelcomePage() {
                         <Switch.Control>
                           <Switch.Thumb />
                         </Switch.Control>
-                        Skip on Rejoin
+                        {tx('Skip on Rejoin')}
                       </Switch.Content>
                     </Switch>
                   )}
@@ -160,7 +208,7 @@ export function WelcomePage() {
                 {!item.sendInDm && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <Label>Target Channel</Label>
+                      <Label>{tx('Target Channel')}</Label>
                       <SingleChannelPicker
                         value={item.channelId}
                         onChange={(channelId) => {
@@ -171,7 +219,7 @@ export function WelcomePage() {
                       />
                     </div>
                     <div>
-                      <Label>Auto-Delete After (Minutes, 0 = Never)</Label>
+                      <Label>{tx('Auto-Delete After (Minutes, 0 = Never)')}</Label>
                       <Input
                         type="number"
                         min={0}
@@ -186,6 +234,15 @@ export function WelcomePage() {
                     </div>
                   </div>
                 )}
+
+                <WelcomeCardEditor
+                  card={item.card}
+                  onChange={(card) => {
+                    const copy = [...data.messages];
+                    copy[idx] = { ...item, card };
+                    setData({ ...data, messages: copy });
+                  }}
+                />
 
                 <UnifiedMessageEditor
                   value={item.message}

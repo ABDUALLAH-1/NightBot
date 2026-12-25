@@ -8,6 +8,7 @@ import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { apiFetch } from '../../lib/api.js';
+import { tx, txListed, txWord } from '../../i18n/tx.js';
 
 interface ReminderDoc {
   _id?: string;
@@ -21,16 +22,16 @@ interface ReminderDoc {
   enabled: boolean;
 }
 
-const EMPTY_REM: ReminderDoc = {
-  name: 'Hourly Rules Bump',
+const newReminder = (): ReminderDoc => ({
+  name: tx('Rules Reminder'),
   channelId: '',
-  payload: { mode: 'text', content: 'Remember to check out the server guidelines!' },
+  payload: { mode: 'text', content: tx('Remember to check out the server guidelines!') },
   intervalValue: 6,
   intervalUnit: 'hours',
   daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
   autoDeleteMode: 'sticky_if_not_bottom',
   enabled: true,
-};
+});
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -62,7 +63,7 @@ export function RecurringRemindersPage() {
         body: JSON.stringify(editing),
       });
     }
-    toast.success('Saved recurring reminder');
+    toast.success(tx('Saved recurring reminder'));
     setEditing(null);
     await load();
   };
@@ -72,8 +73,8 @@ export function RecurringRemindersPage() {
       <PluginHeader
         pluginId="recurring-reminders"
         extraActions={
-          <Button size="sm" variant="primary" onPress={() => setEditing(JSON.parse(JSON.stringify(EMPTY_REM)))}>
-            <Plus className="h-3.5 w-3.5 me-1" /> New Reminder
+          <Button size="sm" variant="primary" onPress={() => setEditing(newReminder())}>
+            <Plus className="h-3.5 w-3.5 me-1" /> {tx('New Reminder')}
           </Button>
         }
       />
@@ -86,17 +87,20 @@ export function RecurringRemindersPage() {
                 <Card.Title className="text-base">{r.name}</Card.Title>
                 <Chip size="sm" color={r.enabled ? 'success' : 'default'} variant="soft">
                   <Chip.Label>
-                    Every {r.intervalValue} {r.intervalUnit}
+                    {tx('Every {intervalValue} {intervalUnit}', {
+                      intervalValue: r.intervalValue,
+                      intervalUnit: txListed(r.intervalUnit),
+                    })}
                   </Chip.Label>
                 </Chip>
               </div>
               <Card.Description className="text-xs capitalize">
-                Sticky mode: {r.autoDeleteMode.replace(/_/g, ' ')}
+                {tx('Sticky mode: {autoDeleteMode}', { autoDeleteMode: txWord(r.autoDeleteMode) })}
               </Card.Description>
             </Card.Header>
             <Card.Footer className="flex justify-end gap-1.5">
               <Button size="sm" variant="outline" onPress={() => setEditing(JSON.parse(JSON.stringify(r)))}>
-                <Edit className="h-3.5 w-3.5 me-1" /> Edit
+                <Edit className="h-3.5 w-3.5 me-1" /> {tx('Edit')}
               </Button>
               <Button
                 size="sm"
@@ -119,24 +123,24 @@ export function RecurringRemindersPage() {
         <Modal.Container size="lg" className="max-w-5xl">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>Recurring Reminder</Modal.Heading>
+              <Modal.Heading>{tx('Recurring Reminder')}</Modal.Heading>
             </Modal.Header>
             {editing && (
               <Modal.Body className="space-y-4 max-h-[75vh] overflow-y-auto">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label>Reminder Name</Label>
+                    <Label>{tx('Reminder Name')}</Label>
                     <Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
                   </div>
                   <div>
-                    <Label>Channel</Label>
+                    <Label>{tx('Channel')}</Label>
                     <SingleChannelPicker
                       value={editing.channelId}
                       onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })}
                     />
                   </div>
                   <div>
-                    <Label>Interval</Label>
+                    <Label>{tx('Interval')}</Label>
                     <div className="flex gap-2">
                       <Input
                         type="number"
@@ -151,16 +155,16 @@ export function RecurringRemindersPage() {
                         }
                         className="rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                       >
-                        <option value="minutes">Minutes</option>
-                        <option value="hours">Hours</option>
-                        <option value="days">Days</option>
-                        <option value="weeks">Weeks</option>
-                        <option value="months">Months</option>
+                        <option value="minutes">{tx('Minutes')}</option>
+                        <option value="hours">{tx('Hours')}</option>
+                        <option value="days">{tx('Days')}</option>
+                        <option value="weeks">{tx('Weeks')}</option>
+                        <option value="months">{tx('Months')}</option>
                       </select>
                     </div>
                   </div>
                   <div>
-                    <Label>Auto-Delete / Sticky Behavior</Label>
+                    <Label>{tx('Auto-Delete / Sticky Behavior')}</Label>
                     <select
                       value={editing.autoDeleteMode}
                       onChange={(e) =>
@@ -168,21 +172,21 @@ export function RecurringRemindersPage() {
                       }
                       className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
                     >
-                      <option value="none">Do Not Delete Previous</option>
-                      <option value="sticky_if_not_bottom">Sticky (Resend Only If Not At Bottom)</option>
-                      <option value="always_delete_resend">Always Delete &amp; Resend</option>
+                      <option value="none">{tx('Do Not Delete Previous')}</option>
+                      <option value="sticky_if_not_bottom">{tx('Sticky (Resend Only If Not At Bottom)')}</option>
+                      <option value="always_delete_resend">{tx('Always Delete & Resend')}</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block">Allowed Days of Week</Label>
+                  <Label className="mb-1.5 block">{tx('Allowed Days of Week')}</Label>
                   <div className="flex flex-wrap gap-2">
                     {DAYS.map((day, idx) => {
                       const on = editing.daysOfWeek.includes(idx);
                       return (
                         <button
-                          key={day}
+                          key={txListed(day)}
                           type="button"
                           onClick={() =>
                             setEditing({
@@ -208,7 +212,7 @@ export function RecurringRemindersPage() {
                     <Switch.Control>
                       <Switch.Thumb />
                     </Switch.Control>
-                    Reminder Enabled
+                    {tx('Reminder Enabled')}
                   </Switch.Content>
                 </Switch>
 
@@ -220,10 +224,10 @@ export function RecurringRemindersPage() {
             )}
             <Modal.Footer className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
-                Cancel
+                {tx('Cancel')}
               </Button>
               <Button variant="primary" size="sm" onPress={() => void saveReminder()}>
-                Save Reminder
+                {tx('Save Reminder')}
               </Button>
             </Modal.Footer>
           </Modal.Dialog>

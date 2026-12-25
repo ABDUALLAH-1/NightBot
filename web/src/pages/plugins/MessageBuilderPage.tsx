@@ -8,6 +8,7 @@ import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { apiFetch } from '../../lib/api.js';
+import { tx, txWord } from '../../i18n/tx.js';
 
 interface SavedMsgDoc {
   _id?: string;
@@ -19,8 +20,8 @@ interface SavedMsgDoc {
   payload: MessagePayload;
 }
 
-const EMPTY_MSG: SavedMsgDoc = {
-  name: 'Server Rules Announcement',
+const newMessage = (): SavedMsgDoc => ({
+  name: tx('Server Rules Announcement'),
   channelId: '',
   hasUnpublishedChanges: true,
   allowMentions: false,
@@ -30,11 +31,11 @@ const EMPTY_MSG: SavedMsgDoc = {
       {
         type: 'container',
         accentColor: '#006fee',
-        items: [{ type: 'text_display', content: '## Server Information\nBuilt with NightBot Components V2.' }],
+        items: [{ type: 'text_display', content: tx('## Server Information\nWrite your message here.') }],
       },
     ],
   },
-};
+});
 
 export function MessageBuilderPage() {
   const { guildId } = useParams();
@@ -64,7 +65,7 @@ export function MessageBuilderPage() {
         body: JSON.stringify(editing),
       });
     }
-    toast.success('Saved message template');
+    toast.success(tx('Saved message template'));
     setEditing(null);
     await load();
   };
@@ -72,7 +73,7 @@ export function MessageBuilderPage() {
   const publish = async (id: string) => {
     if (!guildId) return;
     await apiFetch(`/api/v1/guilds/${guildId}/messages/${id}/publish`, { method: 'POST' });
-    toast.success('Published to Discord!');
+    toast.success(tx('Published to Discord!'));
     await load();
   };
 
@@ -81,8 +82,8 @@ export function MessageBuilderPage() {
       <PluginHeader
         pluginId="message-builder"
         extraActions={
-          <Button size="sm" variant="primary" onPress={() => setEditing(JSON.parse(JSON.stringify(EMPTY_MSG)))}>
-            <Plus className="h-3.5 w-3.5 me-1" /> New Message
+          <Button size="sm" variant="primary" onPress={() => setEditing(newMessage())}>
+            <Plus className="h-3.5 w-3.5 me-1" /> {tx('New Message')}
           </Button>
         }
       />
@@ -95,17 +96,21 @@ export function MessageBuilderPage() {
                 <Card.Title className="text-base truncate">{m.name}</Card.Title>
                 <Chip size="sm" color={m.hasUnpublishedChanges ? 'warning' : 'success'} variant="soft">
                   <Chip.Label>
-                    {m.publishedMessageId ? (m.hasUnpublishedChanges ? 'Unpublished Edits' : 'Live') : 'Draft'}
+                    {m.publishedMessageId
+                      ? m.hasUnpublishedChanges
+                        ? tx('Unpublished Edits')
+                        : tx('Live')
+                      : tx('Draft')}
                   </Chip.Label>
                 </Chip>
               </div>
               <Card.Description className="text-xs capitalize">
-                Mode: {m.payload.mode.replace('_', ' ')}
+                {tx('Mode: {mode}', { mode: txWord(m.payload.mode) })}
               </Card.Description>
             </Card.Header>
             <Card.Footer className="flex justify-end gap-1.5">
               <Button size="sm" variant="primary" onPress={() => m._id && void publish(m._id)}>
-                <Send className="h-3.5 w-3.5 me-1" /> {m.publishedMessageId ? 'Update' : 'Publish'}
+                <Send className="h-3.5 w-3.5 me-1" /> {m.publishedMessageId ? tx('Update') : tx('Publish')}
               </Button>
               <Button size="sm" variant="outline" onPress={() => setEditing(JSON.parse(JSON.stringify(m)))}>
                 <Edit className="h-3.5 w-3.5" />
@@ -131,13 +136,13 @@ export function MessageBuilderPage() {
         <Modal.Container size="lg" className="max-w-5xl">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Heading>Message Builder Studio</Modal.Heading>
+              <Modal.Heading>{tx('Message Builder Studio')}</Modal.Heading>
             </Modal.Header>
             {editing && (
               <Modal.Body className="space-y-4 max-h-[75vh] overflow-y-auto">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label>Template Name (max 100)</Label>
+                    <Label>{tx('Template Name (max 100)')}</Label>
                     <Input
                       maxLength={100}
                       value={editing.name}
@@ -145,7 +150,7 @@ export function MessageBuilderPage() {
                     />
                   </div>
                   <div>
-                    <Label>Target Discord Channel</Label>
+                    <Label>{tx('Target Discord Channel')}</Label>
                     <SingleChannelPicker
                       value={editing.channelId}
                       onChange={(c) => setEditing({ ...editing, channelId: c ?? '' })}
@@ -160,10 +165,10 @@ export function MessageBuilderPage() {
             )}
             <Modal.Footer className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onPress={() => setEditing(null)}>
-                Cancel
+                {tx('Cancel')}
               </Button>
               <Button variant="primary" size="sm" onPress={() => void saveMsg()}>
-                Save Draft
+                {tx('Save Draft')}
               </Button>
             </Modal.Footer>
           </Modal.Dialog>

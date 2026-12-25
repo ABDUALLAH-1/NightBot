@@ -4,6 +4,8 @@ import { Button, Card, Chip, Input, Label, Switch, Tabs, TextArea, toast } from 
 import { Plus, Shield, Trash2 } from 'lucide-react';
 import {
   DASHBOARD_PAGE_KEYS,
+  PLUGINS_REGISTRY,
+  type DashboardPageKey,
   type DashboardPermissionsConfig,
   type GuildCoreSettings,
   type RbacEntry,
@@ -11,11 +13,17 @@ import {
 import { AppShell } from '../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../components/layout/UnsavedChangesBar.js';
 import { MultiChannelPicker } from '../components/common/ChannelPicker.js';
+import { SelectField } from '../components/common/fields.js';
 import { PluginHeader } from '../components/common/PluginHeader.js';
 import { MultiRolePicker, SingleRolePicker } from '../components/common/RolePicker.js';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
+import { tx, txListed, txWord } from '../i18n/tx.js';
+
+/** A dashboard page as its plugin is called, or the general pages. */
+const pageName = (key: DashboardPageKey) =>
+  txListed(PLUGINS_REGISTRY.find((p) => p.pageKey === key)?.defaultName ?? '') || txWord(key);
 
 export function SettingsPage() {
   const { guildId } = useParams();
@@ -48,10 +56,14 @@ export function SettingsPage() {
     setSaving(true);
     try {
       if (JSON.stringify(core) !== JSON.stringify(savedCore)) {
-        const res = await apiFetch<{ core: GuildCoreSettings }>(`/api/v1/guilds/${guildId}/settings/core`, {
-          method: 'PATCH',
-          body: JSON.stringify(core),
-        });
+        const res = await apiFetch<{ core: GuildCoreSettings; warnings?: string[] }>(
+          `/api/v1/guilds/${guildId}/settings/core`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify(core),
+          }
+        );
+        for (const warning of res.warnings ?? []) toast.warning(txListed(warning));
         setCore(res.core);
         setSavedCore(res.core);
       }
@@ -96,15 +108,15 @@ export function SettingsPage() {
           <Tabs.ListContainer>
             <Tabs.List>
               <Tabs.Tab id="core">
-                Core &amp; Exclusions
+                {tx('Core & Exclusions')}
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="profile">
-                Bot Server Profile
+                {tx('Bot Server Profile')}
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="permissions">
-                Dashboard Permissions ({rbac.entries.length}/50)
+                {tx('Dashboard Permissions ({count}/50)', { count: rbac.entries.length })}
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
@@ -114,13 +126,26 @@ export function SettingsPage() {
             <Card className="nb-glow-card">
               <Card.Content className="grid gap-5 sm:grid-cols-2 p-5">
                 <div className="space-y-1.5">
-                  <Label>Text Command Prefix</Label>
+                  <Label>{tx('Text Command Prefix')}</Label>
                   <Input
                     maxLength={5}
                     value={core.prefix}
                     onChange={(e) => setCore({ ...core, prefix: e.target.value })}
                   />
                 </div>
+
+                <SelectField
+                  label={tx('Bot Language')}
+                  hint={tx(
+                    'What NightBot writes in Discord. Default messages change with it; messages you edited stay the same.'
+                  )}
+                  value={core.language ?? 'en'}
+                  options={[
+                    ['en', 'English'],
+                    ['ar', 'العربية'],
+                  ]}
+                  onChange={(language) => setCore({ ...core, language })}
+                />
 
                 <div className="space-y-3 pt-2">
                   <Switch
@@ -131,7 +156,7 @@ export function SettingsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Enable Prefix Commands
+                      {tx('Enable Prefix Commands')}
                     </Switch.Content>
                   </Switch>
                   <Switch isSelected={core.restrictToMods} onChange={(v) => setCore({ ...core, restrictToMods: v })}>
@@ -139,7 +164,7 @@ export function SettingsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Restrict All Bot Commands to Mods/Admins
+                      {tx('Restrict All Bot Commands to Mods/Admins')}
                     </Switch.Content>
                   </Switch>
                   <Switch
@@ -150,7 +175,7 @@ export function SettingsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Restrict /say Command to Mods/Admins
+                      {tx('Restrict /say Command to Mods/Admins')}
                     </Switch.Content>
                   </Switch>
                   <Switch isSelected={core.useDiscordReply} onChange={(v) => setCore({ ...core, useDiscordReply: v })}>
@@ -158,7 +183,7 @@ export function SettingsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Use Native Discord Reply for Responses
+                      {tx('Use Native Discord Reply for Responses')}
                     </Switch.Content>
                   </Switch>
                   <Switch
@@ -169,13 +194,13 @@ export function SettingsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Respond Using Styled Embeds by Default
+                      {tx('Respond Using Styled Embeds by Default')}
                     </Switch.Content>
                   </Switch>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Globally Ignored Channels</Label>
+                  <Label>{tx('Globally Ignored Channels')}</Label>
                   <MultiChannelPicker
                     values={core.ignoredChannels}
                     onChange={(ignoredChannels) => setCore({ ...core, ignoredChannels })}
@@ -183,7 +208,7 @@ export function SettingsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Globally Ignored Roles</Label>
+                  <Label>{tx('Globally Ignored Roles')}</Label>
                   <MultiRolePicker
                     values={core.ignoredRoles}
                     onChange={(ignoredRoles) => setCore({ ...core, ignoredRoles })}
@@ -197,7 +222,7 @@ export function SettingsPage() {
             <Card className="nb-glow-card">
               <Card.Content className="grid gap-4 sm:grid-cols-2 p-5">
                 <div className="space-y-1.5">
-                  <Label>Custom Bot Nickname</Label>
+                  <Label>{tx('Custom Bot Nickname')}</Label>
                   <Input
                     value={core.botProfile.nickname}
                     placeholder="NightBot"
@@ -205,7 +230,7 @@ export function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Custom Avatar URL</Label>
+                  <Label>{tx('Custom Avatar URL')}</Label>
                   <Input
                     value={core.botProfile.avatarUrl}
                     placeholder="https://..."
@@ -215,7 +240,7 @@ export function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Custom Banner URL</Label>
+                  <Label>{tx('Custom Banner URL')}</Label>
                   <Input
                     value={core.botProfile.bannerUrl}
                     placeholder="https://..."
@@ -225,11 +250,11 @@ export function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Per-Server Bio</Label>
+                  <Label>{tx('Per-Server Bio')}</Label>
                   <TextArea
                     rows={3}
                     value={core.botProfile.bio}
-                    placeholder="Official moderation & community assistant..."
+                    placeholder={tx('Official moderation & community assistant...')}
                     onChange={(e) => setCore({ ...core, botProfile: { ...core.botProfile, bio: e.target.value } })}
                   />
                 </div>
@@ -239,10 +264,10 @@ export function SettingsPage() {
 
           <Tabs.Panel id="permissions" className="space-y-4">
             <Card className="nb-glow-card">
-              <Card.Header className="flex flex-wrap items-center justify-between gap-4 pb-2">
+              <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-4 pb-2">
                 <div className="flex items-center gap-2">
                   <Shield className="h-5 w-5 text-accent" />
-                  <Card.Title>Role-Based Dashboard Access</Card.Title>
+                  <Card.Title>{tx('Role-Based Dashboard Access')}</Card.Title>
                 </div>
                 {guildSummary?.guild.isOwner && (
                   <Switch isSelected={rbac.lockToOwnerOnly} onChange={(v) => setRbac({ ...rbac, lockToOwnerOnly: v })}>
@@ -250,7 +275,7 @@ export function SettingsPage() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      Lock Dashboard to Server Owner Only
+                      {tx('Lock Dashboard to Server Owner Only')}
                     </Switch.Content>
                   </Switch>
                 )}
@@ -258,7 +283,7 @@ export function SettingsPage() {
 
               <Card.Content className="space-y-5 p-5">
                 <div className="space-y-1.5">
-                  <Label>Manager Roles (Full Dashboard Access)</Label>
+                  <Label>{tx('Manager Roles (Full Dashboard Access)')}</Label>
                   <MultiRolePicker
                     values={rbac.managerRoles}
                     onChange={(managerRoles) => setRbac({ ...rbac, managerRoles })}
@@ -267,12 +292,12 @@ export function SettingsPage() {
 
                 <div className="border-t border-separator pt-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Label>Add Role Rule ({rbac.entries.length}/50)</Label>
+                    <Label>{tx('Add Role Rule ({count}/50)', { count: rbac.entries.length })}</Label>
                     <div className="w-64">
                       <SingleRolePicker
                         value={undefined}
                         onChange={addRbacEntry}
-                        placeholder="+ Add role RBAC entry..."
+                        placeholder={tx('+ Add role RBAC entry...')}
                       />
                     </div>
                   </div>
@@ -287,7 +312,7 @@ export function SettingsPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Chip size="sm" color="accent" variant="soft">
-                              <Chip.Label>{entry.targetType.toUpperCase()}</Chip.Label>
+                              <Chip.Label>{txWord(entry.targetType)}</Chip.Label>
                             </Chip>
                             <span className="font-semibold text-sm">{roleName}</span>
                           </div>
@@ -310,7 +335,7 @@ export function SettingsPage() {
                                 key={pageKey}
                                 className="rounded-lg border border-border bg-surface p-2 text-xs space-y-1.5"
                               >
-                                <div className="font-semibold capitalize text-accent">{pageKey.replace('-', ' ')}</div>
+                                <div className="font-semibold capitalize text-accent">{pageName(pageKey)}</div>
                                 <div className="flex flex-wrap gap-2">
                                   {(['view', 'create', 'edit', 'delete'] as const).map((act) => (
                                     <label key={act} className="inline-flex items-center gap-1 cursor-pointer">
@@ -329,7 +354,7 @@ export function SettingsPage() {
                                           setRbac({ ...rbac, entries: copy });
                                         }}
                                       />
-                                      <span className="capitalize">{act}</span>
+                                      <span>{txWord(act)}</span>
                                     </label>
                                   ))}
                                 </div>
@@ -343,7 +368,8 @@ export function SettingsPage() {
 
                   {rbac.entries.length === 0 && (
                     <p className="text-xs text-muted flex items-center gap-1.5">
-                      <Plus className="h-3.5 w-3.5" /> Add a role above to delegate scoped dashboard permissions.
+                      <Plus className="h-3.5 w-3.5" />{' '}
+                      {tx('Add a role above to delegate scoped dashboard permissions.')}
                     </p>
                   )}
                 </div>

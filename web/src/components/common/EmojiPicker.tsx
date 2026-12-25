@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Input } from '@heroui/react';
 import { Smile } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';
+import { tx } from '../../i18n/tx.js';
 
 const UNICODE_PRESETS = [
   '✅',
@@ -27,7 +28,7 @@ const UNICODE_PRESETS = [
 export function EmojiPicker({
   value,
   onSelect,
-  label = 'Emoji',
+  label = tx('Emoji'),
 }: {
   value?: string;
   onSelect: (emojiValue: string) => void;
@@ -48,9 +49,9 @@ export function EmojiPicker({
 
       {open && (
         <div className="absolute z-40 mt-1 w-72 rounded-xl border border-border bg-overlay p-3 shadow-xl space-y-2.5">
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search emojis..." />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search emojis...')} />
           <div>
-            <p className="mb-1 text-xs font-semibold text-muted">Standard</p>
+            <p className="mb-1 text-xs font-semibold text-muted">{tx('Standard')}</p>
             <div className="grid grid-cols-6 gap-1">
               {UNICODE_PRESETS.map((em) => (
                 <button
@@ -70,7 +71,7 @@ export function EmojiPicker({
 
           {customEmojis.length > 0 && (
             <div>
-              <p className="mb-1 text-xs font-semibold text-muted">Server Emojis</p>
+              <p className="mb-1 text-xs font-semibold text-muted">{tx('Server Emojis')}</p>
               <div className="grid max-h-36 grid-cols-6 gap-1 overflow-y-auto">
                 {customEmojis.map((ce) => (
                   <button

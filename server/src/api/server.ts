@@ -8,9 +8,15 @@ import { loadEnv } from '../config/env.js';
 import { createRateLimiter } from './rateLimit.js';
 import { registerAppealRoutes } from './routes/appeals.js';
 import { registerAuthRoutes } from './routes/auth.js';
+import { registerEventRoutes } from './routes/events.js';
 import { registerFormRoutes } from './routes/forms.js';
 import { registerGuildRoutes } from './routes/guilds.js';
+import { registerLevelRoutes } from './routes/levels.js';
 import { registerPluginRoutes } from './routes/plugins.js';
+import { registerSecurityRoutes } from './routes/security.js';
+import { registerSocialRoutes } from './routes/social.js';
+import { registerTicketRoutes } from './routes/tickets.js';
+import { registerVoiceRoutes } from './routes/voice.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerWebApp } from './webApp.js';
 
@@ -82,6 +88,12 @@ export async function createApiServer(discordClient: Client) {
   await registerPluginRoutes(app, discordClient);
   await registerFormRoutes(app, discordClient);
   await registerAppealRoutes(app, discordClient);
+  await registerSecurityRoutes(app, discordClient);
+  await registerTicketRoutes(app, discordClient);
+  await registerLevelRoutes(app, discordClient);
+  await registerEventRoutes(app, discordClient);
+  await registerVoiceRoutes(app, discordClient);
+  await registerSocialRoutes(app, discordClient);
 
   await registerWebApp(app, path.resolve(__dirname, '../../../web/dist'));
 

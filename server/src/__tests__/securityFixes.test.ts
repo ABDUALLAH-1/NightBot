@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { requiredLevelFor } from '../bot/commands/dispatcher.js';
 import { checkModerationTarget, memberMeetsLevel } from '../bot/commands/helpers.js';
-import { pruneAutomodState, safeListener } from '../bot/wireEvents.js';
+import { pruneAutomodState } from '../bot/plugins/automodActions.js';
+import { safeListener } from '../bot/safeListener.js';
 import { isSafeRedirect } from '../api/routes/auth.js';
 import { sanitizeAnswers, toPublicQuestions } from '../api/routes/forms.js';
 import {
@@ -78,15 +79,15 @@ describe('moderation target hierarchy', () => {
   const mod = fakeMember({ id: '222222222222222222', modPerm: true, top: 10 });
 
   it('blocks self, owner and bot', () => {
-    expect(checkModerationTarget(mod, null, '222222222222222222')).toMatch(/yourself/);
-    expect(checkModerationTarget(mod, null, OWNER_ID)).toMatch(/owner/);
-    expect(checkModerationTarget(mod, null, BOT_ID)).toMatch(/itself/);
+    expect(checkModerationTarget(mod, null, '222222222222222222')?.text).toMatch(/yourself/);
+    expect(checkModerationTarget(mod, null, OWNER_ID)?.text).toMatch(/owner/);
+    expect(checkModerationTarget(mod, null, BOT_ID)?.text).toMatch(/itself/);
   });
 
   it('blocks targets at or above the moderator, allows lower ones and non-members', () => {
     const higher = fakeMember({ id: '333333333333333333', top: 10 });
     const lower = fakeMember({ id: '333333333333333334', top: 5 });
-    expect(checkModerationTarget(mod, higher, '333333333333333333')).toMatch(/equal to or above/);
+    expect(checkModerationTarget(mod, higher, '333333333333333333')?.text).toMatch(/equal to or above/);
     expect(checkModerationTarget(mod, lower, '333333333333333334')).toBeNull();
     expect(checkModerationTarget(mod, null, '333333333333333335')).toBeNull();
   });

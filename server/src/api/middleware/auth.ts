@@ -4,6 +4,7 @@ import type { DashboardPageKey, RbacAction } from '@nightbot/shared';
 import { UserSessionModel } from '../../db/models/System.js';
 import { type GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { isQuarantined } from '../../services/quarantineService.js';
 import { checkDashboardPermission } from '../../services/permissionService.js';
 import { decryptToken } from '../../services/tokenCrypto.js';
 
@@ -143,6 +144,12 @@ export async function runGuildRbacCheck(
 
   if (!actor.member && !actor.isOwner) {
     return void reply.code(403).send({ error: 'NOT_A_MEMBER', message: 'You are not a member of this server.' });
+  }
+
+  // Dashboard access can be given to a person directly, so losing all roles is not enough to stop them.
+  const timedOut = (actor.member?.communicationDisabledUntilTimestamp ?? 0) > Date.now();
+  if (!actor.isOwner && timedOut && (await isQuarantined(guildId, user.userId))) {
+    return void reply.code(403).send({ error: 'QUARANTINED', message: 'You are in quarantine in this server.' });
   }
 
   if (!actorCan(cfg, actor, user.userId, pageKey, action)) {

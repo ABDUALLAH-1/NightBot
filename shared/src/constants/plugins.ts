@@ -5,8 +5,14 @@ export type PluginId =
   | 'auto-reply'
   | 'auto-slowmode'
   | 'ban-appeal'
+  | 'birthdays'
   | 'custom-commands'
   | 'forms'
+  | 'giveaways'
+  | 'invite-tracker'
+  | 'join-verification'
+  | 'levels'
+  | 'economy'
   | 'logging'
   | 'message-builder'
   | 'moderation'
@@ -14,8 +20,13 @@ export type PluginId =
   | 'recurring-reminders'
   | 'report'
   | 'roblox'
+  | 'security'
+  | 'server-backup'
+  | 'social-alerts'
   | 'starboard'
   | 'suggestions'
+  | 'tickets'
+  | 'voice'
   | 'welcome';
 
 export type DashboardPageKey = 'overview' | 'settings' | 'commands' | 'usage-logs' | Exclude<PluginId, 'settings'>;
@@ -116,6 +127,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: false,
   },
   {
+    id: 'birthdays',
+    slug: 'birthdays',
+    pageKey: 'birthdays',
+    nameKey: 'plugins.birthdays.name',
+    defaultName: 'Birthdays',
+    descriptionKey: 'plugins.birthdays.desc',
+    defaultDescription: 'Congratulate members on their birthday, with a role for the day.',
+    category: 'engagement',
+    icon: 'Cake',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
     id: 'custom-commands',
     slug: 'custom-commands',
     pageKey: 'custom-commands',
@@ -135,10 +159,75 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     nameKey: 'plugins.forms.name',
     defaultName: 'Forms',
     descriptionKey: 'plugins.forms.desc',
-    defaultDescription: 'Create multi-page applications, quizzes, and surveys with automated role/message actions.',
+    defaultDescription: 'Create applications, quizzes, and surveys with automated role/message actions.',
     category: 'engagement',
     icon: 'ClipboardList',
     hasCreateEditDelete: true,
+    defaultEnabled: false,
+  },
+  {
+    id: 'giveaways',
+    slug: 'giveaways',
+    pageKey: 'giveaways',
+    nameKey: 'plugins.giveaways.name',
+    defaultName: 'Giveaways',
+    descriptionKey: 'plugins.giveaways.desc',
+    defaultDescription: 'Give away prizes to random members, with requirements and bonus entries.',
+    category: 'engagement',
+    icon: 'Gift',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'invite-tracker',
+    slug: 'invite-tracker',
+    pageKey: 'invite-tracker',
+    nameKey: 'plugins.inviteTracker.name',
+    defaultName: 'Invite Tracker',
+    descriptionKey: 'plugins.inviteTracker.desc',
+    defaultDescription: 'See who invited whom, without fake accounts and people who left.',
+    category: 'engagement',
+    icon: 'Link2',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'join-verification',
+    slug: 'join-verification',
+    pageKey: 'join-verification',
+    nameKey: 'plugins.joinVerification.name',
+    defaultName: 'Join Verification',
+    descriptionKey: 'plugins.joinVerification.desc',
+    defaultDescription: 'Make new members prove they are real people before they can use the server.',
+    category: 'moderation',
+    icon: 'BadgeCheck',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'levels',
+    slug: 'levels',
+    pageKey: 'levels',
+    nameKey: 'plugins.levels.name',
+    defaultName: 'Levels',
+    descriptionKey: 'plugins.levels.desc',
+    defaultDescription: 'Members earn XP in chat and voice, level up, and unlock roles.',
+    category: 'engagement',
+    icon: 'Trophy',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'economy',
+    slug: 'economy',
+    pageKey: 'economy',
+    nameKey: 'plugins.economy.name',
+    defaultName: 'Economy',
+    descriptionKey: 'plugins.economy.desc',
+    defaultDescription: 'Members earn Coins and spend them on roles in the server’s shop.',
+    category: 'engagement',
+    icon: 'Coins',
+    hasCreateEditDelete: false,
     defaultEnabled: false,
   },
   {
@@ -174,7 +263,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     nameKey: 'plugins.moderation.name',
     defaultName: 'Moderation',
     descriptionKey: 'plugins.moderation.desc',
-    defaultDescription: 'Protect your community with 25 moderation commands, modlogs, notes, and preset reasons.',
+    defaultDescription: 'Protect your community with moderation commands, modlogs, notes, and preset reasons.',
     category: 'moderation',
     icon: 'ShieldCheck',
     hasCreateEditDelete: false,
@@ -233,6 +322,45 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: false,
   },
   {
+    id: 'security',
+    slug: 'security',
+    pageKey: 'security',
+    nameKey: 'plugins.security.name',
+    defaultName: 'Security',
+    descriptionKey: 'plugins.security.desc',
+    defaultDescription: 'Stop raids, server nukes, and hacked accounts, and quarantine members.',
+    category: 'moderation',
+    icon: 'Lock',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'server-backup',
+    slug: 'server-backup',
+    pageKey: 'server-backup',
+    nameKey: 'plugins.serverBackup.name',
+    defaultName: 'Server Backup',
+    descriptionKey: 'plugins.serverBackup.desc',
+    defaultDescription: 'Save a daily copy of your roles, channels, and settings, and rebuild what is missing.',
+    category: 'moderation',
+    icon: 'DatabaseBackup',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'social-alerts',
+    slug: 'social-alerts',
+    pageKey: 'social-alerts',
+    nameKey: 'plugins.socialAlerts.name',
+    defaultName: 'Social Alerts',
+    descriptionKey: 'plugins.socialAlerts.desc',
+    defaultDescription: 'Tell your members about new YouTube videos and Twitch and Kick streams.',
+    category: 'integrations',
+    icon: 'Radio',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
     id: 'starboard',
     slug: 'starboard',
     pageKey: 'starboard',
@@ -256,6 +384,32 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'Lightbulb',
     hasCreateEditDelete: true,
+    defaultEnabled: false,
+  },
+  {
+    id: 'tickets',
+    slug: 'tickets',
+    pageKey: 'tickets',
+    nameKey: 'plugins.tickets.name',
+    defaultName: 'Tickets',
+    descriptionKey: 'plugins.tickets.desc',
+    defaultDescription: 'Give members a private channel with your staff, and keep the conversation when it closes.',
+    category: 'engagement',
+    icon: 'Ticket',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'voice',
+    slug: 'voice',
+    pageKey: 'voice',
+    nameKey: 'plugins.voice.name',
+    defaultName: 'Voice Channels',
+    descriptionKey: 'plugins.voice.desc',
+    defaultDescription: 'Voice channels members make for themselves, and channels that count your members.',
+    category: 'engagement',
+    icon: 'AudioLines',
+    hasCreateEditDelete: false,
     defaultEnabled: false,
   },
   {

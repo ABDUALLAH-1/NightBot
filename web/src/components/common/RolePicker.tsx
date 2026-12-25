@@ -3,6 +3,7 @@ import { Button, Chip, Input } from '@heroui/react';
 import { AlertTriangle, Check, ChevronDown, X } from 'lucide-react';
 import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
+import { tx } from '../../i18n/tx.js';
 
 export function SingleRolePicker({
   value,
@@ -77,7 +78,7 @@ export function SingleRolePicker({
                   />
                   <span className="truncate">{role.name}</span>
                   {role.aboveBot && (
-                    <span title="Role sits above NightBot">
+                    <span title={tx('Role sits above NightBot')}>
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
                     </span>
                   )}
@@ -139,7 +140,7 @@ export function MultiRolePicker({
                   style={{ backgroundColor: !role || role.color === '#000000' ? '#3B82F6' : role.color }}
                 />
                 <Chip.Label>@{role?.name ?? id}</Chip.Label>
-                <button type="button" onClick={() => toggleId(id)} aria-label="Remove">
+                <button type="button" onClick={() => toggleId(id)} aria-label={tx('Remove')}>
                   <X className="h-3 w-3" />
                 </button>
               </Chip>
