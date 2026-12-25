@@ -1,7 +1,7 @@
 # NightBot all-in-one: plan
 
 **Date:** 2026-12-24
-**Status:** approved. Stages 1A, 1B, 2 and 3 are built and waiting for a test on "NightBot Test".
+**Status:** approved. Stages 1A, 1B, 2, 3 and 4 are built and waiting for a test on "NightBot Test".
 **Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
 
 ## Goal
@@ -107,6 +107,10 @@ Each stage is one release, tested on the "NightBot Test" bot before it is merged
 - Web leaderboard, off until staff turn it on.
 - One card system for Welcome and Levels: background, colours and text. It must draw Arabic names correctly.
 - Deleted messages and commands earn nothing.
+- Moderators can use `/xp`, but only administrators can change their own XP.
+- In voice, someone else has to be able to hear the member.
+- Card backgrounds are uploaded, never loaded from a link ([ADR 0004](../../adr/0004-card-backgrounds-are-uploaded.md)).
+- A card may be missing when memory is short. Then the same facts are sent as text.
 
 ## Stage 5: Giveaways, polls, Birthdays, Invite Tracker
 

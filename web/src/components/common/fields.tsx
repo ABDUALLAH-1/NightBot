@@ -54,6 +54,25 @@ export function TextField(props: {
   );
 }
 
+export function ColorField(props: { label: string; value: string; onChange: (next: string) => void }) {
+  const id = useId();
+  return (
+    <div>
+      <Label htmlFor={id}>{props.label}</Label>
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          type="color"
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+          className="h-9 w-12 cursor-pointer rounded-lg border border-border bg-transparent"
+        />
+        <code className="text-xs text-muted">{props.value.toUpperCase()}</code>
+      </div>
+    </div>
+  );
+}
+
 export function NumberField(props: {
   label: string;
   hint?: string;

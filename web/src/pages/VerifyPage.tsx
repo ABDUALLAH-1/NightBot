@@ -4,10 +4,10 @@ import { Button, Card } from '@heroui/react';
 import { CircleCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '../components/layout/AppShell.js';
-import { applyDocumentLanguage, type NightBotLang } from '../i18n/index.js';
+import type { NightBotLang } from '../i18n/index.js';
+import { useServerLanguage } from '../i18n/useServerLanguage.js';
 import { tx } from '../i18n/tx.js';
 import { apiFetch, type ApiError } from '../lib/api.js';
-import { useAuth } from '../lib/authContext.js';
 import { loadTurnstile } from '../lib/turnstile.js';
 
 interface VerifyInfo {
@@ -22,7 +22,6 @@ interface VerifyInfo {
 export function VerifyPage() {
   const { token } = useParams();
   const { t, i18n } = useTranslation();
-  const { authenticated, loading: signingIn } = useAuth();
   const [info, setInfo] = useState<VerifyInfo | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [passed, setPassed] = useState(false);
@@ -40,12 +39,7 @@ export function VerifyPage() {
       .catch((err: ApiError) => setProblem(err.message));
   }, [token]);
 
-  // A new member has never chosen a language here, so the page speaks the language of the server.
-  useEffect(() => {
-    if (!info || signingIn || authenticated) return;
-    applyDocumentLanguage(info.language);
-    void i18n.changeLanguage(info.language);
-  }, [info, signingIn, authenticated, i18n]);
+  useServerLanguage(info?.language);
 
   const send = useCallback(
     async (captcha: string) => {

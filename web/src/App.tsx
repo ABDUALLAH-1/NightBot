@@ -53,6 +53,8 @@ const ServerBackupPage = lazy(() =>
 );
 const TicketsPage = lazy(() => import('./pages/plugins/TicketsPage.js').then((m) => ({ default: m.TicketsPage })));
 const VerifyPage = lazy(() => import('./pages/VerifyPage.js').then((m) => ({ default: m.VerifyPage })));
+const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage.js').then((m) => ({ default: m.LeaderboardPage })));
+const LevelsPage = lazy(() => import('./pages/plugins/LevelsPage.js').then((m) => ({ default: m.LevelsPage })));
 const LoggingPage = lazy(() => import('./pages/plugins/LoggingPage.js').then((m) => ({ default: m.LoggingPage })));
 const MessageBuilderPage = lazy(() =>
   import('./pages/plugins/MessageBuilderPage.js').then((m) => ({ default: m.MessageBuilderPage }))
@@ -96,6 +98,7 @@ export function App() {
           <Route path="/account/roblox" element={<AccountRobloxPage />} />
           <Route path="/forms/:formId" element={<PublicFormPage />} />
           <Route path="/appeal/:guildOrVanity" element={<PublicBanAppealPage />} />
+          <Route path="/leaderboard/:guildId" element={<LeaderboardPage />} />
           <Route path="/verify/:token" element={<VerifyPage />} />
 
           <Route path="/dashboard/:guildId" element={<DashboardHome />} />
@@ -113,6 +116,7 @@ export function App() {
           <Route path="/dashboard/:guildId/forms/:formId" element={<FormEditorPage />} />
           <Route path="/dashboard/:guildId/forms/:formId/responses" element={<FormReviewPage />} />
           <Route path="/dashboard/:guildId/join-verification" element={<JoinVerificationPage />} />
+          <Route path="/dashboard/:guildId/levels" element={<LevelsPage />} />
           <Route path="/dashboard/:guildId/logging" element={<LoggingPage />} />
           <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />
           <Route path="/dashboard/:guildId/moderation" element={<ModerationPage />} />

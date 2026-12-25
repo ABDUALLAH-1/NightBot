@@ -28,11 +28,12 @@ const STORED_VALUES = [
   ...['integrations', 'all', 'getting-started', 'guides', 'plugins', 'reference'],
 ].map((value) => value.charAt(0).toUpperCase() + value.slice(1).replace(/[-_]/g, ' '));
 const UNITS = ['minutes', 'hours', 'days', 'weeks', 'months'];
-/** Permission names in the Security and Tickets status (securityHealth.ts, tickets.ts), and a schema message in shared. */
+/** Permission names in the Security and Tickets status (securityHealth.ts, tickets.ts), and schema messages in shared. */
 const SENT_BY_NAME = [
   ...['Manage Roles', 'Timeout Members', 'Kick Members', 'Ban Members', 'Manage Channels', 'View Audit Log'],
   ...['View Channels', 'Send Messages', 'Embed Links', 'Attach Files', 'Read Message History'],
   'Trusted Staff need a limit that is not lower than the normal one.',
+  'The highest XP cannot be lower than the lowest XP.',
 ];
 
 const messages = serverMessages([path.join(SERVER, 'api'), path.join(SERVER, 'services')]);

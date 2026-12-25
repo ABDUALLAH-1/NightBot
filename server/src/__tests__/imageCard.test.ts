@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- loose stand-ins for database objects */
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +10,7 @@ vi.mock('../db/models/Levels.js', () => ({
 }));
 
 const { cleanBackground, jpegSize, renderLevelCard, renderWelcomeCard } = await import('../services/imageCard.js');
-const { drawableName, drawableText } = await import('../services/cardText.js');
+const { directionOf, drawableName, drawableText } = await import('../services/cardText.js');
 
 const style = { backgroundColor: '#112233', accentColor: '#ff0000', textColor: '#ffffff' };
 const base = { guildId: 'g', cfg: { core: { language: 'en' as const } }, style, name: 'sara', avatarUrl: null };
@@ -50,6 +49,12 @@ describe('names on cards', () => {
     expect(drawableName('★·.·★', 'star')).toBe('star');
     expect(drawableName('a\u202eb\nc', 'x')).toBe('ab c');
     expect(drawableText('**Welcome** 🎉 Sara_1!')).toBe('Welcome Sara_1!');
+  });
+
+  it('are read in their own direction', () => {
+    expect(directionOf('أهلًا Sara!')).toBe('rtl');
+    expect(directionOf('12. Welcome سارة!')).toBe('ltr');
+    expect(directionOf('99')).toBe('ltr');
   });
 });
 

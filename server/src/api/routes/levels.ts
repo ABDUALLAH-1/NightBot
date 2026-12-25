@@ -1,4 +1,4 @@
-import { CARD_SIZE, ImageCardStyleSchema, levelProgress, WelcomeCardSchema } from '@nightbot/shared';
+import { ImageCardStyleSchema, levelProgress, WelcomeCardSchema } from '@nightbot/shared';
 import type { Client } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { CardBackgroundModel } from '../../db/models/Levels.js';
@@ -95,7 +95,7 @@ export async function registerLevelRoutes(app: FastifyInstance, discordClient: C
       if (clean === 'not_a_card_picture') {
         return reply.code(400).send({
           error: 'INVALID_PICTURE',
-          message: `This picture cannot be used. It must be a JPEG of ${CARD_SIZE.WIDTH} x ${CARD_SIZE.HEIGHT} pixels.`,
+          message: 'This picture cannot be used. Please try another one.',
         });
       }
 

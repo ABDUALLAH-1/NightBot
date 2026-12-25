@@ -4,7 +4,7 @@ import type { SKRSContext2D } from '@napi-rs/canvas';
 import { loadEnv } from '../config/env.js';
 import { CardBackgroundModel, type CardBackgroundDoc } from '../db/models/Levels.js';
 import { languageOf, tr, type HasLanguage } from '../i18n/index.js';
-import { drawableText, isolate } from './cardText.js';
+import { directionOf, drawableText, isolate } from './cardText.js';
 
 type Library = typeof import('@napi-rs/canvas');
 
@@ -108,6 +108,8 @@ function writeFitting(
   at: { x: number; y: number; width: number; size: number; minSize: number; weight: 400 | 700 }
 ): void {
   let { size } = at;
+  // Only the order of the letters; which side the text starts on stays as it is.
+  ctx.direction = directionOf(text);
   const setFont = () => (ctx.font = `${at.weight} ${size}px ${FONT}`);
   setFont();
   while (size > at.minSize && ctx.measureText(text).width > at.width) {

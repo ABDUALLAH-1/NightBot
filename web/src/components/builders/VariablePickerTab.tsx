@@ -33,6 +33,8 @@ const VARIABLE_CATALOG: Array<{ category: string; token: string; desc: string }>
   { category: 'Suggestions', token: '{form.1.answer}', desc: 'Answer to the first form question' },
   { category: 'Suggestions', token: '{reviewer}', desc: 'Who reviewed it (review actions only)' },
   { category: 'Suggestions', token: '{reviewer.reason}', desc: 'The reason they gave (review actions only)' },
+  { category: 'Levels', token: '{level}', desc: 'The level just reached (level-up message only)' },
+  { category: 'Levels', token: '{xp}', desc: 'All XP of the member (level-up message only)' },
   { category: 'Roblox', token: '{roblox.username}', desc: 'Verified Roblox username' },
   { category: 'Roblox', token: '{roblox.id}', desc: 'Verified Roblox user ID' },
   { category: 'Roblox', token: '{roblox.daysOld}', desc: 'Age of the Roblox account in days' },

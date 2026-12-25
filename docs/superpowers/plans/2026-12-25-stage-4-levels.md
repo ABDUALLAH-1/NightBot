@@ -32,5 +32,5 @@
 - [x] **1. Foundation.** Types, schema, defaults, plugin and command lists, level math, XP store.
 - [x] **2. Image Cards.** Drawing, names, queue, memory guard, backgrounds.
 - [x] **3. Levels in Discord.** Text and voice XP, rewards, announcements, rejoin, `/rank`, `/leaderboard`, `/xp`, Welcome cards.
-- [ ] **4. Dashboard.** API, Levels page, card editor with preview, web leaderboard.
-- [ ] **5. Verify.** Real browser and database, memory, regressions, release notes.
+- [x] **4. Dashboard.** API, Levels page, card editor with preview, web leaderboard.
+- [x] **5. Verify.** Real browser and database, memory, regressions, release notes.

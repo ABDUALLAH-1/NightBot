@@ -15,6 +15,7 @@ Tell me any word you would say differently, and I will change it everywhere.
 | Custom Commands | الأوامر المخصصة |
 | Forms | النماذج |
 | Join Verification | التحقق عند الدخول |
+| Levels | المستويات |
 | Logging | السجلات |
 | Message Builder | منشئ الرسائل |
 | Moderation | الإشراف |
@@ -126,6 +127,9 @@ Each works after the prefix, for example `n!حظر`.
 | report | بلاغ، إبلاغ |
 | suggest | اقتراح، اقترح |
 | ticket | تذكرة، تكت |
+| rank | مستوى، مستواي، رانك |
+| leaderboard | المتصدرين، المتصدرون، توب |
+| xp | خبرة، اكسبي |
 | verify | توثيق |
 | update | تحديث |
 | getroles | رتبي |

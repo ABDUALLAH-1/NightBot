@@ -239,12 +239,14 @@ export async function buildLeaderboard(
   cfg: GuildConfigDoc,
   wantedPage: number
 ): Promise<CommandReplyPayload> {
+  const load = (page: number) => topMembers(guild.id, page * PAGE_SIZE, PAGE_SIZE);
   let page = Math.max(0, wantedPage);
-  let { members, total } = await topMembers(guild.id, page * PAGE_SIZE, PAGE_SIZE);
-  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
+  const found = await load(page);
+  let { members } = found;
+  const lastPage = Math.max(0, Math.ceil(found.total / PAGE_SIZE) - 1);
   if (page > lastPage) {
     page = lastPage;
-    ({ members, total } = await topMembers(guild.id, page * PAGE_SIZE, PAGE_SIZE));
+    members = (await load(page)).members;
   }
   const lines = members.map((m, i) =>
     tr(cfg, '**{place}.** <@{user}> · level {level} · {xp} XP', {

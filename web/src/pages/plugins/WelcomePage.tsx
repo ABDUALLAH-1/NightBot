@@ -1,15 +1,60 @@
 import React from 'react';
 import { Button, Card, Input, Label, Switch } from '@heroui/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { WelcomeConfig, WelcomeMessageItem } from '@nightbot/shared';
+import { CARD_TEXT_LIMITS, type WelcomeCard, type WelcomeConfig, type WelcomeMessageItem } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
+import { CardStyleEditor, DEFAULT_CARD_STYLE } from '../../components/common/CardStyleEditor.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
+import { SwitchField, TextField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { UnifiedMessageEditor } from '../../components/builders/MessageEditorModal.js';
 import { useSectionConfig } from './useSectionConfig.js';
 import { tx } from '../../i18n/tx.js';
+
+function WelcomeCardEditor({ card, onChange }: { card?: WelcomeCard; onChange: (next: WelcomeCard) => void }) {
+  const value = card ?? {
+    enabled: false,
+    title: tx('Welcome {user.nick}!'),
+    subtitle: tx('You are member number {server.members}'),
+    style: DEFAULT_CARD_STYLE,
+  };
+  return (
+    <div className="space-y-4 rounded-xl border border-border bg-surface-secondary/40 p-3">
+      <SwitchField
+        label={tx('Add an Image Card')}
+        hint={tx('A picture with the avatar and name of the member.')}
+        value={value.enabled}
+        onChange={(enabled) => onChange({ ...value, enabled })}
+      />
+      {value.enabled && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              label={tx('Big Text')}
+              maxLength={CARD_TEXT_LIMITS.TITLE}
+              value={value.title}
+              onChange={(title) => onChange({ ...value, title })}
+            />
+            <TextField
+              label={tx('Small Text')}
+              maxLength={CARD_TEXT_LIMITS.SUBTITLE}
+              value={value.subtitle}
+              onChange={(subtitle) => onChange({ ...value, subtitle })}
+            />
+          </div>
+          <CardStyleEditor
+            page="welcome"
+            style={value.style}
+            previewBody={value}
+            onChange={(style) => onChange({ ...value, style })}
+          />
+        </>
+      )}
+    </div>
+  );
+}
 
 export function WelcomePage() {
   const { data, setData, loading, saving, dirty, save, reset } = useSectionConfig<WelcomeConfig>('welcome');
@@ -189,6 +234,15 @@ export function WelcomePage() {
                     </div>
                   </div>
                 )}
+
+                <WelcomeCardEditor
+                  card={item.card}
+                  onChange={(card) => {
+                    const copy = [...data.messages];
+                    copy[idx] = { ...item, card };
+                    setData({ ...data, messages: copy });
+                  }}
+                />
 
                 <UnifiedMessageEditor
                   value={item.message}

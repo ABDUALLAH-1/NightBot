@@ -32,6 +32,7 @@ Copy `.env.example` to `.env` and fill it in. The important values:
 | `PUBLIC_URL` | e.g. `https://nightbot.awtadlabs.com`; also the only origin allowed by CORS |
 | `MONGODB_URI`, `MONGODB_DB_NAME` | Database connection |
 | `SESSION_SECRET` | **Required in production**, 32+ random characters. Also encrypts the stored Discord tokens; changing it logs everyone out. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `CARD_MEMORY_LIMIT_MB` | Optional, default `350`. Above this, NightBot sends text instead of image cards |
 | `LOG_LEVEL` | Optional, default `warn` in production |
 | `CORS_ORIGINS` | Optional extra origins (comma separated) |
 
@@ -107,6 +108,10 @@ Server backups hold roles, channels, permissions, and settings: the last 7 daily
 They hold no messages and not who had which role. Quarantine remembers a member's roles until staff release them.
 For a ticket, NightBot stores who opened, handled, and closed it, when, and why. The conversation is never stored: it is
 posted as a file in the channel staff picked, and sent to the member.
+
+With Levels on, NightBot stores each member's XP, and their name and avatar address for the leaderboard. XP is kept when a
+member leaves, so they can continue later; staff can reset it with `/xp reset`. Uploaded card backgrounds are stored as
+small copies without hidden data, and deleted when no card uses them.
 
 ## Permissions model
 
