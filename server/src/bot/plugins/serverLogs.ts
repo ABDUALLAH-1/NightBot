@@ -11,6 +11,7 @@ import {
 import type { LoggingEventKey } from '@nightbot/shared';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
 import { findRecentAuditEntry } from '../../services/auditLog.js';
+import { isTemporaryVoice } from '../../services/tempVoice.js';
 import { tr, trDuration, type BotText, type HasLanguage } from '../../i18n/index.js';
 import { safeListener } from '../safeListener.js';
 import {
@@ -94,18 +95,19 @@ const DISCORD_AUTOMOD_ACTIONS: Partial<Record<AutoModerationActionType, BotText>
 export function wireServerLogs(client: Client): void {
   client.on(
     Events.ChannelCreate,
-    safeListener('ChannelCreate', (ch) =>
-      post(ch.guild, 'channelCreate', (cfg) => ({
+    safeListener('ChannelCreate', async (ch) => {
+      if (isTemporaryVoice(ch)) return;
+      await post(ch.guild, 'channelCreate', (cfg) => ({
         title: tr(cfg, 'Channel Created'),
         lines: [`<#${ch.id}> (**${ch.name}**)`, tr(cfg, '**Type:** {type}', { type: channelKind(cfg, ch) })],
         actor: { actions: [AuditLogEvent.ChannelCreate], targetId: ch.id },
-      }))
-    )
+      }));
+    })
   );
   client.on(
     Events.ChannelDelete,
     safeListener('ChannelDelete', async (ch) => {
-      if (ch.isDMBased()) return;
+      if (ch.isDMBased() || isTemporaryVoice(ch)) return;
       await post(ch.guild, 'channelDelete', (cfg) => ({
         title: tr(cfg, 'Channel Deleted'),
         lines: [`**#${ch.name}** (\`${ch.id}\`)`, tr(cfg, '**Type:** {type}', { type: channelKind(cfg, ch) })],
@@ -116,7 +118,10 @@ export function wireServerLogs(client: Client): void {
   client.on(
     Events.ChannelUpdate,
     safeListener('ChannelUpdate', async (before, after) => {
-      if (before.isDMBased() || after.isDMBased()) return;
+      if (before.isDMBased() || after.isDMBased() || isTemporaryVoice(after)) return;
+      // Live Counters change their name all day long.
+      const { voice } = await getGuildConfig(after.guild.id);
+      if (voice?.counters.some((c) => c.channelId === after.id)) return;
       await post(after.guild, 'channelUpdate', (cfg) => ({
         title: tr(cfg, 'Channel Updated'),
         lines: [`<#${after.id}>`],

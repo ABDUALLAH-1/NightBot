@@ -13,6 +13,7 @@ import {
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
   TicketsConfigSchema,
+  VoiceConfigSchema,
   WelcomeCardSchema,
   type DashboardPageKey,
   type MessagePayload,
@@ -88,6 +89,7 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   starboard: 'starboard',
   suggestions: 'suggestions',
   tickets: 'tickets',
+  voice: 'voice',
   welcome: 'welcome',
 };
 
@@ -101,6 +103,7 @@ const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   levels: LevelsConfigSchema,
   security: SecurityConfigSchema,
   tickets: TicketsConfigSchema,
+  voice: VoiceConfigSchema,
 };
 
 const INTERVAL_UNITS: RecurringIntervalUnit[] = ['minutes', 'hours', 'days', 'weeks', 'months'];

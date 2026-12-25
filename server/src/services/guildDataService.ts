@@ -6,6 +6,7 @@ import '../db/models/Levels.js';
 import '../db/models/Moderation.js';
 import '../db/models/Security.js';
 import '../db/models/Tickets.js';
+import '../db/models/Voice.js';
 import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
 import { invalidateGuildConfig } from './guildConfigCache.js';

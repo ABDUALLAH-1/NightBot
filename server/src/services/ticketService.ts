@@ -12,7 +12,7 @@ import {
   type TextChannel,
 } from 'discord.js';
 import type { TicketType } from '@nightbot/shared';
-import { buildNightEmbed, isMemberAdmin, isMemberMod } from '../bot/commands/helpers.js';
+import { buildNightEmbed, isMemberAdmin, isMemberMod, moderatorRoleIds } from '../bot/commands/helpers.js';
 import type { ModalAnswer, ModalFile } from '../bot/modalForm.js';
 import { allocateTicketNumber, type GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { TicketModel, type TicketDoc } from '../db/models/Tickets.js';
@@ -44,20 +44,8 @@ const CAN_TALK = [
 const talkingBits = (guild: Guild) => CAN_TALK.filter((bit) => guild.members.me?.permissions.has(bit) ?? true);
 
 /** Roles that see every Ticket of this type. Without any, the roles that make someone a moderator. */
-function staffRoleIds(guild: Guild, cfg: GuildConfigDoc, type: TicketType): string[] {
-  if (type.staffRoles.length > 0) return type.staffRoles.filter((id) => guild.roles.cache.has(id));
-  return [...guild.roles.cache.values()]
-    .filter(
-      (r) =>
-        cfg.moderation.moderatorRoles.includes(r.id) ||
-        // Administrators see every channel without being let in.
-        (!r.managed &&
-          r.id !== guild.id &&
-          !r.permissions.has(PermissionFlagsBits.Administrator) &&
-          (r.permissions.has(PermissionFlagsBits.ModerateMembers) || r.permissions.has(PermissionFlagsBits.BanMembers)))
-    )
-    .map((r) => r.id);
-}
+const staffRoleIds = (guild: Guild, cfg: GuildConfigDoc, type: TicketType): string[] =>
+  type.staffRoles.length > 0 ? type.staffRoles.filter((id) => guild.roles.cache.has(id)) : moderatorRoleIds(guild, cfg);
 
 export function isTicketStaff(member: GuildMember, cfg: GuildConfigDoc, typeId: string): boolean {
   const roles = cfg.tickets.types.find((t) => t.id === typeId)?.staffRoles ?? [];

@@ -25,6 +25,7 @@ import {
   type StarboardConfig,
   type SuggestionsConfig,
   type TicketsConfig,
+  type VoiceConfig,
   type WelcomeConfig,
 } from '@nightbot/shared';
 
@@ -126,6 +127,7 @@ export interface GuildConfigDoc {
   starboard: StarboardConfig;
   suggestions: SuggestionsConfig;
   tickets: TicketsConfig;
+  voice: VoiceConfig;
   /**
    * Where each ticket panel was posted, by panel id. Missing until the first one is posted.
    * Not a setting, so saving the page never overwrites it.
@@ -388,6 +390,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         message: { mode: 'text', content: '🎂 Happy birthday, {user}!', allowMentions: true },
       }),
     },
+    voice: { type: Schema.Types.Mixed, default: () => ({ creators: [], counters: [] }) },
     inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
     levels: {
       type: Schema.Types.Mixed,

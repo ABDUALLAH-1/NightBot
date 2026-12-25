@@ -411,6 +411,31 @@ export interface InviteTrackerConfig {
   minAccountDays: number;
 }
 
+export interface VoiceCreator {
+  id: string;
+  channelId?: string | null;
+  /** Where the new channels go. Empty means next to the Creator Channel. */
+  categoryId?: string | null;
+  nameTemplate: string;
+  /** 0 means no limit. */
+  userLimit: number;
+}
+
+export interface VoiceCounter {
+  id: string;
+  channelId?: string | null;
+  kind: 'members' | 'online' | 'voice' | 'boosts' | 'role';
+  /** Only for the kind `role`. */
+  roleId?: string | null;
+  /** The name of the channel, with {count} where the number goes. */
+  template: string;
+}
+
+export interface VoiceConfig {
+  creators: VoiceCreator[];
+  counters: VoiceCounter[];
+}
+
 export interface WelcomeMessageItem {
   id: string;
   type: 'join' | 'goodbye' | 'ban';

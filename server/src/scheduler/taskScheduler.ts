@@ -9,6 +9,8 @@ import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataServic
 import { endBirthdayRoles, runBirthdays } from '../services/birthdayService.js';
 import { prepareInvites } from '../services/inviteTracker.js';
 import { endDueGiveaways, refreshEntryCounts } from '../services/giveawayService.js';
+import { tidyTempVoice } from '../services/tempVoice.js';
+import { updateCounters } from '../services/voiceCounters.js';
 import { saveXpRegularly } from '../services/levelStore.js';
 import { runDailyBackups } from '../services/serverBackup.js';
 import { renewQuarantine } from '../services/quarantineService.js';
@@ -103,6 +105,8 @@ export class TaskScheduler {
       ['birthdays', () => runBirthdays(client)],
       ['birthday roles', () => endBirthdayRoles(client)],
       ['invites', () => prepareInvites(client)],
+      ['temporary channels', () => tidyTempVoice(client)],
+      ['live counters', () => updateCounters(client)],
       ['saving XP', () => saveXpRegularly()],
       ['backups', () => runDailyBackups(client)],
     ];

@@ -24,6 +24,7 @@ import {
   type SavedOverwrite,
   type ServerSnapshot,
 } from './serverSnapshot.js';
+import { tempVoiceIds } from './tempVoice.js';
 import { openTicketChannelIds } from './ticketService.js';
 
 const DAY_MS = 86_400_000;
@@ -39,7 +40,8 @@ export async function createBackup(
   kind: ServerBackupDoc['kind'],
   createdBy: string | null
 ): Promise<BackupInfo> {
-  const snapshot = await takeSnapshot(guild, await openTicketChannelIds(guild.id));
+  const [tickets, voice] = await Promise.all([openTicketChannelIds(guild.id), tempVoiceIds(guild.id)]);
+  const snapshot = await takeSnapshot(guild, new Set([...tickets, ...voice]));
   const doc = await ServerBackupModel.create({
     guildId: guild.id,
     kind,

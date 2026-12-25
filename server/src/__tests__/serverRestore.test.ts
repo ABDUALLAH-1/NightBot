@@ -11,8 +11,9 @@ const db = vi.hoisted(() => ({
 vi.mock('../services/idRemap.js', () => ({
   remapStoredIds: async (_guild: string, ids: Map<string, string>) => void (db.moved = ids),
 }));
-const tickets = vi.hoisted(() => ({ open: new Set<string>() }));
+const tickets = vi.hoisted(() => ({ open: new Set<string>(), voice: [] as string[] }));
 vi.mock('../services/ticketService.js', () => ({ openTicketChannelIds: async () => tickets.open }));
+vi.mock('../services/tempVoice.js', () => ({ tempVoiceIds: async () => tickets.voice }));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => ({ core: { language: 'en' } }) }));
 vi.mock('../db/models/GuildConfig.js', () => ({
   GuildConfigModel: { find: () => ({ select: () => ({ lean: async () => db.enabled.map((_id) => ({ _id })) }) }) },
@@ -245,11 +246,15 @@ describe('copies', () => {
     expect(db.docs[0]).toMatchObject({ roleCount: 3, channelCount: 4 });
   });
 
-  it('leave out open tickets, so a restore does not bring closed ones back', async () => {
+  it('leave out open tickets and temporary voice channels, so a restore does not bring them back', async () => {
     const s = town();
     tickets.open = new Set([s.rules.id]);
     await createBackup(s.guild, 'daily', null);
     tickets.open = new Set();
+    expect(db.docs.at(-1)).toMatchObject({ channelCount: 3 });
+    tickets.voice = [s.rules.id];
+    await createBackup(s.guild, 'daily', null);
+    tickets.voice = [];
     expect(db.docs.at(-1)).toMatchObject({ channelCount: 3 });
   });
 

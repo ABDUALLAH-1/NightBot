@@ -40,6 +40,9 @@ const SETTING_TYPES = new Set([
   'GiveawaysConfig',
   'BirthdaysConfig',
   'InviteTrackerConfig',
+  'VoiceConfig',
+  'VoiceCreator',
+  'VoiceCounter',
 ]);
 
 /** Types that receive settings under another name; reading these counts as reading the setting. */

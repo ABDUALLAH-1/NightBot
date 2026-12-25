@@ -3,6 +3,7 @@ import { NavLink, useParams } from 'react-router-dom';
 import { PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
 import {
   Activity,
+  AudioLines,
   Award,
   BadgeCheck,
   Bell,
@@ -63,6 +64,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   BadgeCheck,
   ClipboardList,
   Clock,
+  AudioLines,
   Cake,
   DatabaseBackup,
   Gift,
@@ -100,7 +102,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     },
     { key: ['levels', 'giveaways', 'birthdays', 'invite-tracker'], label: tx('Events & Rewards') },
     {
-      key: ['tickets', 'welcome', 'reaction-roles', 'suggestions', 'forms', 'starboard', 'roblox'],
+      key: ['tickets', 'voice', 'welcome', 'reaction-roles', 'suggestions', 'forms', 'starboard', 'roblox'],
       label: tx('Community & Integrations'),
     },
   ];

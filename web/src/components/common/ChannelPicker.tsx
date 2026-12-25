@@ -5,9 +5,12 @@ import { useAuth } from '../../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
 import { tx } from '../../i18n/tx.js';
 
+/** Discord's number for a normal voice channel. */
+const GUILD_VOICE = 2;
+
 interface PickerPropsBase {
   /** `postable` is any channel NightBot can post a suggestion in: text or forum. */
-  filter?: 'text' | 'category' | 'forum' | 'postable' | 'all';
+  filter?: 'text' | 'category' | 'forum' | 'postable' | 'voice' | 'all';
   placeholder?: string;
 }
 
@@ -29,6 +32,7 @@ export function SingleChannelPicker({
     return (guildSummary?.channels ?? []).filter((c) => {
       if (filter === 'category') return c.isCategory;
       if (filter === 'forum') return c.isForum;
+      if (filter === 'voice') return c.type === GUILD_VOICE;
       if (filter === 'postable') return (c.isText || c.isForum) && !c.isCategory;
       if (filter === 'text') return c.isText && !c.isCategory;
       return true;

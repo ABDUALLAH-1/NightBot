@@ -106,6 +106,20 @@ export function isMemberMod(member: GuildMember, cfg: GuildConfigDoc): boolean {
   );
 }
 
+/** Roles that make someone a moderator, to let them into a channel. Administrators see every channel anyway. */
+export const moderatorRoleIds = (guild: Guild, cfg: GuildConfigDoc): string[] =>
+  [...guild.roles.cache.values()]
+    .filter(
+      (r) =>
+        cfg.moderation.moderatorRoles.includes(r.id) ||
+        (!r.managed &&
+          r.id !== guild.id &&
+          !r.permissions.has(PermissionsBitField.Flags.Administrator) &&
+          (r.permissions.has(PermissionsBitField.Flags.ModerateMembers) ||
+            r.permissions.has(PermissionsBitField.Flags.BanMembers)))
+    )
+    .map((r) => r.id);
+
 export type CommandPermissionLevel = 'everyone' | 'moderator' | 'admin';
 
 /** Whether a member meets a command's required level (owner/admin > moderator > everyone). */

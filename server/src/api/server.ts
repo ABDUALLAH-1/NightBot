@@ -15,6 +15,7 @@ import { registerLevelRoutes } from './routes/levels.js';
 import { registerPluginRoutes } from './routes/plugins.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerTicketRoutes } from './routes/tickets.js';
+import { registerVoiceRoutes } from './routes/voice.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerWebApp } from './webApp.js';
 
@@ -90,6 +91,7 @@ export async function createApiServer(discordClient: Client) {
   await registerTicketRoutes(app, discordClient);
   await registerLevelRoutes(app, discordClient);
   await registerEventRoutes(app, discordClient);
+  await registerVoiceRoutes(app, discordClient);
 
   await registerWebApp(app, path.resolve(__dirname, '../../../web/dist'));
 

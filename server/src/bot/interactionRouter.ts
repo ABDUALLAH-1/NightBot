@@ -32,6 +32,7 @@ import {
   readSuggestionForm,
   SUGGESTION_OPEN_ID,
 } from './plugins/suggestions.js';
+import { handleVoiceInteraction, isVoiceId } from './plugins/tempVoice.js';
 import { handleTicketInteraction, isTicketId } from './plugins/tickets.js';
 
 const USER_MENU_COMMANDS: Record<string, string> = {
@@ -89,6 +90,7 @@ async function routeButton(interaction: ButtonInteraction): Promise<void> {
   if (isRobloxPrompt(id)) return handleRobloxButton(interaction);
   if (id === JOIN_CHECK_ID) return handleJoinCheckButton(interaction);
   if (isTicketId(id)) return handleTicketInteraction(interaction);
+  if (isVoiceId(id)) return handleVoiceInteraction(interaction);
   if (isGiveawayButton(id)) return handleGiveawayButton(interaction);
   if (isLeaderboardButton(id)) return handleLeaderboardButton(interaction);
 }
@@ -98,6 +100,7 @@ async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
   if (isSuggestionReason(interaction.customId)) return handleSuggestionReason(interaction);
   if (isRobloxPrompt(interaction.customId)) return handleRobloxForm(interaction);
   if (isTicketId(interaction.customId)) return handleTicketInteraction(interaction);
+  if (isVoiceId(interaction.customId)) return handleVoiceInteraction(interaction);
   const cfg = await getGuildConfig(interaction.guild.id);
   const moderation = readModerationForm(interaction, cfg);
   if (moderation) {
@@ -131,6 +134,7 @@ export async function routeInteraction(interaction: Interaction): Promise<void> 
   if (interaction.isAutocomplete()) return handleSlashAutocomplete(interaction);
   if (interaction.isButton()) return routeButton(interaction);
   if (interaction.isModalSubmit()) return routeForm(interaction);
+  if (interaction.isUserSelectMenu() && isVoiceId(interaction.customId)) return handleVoiceInteraction(interaction);
   if (interaction.isMessageContextMenuCommand()) return routeMessageMenu(interaction);
   if (interaction.isUserContextMenuCommand()) {
     const command = USER_MENU_COMMANDS[interaction.commandName];

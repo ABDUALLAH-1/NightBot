@@ -32,9 +32,11 @@ const UNITS = ['minutes', 'hours', 'days', 'weeks', 'months'];
 const SENT_BY_NAME = [
   ...['Manage Roles', 'Timeout Members', 'Kick Members', 'Ban Members', 'Manage Channels', 'View Audit Log'],
   ...['View Channels', 'Send Messages', 'Embed Links', 'Attach Files', 'Read Message History'],
+  ...['Move Members', 'Connect'],
   'Trusted Staff need a limit that is not lower than the normal one.',
   'The highest XP cannot be lower than the lowest XP.',
   'This time zone does not exist.',
+  'The name of a counter needs {count} where the number goes.',
 ];
 
 const messages = serverMessages([path.join(SERVER, 'api'), path.join(SERVER, 'services')]);

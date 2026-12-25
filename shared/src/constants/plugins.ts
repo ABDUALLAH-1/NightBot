@@ -24,6 +24,7 @@ export type PluginId =
   | 'starboard'
   | 'suggestions'
   | 'tickets'
+  | 'voice'
   | 'welcome';
 
 export type DashboardPageKey = 'overview' | 'settings' | 'commands' | 'usage-logs' | Exclude<PluginId, 'settings'>;
@@ -367,6 +368,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultDescription: 'Give members a private channel with your staff, and keep the conversation when it closes.',
     category: 'engagement',
     icon: 'Ticket',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'voice',
+    slug: 'voice',
+    pageKey: 'voice',
+    nameKey: 'plugins.voice.name',
+    defaultName: 'Voice Channels',
+    descriptionKey: 'plugins.voice.desc',
+    defaultDescription: 'Voice channels members make for themselves, and channels that count your members.',
+    category: 'engagement',
+    icon: 'AudioLines',
     hasCreateEditDelete: false,
     defaultEnabled: false,
   },

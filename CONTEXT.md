@@ -112,6 +112,18 @@ _Avoid_: Date of birth, age
 One member who joined with someone's invite, counts as real, and is still here.
 _Avoid_: Invite on its own, referral, points
 
+**Creator Channel**:
+A voice channel that gives everyone who joins it a Temporary Channel of their own.
+_Avoid_: Lobby, hub, generator
+
+**Temporary Channel**:
+A voice channel NightBot makes for one member, who controls it with buttons. It is deleted when it is empty.
+_Avoid_: Private room, temp VC
+
+**Live Counter**:
+A voice channel nobody can join, whose name shows a number such as how many members there are.
+_Avoid_: Stats channel, statistics
+
 **Coins**:
 The play currency members earn and spend inside one server. It has no real-money value.
 _Avoid_: Points, credits, XP

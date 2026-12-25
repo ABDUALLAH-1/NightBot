@@ -15,7 +15,8 @@ export type VariableScope =
   | 'reminder'
   | 'ban_appeal'
   | 'levels'
-  | 'birthdays';
+  | 'birthdays'
+  | 'voice';
 
 export interface UserVar {
   id: string;

@@ -70,6 +70,7 @@ function interaction(kind: string, over: object = {}) {
       isAutocomplete: is('autocomplete'),
       isButton: is('button'),
       isModalSubmit: is('modal'),
+      isUserSelectMenu: is('user list'),
       isMessageContextMenuCommand: is('message'),
       isUserContextMenuCommand: is('user'),
       user: { id: USER, username: 'sam' },

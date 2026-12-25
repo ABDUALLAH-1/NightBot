@@ -342,4 +342,7 @@ export const SHARED_ARABIC = {
   'Start a Discord poll with up to 10 answers.': 'بدء تصويت في ديسكورد بعشرة خيارات كحد أقصى.',
   'Share your birthday, or see the next ones.': 'إضافة عيد ميلادك أو عرض أعياد الميلاد القادمة.',
   'Show how many people a member invited, or who invited the most.': 'عرض عدد من دعاهم العضو، أو أكثر من دعا أعضاء.',
+  'Voice Channels': 'القنوات الصوتية',
+  'Voice channels members make for themselves, and channels that count your members.':
+    'قنوات صوتية ينشئها الأعضاء لأنفسهم، وقنوات تعرض عدد الأعضاء.',
 } as const satisfies Record<string, string>;

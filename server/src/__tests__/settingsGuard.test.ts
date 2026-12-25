@@ -10,6 +10,8 @@ const NOT_READ_BY_THE_SERVER: Record<string, string> = {
   'LevelReward.id': 'only identifies the row in the editor',
   'PrivateChannelLogRule.id': 'only identifies the row in the editor',
   'RobloxBind.id': 'only identifies the row in the editor',
+  'VoiceCounter.id': 'only identifies the row in the editor',
+  'VoiceCreator.id': 'only identifies the row in the editor',
   'WelcomeMessageItem.id': 'only identifies the row in the editor',
   'BanAppealConfig.appearance.accentColor': 'used by the public appeal page in the browser',
   'BanAppealConfig.appearance.bannerUrl': 'used by the public appeal page in the browser',

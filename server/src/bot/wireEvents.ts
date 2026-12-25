@@ -5,6 +5,7 @@ import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } 
 import { removeBirthday } from '../services/birthdayService.js';
 import { endInvite, forgetInviteCounts, onInviteCreated, onInviteDeleted } from '../services/inviteTracker.js';
 import { setInServer } from '../services/levelStore.js';
+import { forgetTempVoice, handleVoiceMove } from '../services/tempVoice.js';
 import { endTicketOfChannel, noteOpenerLeft } from '../services/ticketService.js';
 import { handlePrefixMessage } from './commands/dispatcher.js';
 import { isMemberMod } from './commands/helpers.js';
@@ -94,8 +95,9 @@ export function wireBotEvents(client: Client): void {
 
   client.on(
     Events.ChannelDelete,
-    safeListener('ChannelDelete (tickets)', async (channel) => {
+    safeListener('ChannelDelete (tickets, voice)', async (channel) => {
       if (channel.isDMBased()) return;
+      if (channel.isVoiceBased()) await forgetTempVoice(channel.id);
       await endTicketOfChannel(channel.guild.id, channel.id, await getGuildConfig(channel.guild.id));
     })
   );
@@ -285,6 +287,13 @@ export function wireBotEvents(client: Client): void {
         },
       });
     })
+  );
+
+  client.on(
+    Events.VoiceStateUpdate,
+    safeListener('VoiceStateUpdate (temporary channels)', async (before, after) =>
+      handleVoiceMove(before, after, await getGuildConfig(after.guild.id))
+    )
   );
 
   client.on(
