@@ -47,6 +47,18 @@ Join Verification can send new members to a check on your website. It needs two 
 NightBot does not send the visitor's IP address to Cloudflare or store it. The visitor's browser does load Cloudflare's
 script, on that page only.
 
+### Twitch and Kick alerts (optional)
+
+Social Alerts needs no key for YouTube.
+
+- **Twitch:** at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps), register an application (any redirect
+  address, category "Application Integration"), then put its client ID and a new secret in `TWITCH_CLIENT_ID` and
+  `TWITCH_CLIENT_SECRET`.
+- **Kick:** in your Kick account settings, open **Developer**, create an app, and put its client ID and secret in
+  `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET`.
+
+Restart NightBot after changing `.env`.
+
 ## Development
 
 ```powershell

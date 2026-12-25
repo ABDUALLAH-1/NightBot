@@ -28,6 +28,7 @@ Tell me any word you would say differently, and I will change it everywhere.
 | Roblox | روبلوكس |
 | Security | الحماية |
 | Server Backup | النسخ الاحتياطي للسيرفر |
+| Social Alerts | تنبيهات المنصات |
 | Starboard | لوحة النجوم |
 | Suggestions | الاقتراحات |
 | Tickets | التذاكر |

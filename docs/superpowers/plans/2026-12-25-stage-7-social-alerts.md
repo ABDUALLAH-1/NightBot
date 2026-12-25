@@ -20,5 +20,5 @@
 ## Tasks
 
 - [x] **1. Services and alert logic.**
-- [ ] **2. Dashboard and API.**
+- [x] **2. Dashboard and API.**
 - [ ] **3. Verify,** release notes, and check the formats against the real services.
