@@ -2,9 +2,9 @@
 
 Spec: Stage 9 of `docs/superpowers/specs/2026-12-24-all-in-one-design.md` (decisions 23 and 33).
 
-- [ ] **1. Bot:** wallets, earnings (daily, messages, levels), sending, staff changes, shop, timed roles, commands.
-- [ ] **2. Dashboard and API** in both languages.
-- [ ] **3. Verify** end to end and write release notes.
+- [x] **1. Bot:** wallets, earnings (daily, messages, levels), sending, staff changes, shop, timed roles, commands.
+- [x] **2. Dashboard and API** in both languages.
+- [x] **3. Verify** end to end and write release notes.
 
 ## Review focus
 

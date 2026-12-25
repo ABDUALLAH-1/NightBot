@@ -19,6 +19,7 @@ Tell me any word you would say differently, and I will change it everywhere.
 | Invite Tracker | متتبع الدعوات |
 | Join Verification | التحقق عند الدخول |
 | Levels | المستويات |
+| Economy | الاقتصاد |
 | Logging | السجلات |
 | Message Builder | منشئ الرسائل |
 | Moderation | الإشراف |
@@ -133,6 +134,10 @@ Each works after the prefix, for example `n!حظر`.
 | suggest | اقتراح، اقترح |
 | ticket | تذكرة، تكت |
 | afk | غائب، مشغول |
+| coins | عملاتي، رصيدي |
+| daily | يومي، المكافأة |
+| shop | المتجر، متجر |
+| bank | البنك، العملات |
 | highlight | تنبيهي، كلماتي |
 | giveaway | سحب، قيف، جيف |
 | poll | تصويت، استطلاع |
