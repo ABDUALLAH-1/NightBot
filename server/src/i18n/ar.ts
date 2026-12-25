@@ -722,4 +722,34 @@ export const BOT_ARABIC = {
   'There is nobody left to draw.': 'لم يبقَ أحد يمكن اختياره.',
   'Usage: {usage}\nA poll needs 2 to 10 answers with up to 55 characters each, and runs for 1 hour to 32 days.':
     'طريقة الاستخدام: {usage}\nيحتاج التصويت إلى إجابتين على الأقل و10 كحد أقصى، بطول 55 حرفًا لكل إجابة، ومدته من ساعة إلى 32 يومًا.',
+  'The birthday is over': 'انتهى عيد الميلاد',
+  Birthday: 'عيد ميلاد',
+  'Birthdays are off in this server.': 'أعياد الميلاد معطلة في هذا السيرفر.',
+  'Write the day and then the month, for example `25 12` for 25 December.':
+    'اكتب اليوم ثم الشهر، مثل `25 12` ليوم 25 ديسمبر.',
+  'Saved: **{date}**. Everyone in this server can see it. NightBot never asks for the year.':
+    'تم الحفظ: **{date}**. يستطيع كل من في السيرفر رؤيته، ولا يطلب NightBot السنة أبدًا.',
+  'Your birthday was deleted.': 'تم حذف عيد ميلادك.',
+  'You have not shared a birthday.': 'لم تضف عيد ميلادك.',
+  'This member has not shared a birthday.': 'لم يضف هذا العضو عيد ميلاده.',
+  '🎂 <@{user}>: **{date}**': '🎂 <@{user}>: **{date}**',
+  'Next birthdays': 'أعياد الميلاد القادمة',
+  'Nobody has shared a birthday yet. Be the first with `/birthday set`.':
+    'لم يضف أحد عيد ميلاده بعد. كن الأول باستخدام `/birthday set`.',
+  'The Invite Tracker is off in this server.': 'متتبع الدعوات معطل في هذا السيرفر.',
+  '**{place}.** <@{user}> · {count}': '**{place}.** <@{user}> · {count}',
+  'Most invites': 'الأكثر دعوة للأعضاء',
+  'Nobody has invited anyone yet.': 'لم يدعُ أحد أي عضو بعد.',
+  'Invites of {name}': 'دعوات {name}',
+  '**Invites:** {count}': '**الدعوات:** {count}',
+  '**Left again:** {count}': '**غادروا:** {count}',
+  '**Fake:** {count}': '**وهمية:** {count}',
+  'New member': 'عضو جديد',
+  '**Invited by:** <@{user}> with `{code}`': '**الداعي:** <@{user}> بالرابط `{code}`',
+  '**Joined with:** the address of the server (`{code}`)': '**طريقة الدخول:** رابط السيرفر المخصص (`{code}`)',
+  '**Invited by:** NightBot could not tell.': '**الداعي:** لم يتمكن NightBot من معرفته.',
+  'This does not count, because they invited themselves.': 'لا تُحتسب هذه الدعوة، لأن العضو دعا نفسه.',
+  'This does not count, because the account is only {days} days old.':
+    'لا تُحتسب هذه الدعوة، لأن عمر الحساب بالأيام {days} فقط.',
+  '**Invites of <@{user}>:** {count}': '**دعوات <@{user}>:** {count}',
 } as const satisfies Record<string, string>;

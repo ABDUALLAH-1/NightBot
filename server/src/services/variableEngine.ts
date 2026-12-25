@@ -14,7 +14,8 @@ export type VariableScope =
   | 'report'
   | 'reminder'
   | 'ban_appeal'
-  | 'levels';
+  | 'levels'
+  | 'birthdays';
 
 export interface UserVar {
   id: string;
@@ -144,6 +145,8 @@ export interface VariableContext {
     code?: string;
     uses?: number;
     inviter?: UserVar;
+    /** Written when it is not known who invited the member. */
+    unknown?: string;
   };
   boostCount?: number;
   nowMs?: number;
@@ -513,7 +516,10 @@ function lookupSimpleVariable(
   if (root === 'invite' && ctx.invite) {
     if (parts[1] === 'code') return ctx.invite.code ?? '';
     if (parts[1] === 'uses') return String(ctx.invite.uses ?? 0);
-    if (parts[1] === 'inviter') return lookupUserField(ctx.invite.inviter, parts.slice(2).join('.') || undefined);
+    if (parts[1] === 'inviter') {
+      if (!ctx.invite.inviter) return ctx.invite.unknown;
+      return lookupUserField(ctx.invite.inviter, parts.slice(2).join('.') || undefined);
+    }
   }
 
   if (inner === 'boosts' && ctx.boostCount !== undefined) {

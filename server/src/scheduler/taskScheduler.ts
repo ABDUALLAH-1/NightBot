@@ -6,6 +6,8 @@ import { ModCaseModel } from '../db/models/Moderation.js';
 import { renderMessagePayload } from '../services/messageRenderer.js';
 import { getGuildConfig } from '../services/guildConfigCache.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
+import { endBirthdayRoles, runBirthdays } from '../services/birthdayService.js';
+import { prepareInvites } from '../services/inviteTracker.js';
 import { endDueGiveaways, refreshEntryCounts } from '../services/giveawayService.js';
 import { saveXpRegularly } from '../services/levelStore.js';
 import { runDailyBackups } from '../services/serverBackup.js';
@@ -98,6 +100,9 @@ export class TaskScheduler {
       ['voice XP', () => awardVoiceXp(client)],
       ['giveaways', () => endDueGiveaways(client)],
       ['giveaway counts', () => refreshEntryCounts(client)],
+      ['birthdays', () => runBirthdays(client)],
+      ['birthday roles', () => endBirthdayRoles(client)],
+      ['invites', () => prepareInvites(client)],
       ['saving XP', () => saveXpRegularly()],
       ['backups', () => runDailyBackups(client)],
     ];

@@ -524,6 +524,35 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
       ],
     }),
   },
+  birthday: {
+    subcommands: {
+      set: {
+        description: 'Share your birthday in this server, without the year',
+        options: [
+          { name: 'day', description: 'Day of the month', type: 'integer', required: true, min: 1, max: 31 },
+          { name: 'month', description: 'Month as a number', type: 'integer', required: true, min: 1, max: 12 },
+        ],
+        toArgs: (v) => ({ args: ['set', String(v.day), String(v.month)] }),
+      },
+      remove: { description: 'Delete your birthday', toArgs: () => ({ args: ['remove'] }) },
+      show: {
+        description: 'Show the birthday of a member',
+        options: [user('Whose birthday (default: you)', false)],
+        toArgs: (v) => ({ args: ['show', ...(v.user ? [String(v.user)] : [])] }),
+      },
+      next: { description: 'Show the next birthdays', toArgs: () => ({ args: ['next'] }) },
+    },
+  },
+  invites: {
+    subcommands: {
+      show: {
+        description: 'Show how many people a member invited',
+        options: [user('Whose invites (default: you)', false)],
+        toArgs: (v) => ({ args: ['show', ...(v.user ? [String(v.user)] : [])] }),
+      },
+      top: { description: 'Show who invited the most people', toArgs: () => ({ args: ['top'] }) },
+    },
+  },
   rank: { options: [user('Whose level to show (default: you)', false)], toArgs: pick('user') },
   leaderboard: {
     options: [{ name: 'page', description: 'Which page to show', type: 'integer', min: 1, max: 10_000 }],

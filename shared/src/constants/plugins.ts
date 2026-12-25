@@ -184,7 +184,7 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     descriptionKey: 'plugins.inviteTracker.desc',
     defaultDescription: 'See who invited whom, without fake accounts and people who left.',
     category: 'engagement',
-    icon: 'Link',
+    icon: 'Link2',
     hasCreateEditDelete: false,
     defaultEnabled: false,
   },

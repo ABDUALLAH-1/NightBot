@@ -5,6 +5,7 @@ import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { attachCard, hasContent } from '../../services/cardMessage.js';
 import { drawableName } from '../../services/cardText.js';
 import { renderWelcomeCard } from '../../services/imageCard.js';
+import type { InviteInfo } from '../../services/inviteTracker.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { resolveVariables, type VariableContext } from '../../services/variableEngine.js';
 
@@ -56,7 +57,8 @@ async function welcomeCard(
 async function dispatchWelcomeMessages(
   member: GuildMember | PartialGuildMember,
   kind: WelcomeMessageItem['type'],
-  cfg: GuildConfigDoc
+  cfg: GuildConfigDoc,
+  invite: InviteInfo | null = null
 ): Promise<void> {
   if (!cfg.enabledPlugins?.welcome) return;
   const w = cfg.welcome;
@@ -89,6 +91,16 @@ async function dispatchWelcomeMessages(
         createdAtMs: member.user?.createdTimestamp,
         joinedAtMs: member.joinedTimestamp,
       },
+      ...(invite && {
+        invite: {
+          code: invite.code ?? '',
+          uses: invite.credits,
+          unknown: tr(cfg, 'Unknown'),
+          ...(invite.inviterId && {
+            inviter: { id: invite.inviterId, username: invite.inviterName ?? tr(cfg, 'Unknown') },
+          }),
+        },
+      }),
     };
     const rendered = attachCard(
       await renderMessagePayload(item.message as MessagePayload, context),
@@ -113,10 +125,15 @@ async function dispatchWelcomeMessages(
   }
 }
 
-export async function handleMemberWelcomeJoin(member: GuildMember, cfg: GuildConfigDoc): Promise<void> {
+/** `invite` is only known while the Invite Tracker is on. */
+export async function handleMemberWelcomeJoin(
+  member: GuildMember,
+  cfg: GuildConfigDoc,
+  invite: InviteInfo | null = null
+): Promise<void> {
   if (cfg.welcome.waitForMembershipScreening && member.pending) return;
   await assignAutoroles(member, cfg);
-  await dispatchWelcomeMessages(member, 'join', cfg);
+  await dispatchWelcomeMessages(member, 'join', cfg, invite);
 }
 
 const BAN_NOTICE_WAIT_MS = 1_500;

@@ -2,6 +2,8 @@ import { Events, MessageFlags, type Client } from 'discord.js';
 import { MessageCacheModel } from '../db/models/System.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
 import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
+import { removeBirthday } from '../services/birthdayService.js';
+import { endInvite, forgetInviteCounts, onInviteCreated, onInviteDeleted } from '../services/inviteTracker.js';
 import { setInServer } from '../services/levelStore.js';
 import { endTicketOfChannel, noteOpenerLeft } from '../services/ticketService.js';
 import { handlePrefixMessage } from './commands/dispatcher.js';
@@ -98,6 +100,20 @@ export function wireBotEvents(client: Client): void {
     })
   );
 
+  // A fresh connection, not a resumed one: joins in between were missed.
+  client.on(
+    Events.ShardReady,
+    safeListener('ShardReady (tracker)', async () => forgetInviteCounts())
+  );
+  client.on(
+    Events.InviteCreate,
+    safeListener('InviteCreate (tracker)', async (invite) => onInviteCreated(invite))
+  );
+  client.on(
+    Events.InviteDelete,
+    safeListener('InviteDelete (tracker)', async (invite) => onInviteDeleted(invite))
+  );
+
   client.on(Events.InteractionCreate, safeListener('InteractionCreate', routeInteraction));
 
   client.on(
@@ -111,8 +127,11 @@ export function wireBotEvents(client: Client): void {
   client.on(
     Events.GuildMemberRemove,
     safeListener('GuildMemberRemove', async (member) => {
+      // Also for a Raid: its first accounts were let in before it was noticed.
+      await endInvite(member.guild.id, member.id);
       if (wasRemovedByRaid(member.guild.id, member.id)) return;
       const cfg = await getGuildConfig(member.guild.id);
+      await removeBirthday(member.guild, member.id, cfg);
       // Nobody welcomed them, so there is nobody to say goodbye to.
       if (!needsJoinVerification(member, cfg)) await handleMemberWelcomeLeave(member, cfg);
       await setInServer(member.guild.id, member.id, false);
