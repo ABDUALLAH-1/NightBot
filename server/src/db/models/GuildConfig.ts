@@ -115,8 +115,11 @@ export interface GuildConfigDoc {
   starboard: StarboardConfig;
   suggestions: SuggestionsConfig;
   tickets: TicketsConfig;
-  /** Where each ticket panel was posted, by panel id. Not a setting, so saving the page never overwrites it. */
-  ticketPanelPosts: Record<string, { channelId: string; messageId: string }>;
+  /**
+   * Where each ticket panel was posted, by panel id. Missing until the first one is posted.
+   * Not a setting, so saving the page never overwrites it.
+   */
+  ticketPanelPosts?: Record<string, { channelId: string; messageId: string }>;
   welcome: WelcomeConfig;
   updatedAt: Date;
 }
@@ -359,7 +362,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         blockedRoles: [],
       }),
     },
-    ticketPanelPosts: { type: Schema.Types.Mixed, default: () => ({}) },
+    ticketPanelPosts: { type: Schema.Types.Mixed },
     joinVerification: {
       type: Schema.Types.Mixed,
       default: () => ({

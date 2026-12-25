@@ -87,7 +87,11 @@ export async function registerTicketRoutes(app: FastifyInstance, discordClient: 
           dangerous: false,
         });
         return { result };
-      } catch {
+      } catch (err) {
+        console.warn(
+          `[NightBot] Could not post a ticket panel in ${guildId}:`,
+          err instanceof Error ? err.message : err
+        );
         return reply.code(400).send({
           error: 'CANNOT_POST',
           message:

@@ -105,6 +105,8 @@ Test a release before it reaches your members:
 
 Server backups hold roles, channels, permissions, and settings: the last 7 daily copies and the last one made by hand.
 They hold no messages and not who had which role. Quarantine remembers a member's roles until staff release them.
+For a ticket, NightBot stores who opened, handled, and closed it, when, and why. The conversation is never stored: it is
+posted as a file in the channel staff picked, and sent to the member.
 
 ## Permissions model
 

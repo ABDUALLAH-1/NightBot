@@ -98,13 +98,14 @@ function plainNames(text: string, names: TranscriptInfo['names']): string {
   });
 }
 
-/** Everything is escaped first; the only HTML added afterwards is links to http and https addresses. */
+/** Everything is escaped first; the only HTML added afterwards is bold text and links to http and https addresses. */
 function textToHtml(text: string, names: TranscriptInfo['names']): string {
   return plainNames(text, names)
     .split(/(https?:\/\/[^\s<>"']+)/g)
     .map((part, i) => {
       const safe = escapeHtml(part);
-      return i % 2 === 1 ? `<a href="${safe}" rel="noreferrer noopener">${safe}</a>` : safe;
+      if (i % 2 === 1) return `<a href="${safe}" rel="noreferrer noopener">${safe}</a>`;
+      return safe.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
     })
     .join('');
 }

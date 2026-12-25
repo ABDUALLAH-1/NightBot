@@ -55,7 +55,7 @@ vi.mock('../services/guildConfigCache.js', () => ({
     db.updates.push(u.$set);
     for (const [key, value] of Object.entries(u.$set)) {
       const [section, id] = key.split('.');
-      db.cfg[section!][id!] = value;
+      (db.cfg[section!] ??= {})[id!] = value;
     }
   },
 }));
@@ -109,7 +109,6 @@ function setup(over: any = {}, types: any[] = [type()]) {
       blockedRoles: [BLOCKED],
       ...over,
     },
-    ticketPanelPosts: {},
   };
   const dms: any[] = [];
   const channels = new Map<string, any>();

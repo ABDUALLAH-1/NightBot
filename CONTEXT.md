@@ -36,6 +36,14 @@ _Avoid_: Snapshot, bot backup
 A private conversation between one member and staff, opened by the member and closed when it is solved.
 _Avoid_: Report, form response, Case
 
+**Ticket Type**:
+One reason to open a Ticket, with its own button, staff and questions.
+_Avoid_: Ticket category, which means a Discord category
+
+**Ticket Panel**:
+The message with buttons that members use to open a Ticket.
+_Avoid_: Prompt, form
+
 **Transcript**:
 The written record of a closed Ticket, kept as a file in a Discord channel.
 _Avoid_: Ticket log

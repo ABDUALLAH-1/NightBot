@@ -50,8 +50,10 @@ function staffRoleIds(guild: Guild, cfg: GuildConfigDoc, type: TicketType): stri
     .filter(
       (r) =>
         cfg.moderation.moderatorRoles.includes(r.id) ||
+        // Administrators see every channel without being let in.
         (!r.managed &&
           r.id !== guild.id &&
+          !r.permissions.has(PermissionFlagsBits.Administrator) &&
           (r.permissions.has(PermissionFlagsBits.ModerateMembers) || r.permissions.has(PermissionFlagsBits.BanMembers)))
     )
     .map((r) => r.id);

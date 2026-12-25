@@ -54,6 +54,11 @@ describe('the Transcript file', () => {
     expect(title).not.toMatch(/<script|<b>|<i>|<u>/);
   });
 
+  it('shows bold text, which NightBot uses for the questions', () => {
+    const html = render([message({ content: '**Which <role>?** a * b ** c' })]);
+    expect(html).toContain('<b>Which &lt;role&gt;?</b> a * b ** c');
+  });
+
   it('only links to real web addresses', () => {
     const html = render([message({ content: 'see https://example.com/a?b=1&c="x" or javascript:alert(1)' })]);
     expect(html).toContain('<a href="https://example.com/a?b=1&amp;c=" rel="noreferrer noopener">');

@@ -1,7 +1,7 @@
 # NightBot all-in-one: plan
 
 **Date:** 2026-12-24
-**Status:** approved. Stages 1A, 1B and 2 are built and waiting for a test on "NightBot Test".
+**Status:** approved. Stages 1A, 1B, 2 and 3 are built and waiting for a test on "NightBot Test".
 **Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
 
 ## Goal
@@ -92,6 +92,12 @@ Each stage is one release, tested on the "NightBot Test" bot before it is merged
 - One private channel per Ticket. One open Ticket per member per type.
 - Staff can claim, add or remove people, and close.
 - The Transcript goes to a staff channel and to the member ([ADR 0001](../../adr/0001-ticket-transcripts-live-in-discord.md)).
+- If the Transcript cannot be saved, the Ticket stays open.
+- Without staff roles, a type belongs to the server's moderators.
+- At most 100 open Tickets in a server and 5 new ones per member per hour, so nobody can fill a server with channels.
+- Claiming shows who helps. It locks nobody out.
+- Files sent in a Ticket are listed by name, not copied.
+- Server Backup leaves open Tickets out.
 
 ## Stage 4: Levels and Image Cards
 

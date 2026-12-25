@@ -234,7 +234,7 @@ export async function postTicketPanel(
   });
   const body = { ...rendered, components: [...(rendered.components ?? []), ...rows] };
 
-  const before = cfg.ticketPanelPosts[panel.id];
+  const before = cfg.ticketPanelPosts?.[panel.id];
   if (before?.channelId === channel.id) {
     // Discord cannot turn some kinds of message into others; then a new one takes its place.
     const edited = await channel.messages

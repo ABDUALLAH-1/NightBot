@@ -26,6 +26,7 @@ Tell me any word you would say differently, and I will change it everywhere.
 | Server Backup | النسخ الاحتياطي للسيرفر |
 | Starboard | لوحة النجوم |
 | Suggestions | الاقتراحات |
+| Tickets | التذاكر |
 | Welcome | الترحيب |
 
 ## Common words
@@ -124,6 +125,7 @@ Each works after the prefix, for example `n!حظر`.
 | remindme | ذكرني، تذكير |
 | report | بلاغ، إبلاغ |
 | suggest | اقتراح، اقترح |
+| ticket | تذكرة، تكت |
 | verify | توثيق |
 | update | تحديث |
 | getroles | رتبي |

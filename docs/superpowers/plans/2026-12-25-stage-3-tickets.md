@@ -31,5 +31,5 @@
 - [x] **1. Foundation.** Types, schema, defaults, plugin and command lists, `Ticket` record, default texts in both languages.
 - [x] **2. Transcript.** Collect messages, write the file, size limits.
 - [x] **3. Tickets in Discord.** Open with questions, claim, add, remove, close, member leaves, channel deleted, restart, backup.
-- [ ] **4. Dashboard.** API, page, publish a panel, list of Tickets.
-- [ ] **5. Verify.** Real browser and database, regressions, release notes.
+- [x] **4. Dashboard.** API, page, publish a panel, list of Tickets.
+- [x] **5. Verify.** Real browser and database, regressions, release notes.
