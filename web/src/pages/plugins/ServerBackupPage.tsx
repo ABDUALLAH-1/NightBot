@@ -131,12 +131,25 @@ export function ServerBackupPage() {
                   ? tx('Rebuilding: {done} of {total}', { done: job.done, total: job.total })
                   : tx('The last restore is finished')}
               </p>
-              <progress
-                className="h-2 w-full overflow-hidden rounded-full accent-accent"
+              <div
+                role="progressbar"
                 aria-label={tx('Restore progress')}
-                value={job.done}
-                max={Math.max(1, job.total)}
-              />
+                aria-valuenow={job.done}
+                aria-valuemax={job.total}
+                className="h-2 w-full overflow-hidden rounded-full bg-surface-tertiary"
+              >
+                <div
+                  className="h-full rounded-full bg-accent transition-[width]"
+                  style={{ width: `${Math.round((job.done / Math.max(1, job.total)) * 100)}%` }}
+                />
+              </div>
+              {job.state === 'done' && (
+                <p className="text-sm text-muted">
+                  {tx(
+                    'NightBot settings now use the new channels and roles. Messages are not part of a copy, so publish your panels again, such as Reaction Roles or the check for new members.'
+                  )}
+                </p>
+              )}
               {job.failed.length > 0 && (
                 <p dir="auto" className="text-sm text-warning">
                   {tx('Discord refused these: {names}. Check the NightBot role and its permissions, then try again.', {

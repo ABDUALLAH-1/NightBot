@@ -35,6 +35,17 @@ Copy `.env.example` to `.env` and fill it in. The important values:
 | `LOG_LEVEL` | Optional, default `warn` in production |
 | `CORS_ORIGINS` | Optional extra origins (comma separated) |
 
+### Website check for new members (optional)
+
+Join Verification can send new members to a check on your website. It needs two free keys from Cloudflare Turnstile:
+
+1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com), open **Turnstile**, and add a widget.
+2. Add the hostname of `PUBLIC_URL`, for example `nightbot.awtadlabs.com`, and choose the **Managed** mode.
+3. Put the site key in `TURNSTILE_SITE_KEY` and the secret key in `TURNSTILE_SECRET_KEY` in `.env`, then restart.
+
+NightBot does not send the visitor's IP address to Cloudflare or store it. The visitor's browser does load Cloudflare's
+script, on that page only.
+
 ## Development
 
 ```powershell
@@ -91,6 +102,9 @@ Test a release before it reaches your members:
 
 - Copies of messages are stored only in servers where Logging is on with a message event switched on, for 5 days.
 - When a server removes the bot, everything stored for it is deleted after 30 days. Adding the bot back cancels that.
+
+Server backups hold roles, channels, permissions, and settings: the last 7 daily copies and the last one made by hand.
+They hold no messages and not who had which role. Quarantine remembers a member's roles until staff release them.
 
 ## Permissions model
 

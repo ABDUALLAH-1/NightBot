@@ -1112,7 +1112,7 @@ export const UI_ARABIC = {
   'NightBot cannot protect everything yet': 'لا يستطيع NightBot حماية كل شيء بعد',
   'Missing permissions: {permissions}.': 'الصلاحيات الناقصة: {permissions}.',
   'People with these roles cannot be stopped, because the roles are not below the NightBot role: {roles}. In Discord, open Server Settings, then Roles, and drag NightBot to the top.':
-    'لا يمكن إيقاف أصحاب هذه الرتب لأنها ليست تحت رتبة NightBot: {roles}. من إعدادات السيرفر في ديسكورد، افتح الرتب واسحب رتبة NightBot إلى الأعلى.',
+    'لا يمكن إيقاف أصحاب هذه الرتب: {roles}. السبب أنها ليست تحت رتبة NightBot. من إعدادات السيرفر في ديسكورد، افتح الرتب واسحب رتبة NightBot إلى الأعلى.',
   Alerts: 'التنبيهات',
   'Security Log Channel': 'قناة سجل الحماية',
   'Roles to Ping in an Emergency': 'رتب يتم تنبيهها في الطوارئ',
@@ -1221,4 +1221,6 @@ export const UI_ARABIC = {
   'Made a server backup by hand': 'نسخ السيرفر يدويًا',
   'Started restoring a server backup': 'بدء استعادة نسخة من السيرفر',
   'Deleted a server backup': 'حذف نسخة من السيرفر',
+  'NightBot settings now use the new channels and roles. Messages are not part of a copy, so publish your panels again, such as Reaction Roles or the check for new members.':
+    'إعدادات NightBot تستخدم الآن القنوات والرتب الجديدة. الرسائل ليست جزءًا من النسخة، لذلك يرجى نشر لوحاتك من جديد، مثل رتب التفاعل أو رسالة التحقق.',
 } as const satisfies Record<string, string>;

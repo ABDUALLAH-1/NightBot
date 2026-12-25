@@ -1,7 +1,7 @@
 # NightBot all-in-one: plan
 
 **Date:** 2026-12-24
-**Status:** approved. Stages 1A and 1B are built and waiting for a test on "NightBot Test".
+**Status:** approved. Stages 1A, 1B and 2 are built and waiting for a test on "NightBot Test".
 **Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
 
 ## Goal
@@ -144,6 +144,14 @@ Each stage is one release, tested on the "NightBot Test" bot before it is merged
 
 - Anti-nuke limit: 5 destructive actions in 60 seconds, 15 for Trusted Staff.
 - Staff who are given the Security page can change everything on it except anti-nuke.
+- Only the owner can release someone anti-nuke stopped. Otherwise two hacked admins could release each other.
+- Only the owner can turn Security off while anti-nuke is on.
+- Trusted Staff are people, not roles: an admin could give a role to anyone.
+- A Raid ends 10 minutes after the last wave, not after the last join, so a busy server does not stay locked.
+- The Honeypot Channel switches itself off after removing 10 accounts in 10 minutes and tells the owner.
+- A bot that nukes a server is kicked, because Discord does not let anyone take its role away.
+- A copy made by hand never pushes out a daily one.
+- After a restore, NightBot's own settings are moved to the new channel and role ids.
 - XP needed for the next level: 5 x level² + 50 x level + 100 (the formula MEE6 reportedly uses).
 - XP and Coins are saved about every 30 seconds, so a crash can lose up to that much.
 

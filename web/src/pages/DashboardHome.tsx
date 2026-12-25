@@ -16,10 +16,14 @@ export function DashboardHome() {
 
   const togglePlugin = async (pluginId: PluginId, enabled: boolean) => {
     if (!guildId) return;
-    await apiFetch(`/api/v1/guilds/${guildId}/plugins/${pluginId}/toggle`, {
-      method: 'PATCH',
-      body: JSON.stringify({ enabled }),
-    });
+    try {
+      await apiFetch(`/api/v1/guilds/${guildId}/plugins/${pluginId}/toggle`, {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled }),
+      });
+    } catch {
+      return; // apiFetch already showed the reason
+    }
     const name = txListed(PLUGINS_REGISTRY.find((p) => p.id === pluginId)?.defaultName ?? pluginId);
     toast.success(`${name} ${enabled ? t('common.enabled') : t('common.disabled')}`);
     await refreshGuildSummary();

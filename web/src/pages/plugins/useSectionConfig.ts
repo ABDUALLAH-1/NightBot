@@ -21,6 +21,7 @@ export function useSectionConfig<T extends object>(section: string) {
         setData(res.data);
         setSaved(res.data);
       })
+      .catch(() => null) // apiFetch already showed the reason
       .finally(() => setLoading(false));
   }, [guildId, section]);
 

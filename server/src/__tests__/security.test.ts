@@ -7,8 +7,12 @@ const state = vi.hoisted(() => ({
   quarantined: [] as any[],
   result: null as any,
   punished: [] as any[],
+  saved: [] as any[],
 }));
-vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => state.cfg }));
+vi.mock('../services/guildConfigCache.js', () => ({
+  getGuildConfig: async () => state.cfg,
+  updateGuildConfig: async (_id: string, u: any) => void state.saved.push(u.$set),
+}));
 vi.mock('../services/quarantineService.js', () => ({
   quarantineMember: async (q: any) => {
     state.quarantined.push(q);
@@ -271,6 +275,16 @@ describe('Honeypot Channel', () => {
     setup({ honeypot: { enabled: false } });
     expect((await write(s)).caught).toBe(false);
     expect(state.punished).toEqual([]);
+  });
+
+  it('switches itself off when it removes too many people: it is probably the wrong channel', async () => {
+    const s = setup();
+    state.saved = [];
+    for (let i = 0; i < 10; i++) await write(s, { member: s.member(`5${i}`) });
+    expect(state.punished).toHaveLength(10);
+    expect(state.saved).toEqual([{ 'security.honeypot.enabled': false }]);
+    expect(s.ownerDms).toHaveLength(1);
+    expect(s.ownerDms[0]).toContain('<#trap>');
   });
 
   it('removes at least the message and calls staff when it cannot remove the account', async () => {

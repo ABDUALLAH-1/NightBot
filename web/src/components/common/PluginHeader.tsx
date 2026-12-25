@@ -28,6 +28,8 @@ export function PluginHeader({ pluginId, extraActions }: { pluginId: PluginId; e
       });
       toast.success(`${name} ${next ? t('common.enabled') : t('common.disabled')}`);
       await refreshGuildSummary();
+    } catch {
+      // apiFetch already showed the reason, and the switch stays where it was.
     } finally {
       setToggling(false);
     }

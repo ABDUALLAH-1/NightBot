@@ -12,6 +12,7 @@ import { GuildConfigModel, type GuildConfigDoc } from '../db/models/GuildConfig.
 import { ServerBackupModel, type ServerBackupDoc } from '../db/models/Security.js';
 import { tr } from '../i18n/index.js';
 import { getGuildConfig } from './guildConfigCache.js';
+import { remapStoredIds } from './idRemap.js';
 import {
   packSnapshot,
   placeRoles,
@@ -227,6 +228,8 @@ async function restore(
     });
   }
 
+  await step(tr(cfg, 'NightBot settings'), () => remapStoredIds(guild.id, new Map([...roleIds, ...channelIds])));
+
   await step(tr(cfg, 'Server settings'), async () => {
     const { server } = snapshot;
     const systemChannel = guild.systemChannelId ? undefined : channelIds.get(server.systemChannelId ?? '');
@@ -280,7 +283,7 @@ export async function startRestore(
   jobs.set(guild.id, job);
   try {
     const [plan, cfg] = await Promise.all([planFor(guild, snapshot), getGuildConfig(guild.id)]);
-    job.total = plan.roles.length + (plan.roles.length > 0 ? 1 : 0) + plan.channels.length + plan.overwrites.length + 1;
+    job.total = plan.roles.length + (plan.roles.length > 0 ? 1 : 0) + plan.channels.length + plan.overwrites.length + 2;
     void restore(guild, cfg, snapshot, plan, job, withSettings)
       .catch((err) => console.error(`[NightBot] Restore failed in ${guild.id}:`, err))
       .finally(() => {

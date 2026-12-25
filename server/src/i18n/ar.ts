@@ -596,4 +596,8 @@ export const BOT_ARABIC = {
   'Server settings': 'إعدادات السيرفر',
   QUARANTINE: 'عزل',
   UNQUARANTINE: 'إخراج من العزل',
+  'NightBot settings': 'إعدادات NightBot',
+  'The Honeypot Channel in {server} switched itself off': 'توقفت القناة الفخ في {server} تلقائيًا',
+  'It removed {count} accounts within {minutes} minutes. Is <#{channel}> really a trap that no real member uses? If it is, turn it on again on the dashboard under Security.':
+    'أزالت {count} من الحسابات خلال {minutes} من الدقائق. هل <#{channel}> قناة فخ فعلًا ولا يستخدمها أي عضو حقيقي؟ إذا كانت كذلك فيمكن تفعيلها من جديد في لوحة التحكم ضمن الحماية.',
 } as const satisfies Record<string, string>;

@@ -29,11 +29,11 @@
 
 ## Tasks
 
-- [ ] **1. Foundation.** Types, schemas, defaults, plugin list, log alerts, health check, `/diagnose`.
-- [ ] **2. Quarantine.** Service, renewal, rejoin, Case, `/quarantine`.
-- [ ] **3. Anti-nuke.** Limiter, audit log, actions through NightBot, owner alert, owner-only settings.
-- [ ] **4. Raid and Honeypot Channel.**
-- [ ] **5. Join Verification.** Button, website check with Turnstile, waiting welcome, kicking the unverified.
-- [ ] **6. Server Backup.** Capture, daily copy, plan and run a restore.
-- [ ] **7. Dashboard.** Three pages, the public check page, sidebar.
-- [ ] **8. Verify.** Real browser and database, release notes, README and `.env.example`.
+- [x] **1. Foundation.** Types, schemas, defaults, plugin list, log alerts, health check, `/diagnose`.
+- [x] **2. Quarantine.** Service, renewal, rejoin, Case, `/quarantine`.
+- [x] **3. Anti-nuke.** Limiter, audit log, actions through NightBot, owner alert, owner-only settings.
+- [x] **4. Raid and Honeypot Channel.**
+- [x] **5. Join Verification.** Button, website check with Turnstile, waiting welcome, kicking the unverified.
+- [x] **6. Server Backup.** Capture, daily copy, plan and run a restore.
+- [x] **7. Dashboard.** Three pages, the public check page, sidebar.
+- [x] **8. Verify.** Real browser and database, release notes, README and `.env.example`.

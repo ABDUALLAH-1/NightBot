@@ -2,7 +2,15 @@
 import { ChannelType, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ docs: [] as any[], enabled: [] as string[], id: 0 }));
+const db = vi.hoisted(() => ({
+  docs: [] as any[],
+  enabled: [] as string[],
+  id: 0,
+  moved: new Map<string, string>(),
+}));
+vi.mock('../services/idRemap.js', () => ({
+  remapStoredIds: async (_guild: string, ids: Map<string, string>) => void (db.moved = ids),
+}));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => ({ core: { language: 'en' } }) }));
 vi.mock('../db/models/GuildConfig.js', () => ({
   GuildConfigModel: { find: () => ({ select: () => ({ lean: async () => db.enabled.map((_id) => ({ _id })) }) }) },
@@ -174,6 +182,9 @@ describe('restoring a server', () => {
     expect(byName(s.channels, 'ideas').type).toBe(ChannelType.GuildText);
     expect(s.calls.some((c) => c.startsWith(`put /channels/${s.chat.id}/permissions/`))).toBe(true);
     expect(s.calls.at(-1)).toBe('edit reason,systemChannel');
+    // NightBot's own settings follow to the new ids.
+    expect(db.moved.get(s.mod.id)).toBe(mod.id);
+    expect(db.moved.get(s.rules.id)).toBe(rules.id);
   });
 
   it('changes nothing in a healthy server, and creates nothing the second time', async () => {
