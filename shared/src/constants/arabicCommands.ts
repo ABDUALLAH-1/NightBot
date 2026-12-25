@@ -61,6 +61,7 @@ export const ARABIC_COMMAND_NAMES: Record<string, readonly string[]> = {
   daily: ['يومي', 'المكافأة'],
   shop: ['المتجر', 'متجر'],
   bank: ['البنك', 'العملات'],
+  nightnews: ['نشرة', 'النشرة'],
   highlight: ['تنبيهي', 'كلماتي'],
   giveaway: ['سحب', 'قيف', 'جيف'],
   poll: ['تصويت', 'استطلاع'],

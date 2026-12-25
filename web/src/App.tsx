@@ -60,6 +60,9 @@ const VerifyPage = lazy(() => import('./pages/VerifyPage.js').then((m) => ({ def
 const BirthdaysPage = lazy(() =>
   import('./pages/plugins/BirthdaysPage.js').then((m) => ({ default: m.BirthdaysPage }))
 );
+const NightNewsPage = lazy(() =>
+  import('./pages/plugins/NightNewsPage.js').then((m) => ({ default: m.NightNewsPage }))
+);
 const GiveawaysPage = lazy(() =>
   import('./pages/plugins/GiveawaysPage.js').then((m) => ({ default: m.GiveawaysPage }))
 );
@@ -131,6 +134,7 @@ export function App() {
           <Route path="/dashboard/:guildId/forms/:formId/responses" element={<FormReviewPage />} />
           <Route path="/dashboard/:guildId/join-verification" element={<JoinVerificationPage />} />
           <Route path="/dashboard/:guildId/birthdays" element={<BirthdaysPage />} />
+          <Route path="/dashboard/:guildId/nightnews" element={<NightNewsPage />} />
           <Route path="/dashboard/:guildId/giveaways" element={<GiveawaysPage />} />
           <Route path="/dashboard/:guildId/economy" element={<EconomyPage />} />
           <Route path="/dashboard/:guildId/invite-tracker" element={<InviteTrackerPage />} />

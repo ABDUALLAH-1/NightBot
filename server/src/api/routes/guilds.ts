@@ -1,6 +1,13 @@
 import { ChannelType, PermissionsBitField, type Client } from 'discord.js';
 import type { FastifyInstance } from 'fastify';
-import { DASHBOARD_PAGE_KEYS, PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
+import {
+  DASHBOARD_PAGE_KEYS,
+  PLUGINS_REGISTRY,
+  RBAC_ACTIONS,
+  type DashboardPageKey,
+  type PluginId,
+  type RbacAction,
+} from '@nightbot/shared';
 import { ModCaseModel } from '../../db/models/Moderation.js';
 import { BanAppealModel, SuggestionModel } from '../../db/models/Community.js';
 import { checkDashboardPermission } from '../../services/permissionService.js';
@@ -27,47 +34,22 @@ export async function registerGuildRoutes(app: FastifyInstance, discordClient: C
       );
       const memberRoleIds = member ? [...member.roles.cache.keys()] : [];
 
-      const permissionsByPage: Record<string, { view: boolean; create: boolean; edit: boolean; delete: boolean }> = {};
-      for (const pageKey of DASHBOARD_PAGE_KEYS) {
-        permissionsByPage[pageKey] = {
-          view: checkDashboardPermission({
-            config: cfg.dashboardPermissions,
-            userId: user.userId,
-            isOwner,
-            isAdminOrManageGuild,
-            memberRoleIds,
-            pageKey,
-            action: 'view',
-          }),
-          create: checkDashboardPermission({
-            config: cfg.dashboardPermissions,
-            userId: user.userId,
-            isOwner,
-            isAdminOrManageGuild,
-            memberRoleIds,
-            pageKey,
-            action: 'create',
-          }),
-          edit: checkDashboardPermission({
-            config: cfg.dashboardPermissions,
-            userId: user.userId,
-            isOwner,
-            isAdminOrManageGuild,
-            memberRoleIds,
-            pageKey,
-            action: 'edit',
-          }),
-          delete: checkDashboardPermission({
-            config: cfg.dashboardPermissions,
-            userId: user.userId,
-            isOwner,
-            isAdminOrManageGuild,
-            memberRoleIds,
-            pageKey,
-            action: 'delete',
-          }),
-        };
-      }
+      const can = (pageKey: DashboardPageKey, action: RbacAction) =>
+        checkDashboardPermission({
+          config: cfg.dashboardPermissions,
+          userId: user.userId,
+          isOwner,
+          isAdminOrManageGuild,
+          memberRoleIds,
+          pageKey,
+          action,
+        });
+      const permissionsByPage = Object.fromEntries(
+        DASHBOARD_PAGE_KEYS.map((pageKey) => [
+          pageKey,
+          Object.fromEntries(RBAC_ACTIONS.map((action) => [action, can(pageKey, action)])),
+        ])
+      );
 
       const [activeCases, pendingAppeals, openSuggestions] = await Promise.all([
         ModCaseModel.countDocuments({ guildId, voided: false }),

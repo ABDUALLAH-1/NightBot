@@ -6,6 +6,7 @@ import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCa
 import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
 import { removeBirthday } from '../services/birthdayService.js';
 import { endInvite, forgetInviteCounts, onInviteCreated, onInviteDeleted } from '../services/inviteTracker.js';
+import { forgetSubscriber } from '../services/nightNewsSubscribers.js';
 import { setInServer } from '../services/levelStore.js';
 import { forgetTempVoice, handleVoiceMove } from '../services/tempVoice.js';
 import { endTicketOfChannel, noteOpenerLeft } from '../services/ticketService.js';
@@ -140,6 +141,7 @@ export function wireBotEvents(client: Client): void {
       // Also for a Raid: its first accounts were let in before it was noticed.
       await endInvite(member.guild.id, member.id);
       await forgetAfk(member.guild.id, member.id);
+      await forgetSubscriber(member.guild.id, member.id);
       await saveWords(member.guild.id, member.id, []);
       if (wasRemovedByRaid(member.guild.id, member.id)) return;
       const cfg = await getGuildConfig(member.guild.id);

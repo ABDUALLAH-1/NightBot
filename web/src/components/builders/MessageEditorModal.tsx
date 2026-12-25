@@ -11,9 +11,12 @@ import { tx } from '../../i18n/tx.js';
 export function UnifiedMessageEditor({
   value,
   onChange,
+  extras = true,
 }: {
   value: MessagePayload;
   onChange: (next: MessagePayload) => void;
+  /** False hides the mentions switch and the stickers, where they would do nothing. */
+  extras?: boolean;
 }) {
   const { t } = useTranslation();
   const [showVars, setShowVars] = useState(false);
@@ -67,14 +70,19 @@ export function UnifiedMessageEditor({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Switch isSelected={Boolean(value.allowMentions)} onChange={(v) => onChange({ ...value, allowMentions: v })}>
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              {t('builders.allowMentions')}
-            </Switch.Content>
-          </Switch>
+          {extras && (
+            <Switch
+              isSelected={Boolean(value.allowMentions)}
+              onChange={(v) => onChange({ ...value, allowMentions: v })}
+            >
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                {t('builders.allowMentions')}
+              </Switch.Content>
+            </Switch>
+          )}
           <Button type="button" size="sm" variant="ghost" onPress={() => setShowVars((s) => !s)}>
             {t('builders.variablesHelp')}
           </Button>
@@ -110,7 +118,7 @@ export function UnifiedMessageEditor({
         />
       )}
 
-      <StickerPicker value={value.stickerId} onChange={(stickerId) => onChange({ ...value, stickerId })} />
+      {extras && <StickerPicker value={value.stickerId} onChange={(stickerId) => onChange({ ...value, stickerId })} />}
     </div>
   );
 }

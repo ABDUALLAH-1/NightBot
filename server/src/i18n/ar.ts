@@ -847,4 +847,28 @@ export const BOT_ARABIC = {
   'Bots do not have Coins.': 'البوتات لا تملك عملات.',
   'Only administrators can change their own Coins.': 'لا يغيّر الشخص رصيده إلا إذا كان إداريًا.',
   'The Economy is off in this server.': 'الاقتصاد متوقف في هذا السيرفر.',
+  // NightNews
+  Subscribe: 'اشترك',
+  Unsubscribe: 'إلغاء الاشتراك',
+  'From {server}': 'من {server}',
+  everyone: 'الجميع',
+  'Pick what you want to get': 'اختر ما تريد أن يصلك',
+  'Pick what you want to get from **{server}** in your DMs. You can stop at any time.':
+    'اختر ما تريد أن يصلك من **{server}** في رسائلك الخاصة. يمكنك التوقف في أي وقت.',
+  'NightNews is off in this server.': 'إضافة NightNews متوقفة في هذا السيرفر.',
+  'You will get NightNews from **{server}** in your DMs. You can stop at any time.':
+    'ستصلك NightNews من **{server}** في رسائلك الخاصة. يمكنك التوقف في أي وقت.',
+  '**Never miss the news of {server}.**': '**لا تفوّت أخبار {server}.**',
+  'Press the button to get NightNews in your DMs. You can stop at any time.':
+    'اضغط الزر لتصلك NightNews في رسائلك الخاصة. يمكنك التوقف في أي وقت.',
+  'You get no more NightNews from this server.': 'لن تصلك NightNews من هذا السيرفر بعد الآن.',
+  'You get no more NightNews from **{server}**.': 'لن تصلك NightNews من **{server}** بعد الآن.',
+  'You get NightNews from **{server}** in your DMs.': 'تصلك NightNews من **{server}** في رسائلك الخاصة.',
+  'You do not get NightNews from **{server}**.': 'لا تصلك NightNews من **{server}**.',
+  'With {roles} you also get NightNews in your DMs. You can stop at any time.':
+    'مع {roles} تصلك أيضًا NightNews في رسائلك الخاصة. يمكنك التوقف في أي وقت.',
+  'You will also get NightNews in your DMs. You can stop at any time.':
+    'ستصلك أيضًا NightNews في رسائلك الخاصة. يمكنك التوقف في أي وقت.',
+  'This role can also send you NightNews in your DMs. Press the button if you want that.':
+    'يمكن لهذه الرتبة أيضًا أن ترسل لك NightNews في رسائلك الخاصة. اضغط الزر إذا أردت ذلك.',
 } as const satisfies Record<string, string>;

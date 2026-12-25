@@ -42,6 +42,7 @@ const SETTING_TYPES = new Set([
   'InviteTrackerConfig',
   'EconomyConfig',
   'ShopItem',
+  'NightNewsConfig',
   'VoiceConfig',
   'VoiceCreator',
   'VoiceCounter',

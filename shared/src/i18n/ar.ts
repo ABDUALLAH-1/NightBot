@@ -357,4 +357,9 @@ export const SHARED_ARABIC = {
   'Take your daily Coins.': 'استلم عملاتك اليومية.',
   'See the shop and buy roles with Coins.': 'اعرض المتجر واشترِ الرتب بالعملات.',
   'Give, take, or reset the Coins of a member.': 'أعطِ عملات عضو أو خذ منها أو صفّرها.',
+  // The name of the plugin stays the same in Arabic.
+  NightNews: 'NightNews',
+  'Send one message to all your Subscribers in their DMs.': 'أرسل رسالة واحدة إلى كل المشتركين في رسائلهم الخاصة.',
+  'Get this server’s NightNews in your DMs, or stop it.':
+    'استقبل NightNews من هذا السيرفر في رسائلك الخاصة، أو أوقفها.',
 } as const satisfies Record<string, string>;

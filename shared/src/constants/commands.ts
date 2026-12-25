@@ -846,6 +846,18 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['shop buy 1'],
   },
   {
+    name: 'nightnews',
+    category: 'utility',
+    description: 'Get this server’s NightNews in your DMs, or stop it.',
+    defaultAliases: [],
+    defaultPermission: 'everyone',
+    canDisable: true,
+    pluginId: 'nightnews',
+    subcommands: ['subscribe', 'unsubscribe', 'status'],
+    usages: ['nightnews subscribe', 'nightnews unsubscribe', 'nightnews status'],
+    examples: ['nightnews subscribe'],
+  },
+  {
     name: 'ticket',
     category: 'utility',
     description: 'Close or claim the ticket you are in, or add and remove people.',

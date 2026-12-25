@@ -78,7 +78,7 @@ export interface GuildSummary {
   };
   enabledPlugins: Record<PluginId, boolean>;
   core: GuildCoreSettings;
-  permissionsByPage: Record<string, { view: boolean; create: boolean; edit: boolean; delete: boolean }>;
+  permissionsByPage: Record<string, Record<RbacAction, boolean>>;
   channels: GuildChannelItem[];
   roles: GuildRoleItem[];
   emojis: GuildEmojiItem[];

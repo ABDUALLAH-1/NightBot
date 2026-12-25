@@ -6,6 +6,7 @@ import { attachCard, hasContent } from '../../services/cardMessage.js';
 import { drawableName } from '../../services/cardText.js';
 import { renderWelcomeCard } from '../../services/imageCard.js';
 import type { InviteInfo } from '../../services/inviteTracker.js';
+import { offerNightNews } from '../../services/nightNewsMessage.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { resolveVariables, type VariableContext } from '../../services/variableEngine.js';
 
@@ -116,7 +117,9 @@ async function dispatchWelcomeMessages(
     if (item.channelId) {
       const ch = await member.guild.channels.fetch(item.channelId).catch(() => null);
       if (ch && ch.isTextBased() && !ch.isDMBased()) {
-        const sent = await (ch as TextChannel).send(rendered).catch(() => null);
+        const sent = await (ch as TextChannel)
+          .send(kind === 'join' ? offerNightNews(rendered, 'welcome', cfg) : rendered)
+          .catch(() => null);
         if (sent && item.deleteAfterMinutes && item.deleteAfterMinutes > 0) {
           setTimeout(() => void sent.delete().catch(() => null), item.deleteAfterMinutes * 60_000);
         }

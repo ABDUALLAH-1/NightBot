@@ -14,6 +14,7 @@ import { handleGiveawayButton, isGiveawayButton } from './plugins/giveaways.js';
 import { handleJoinCheckButton, JOIN_CHECK_ID } from './plugins/joinVerification.js';
 import { handleLeaderboardButton, isLeaderboardButton } from './plugins/levels.js';
 import { handleModlogsButton } from './plugins/modlogPages.js';
+import { handleNightNewsButton, handleNightNewsMenu, isNightNewsButton, isNightNewsMenu } from './plugins/nightNews.js';
 import { handleReactionRoleButton, handleReactionRoleMenu, MENU_ID } from './plugins/reactionRoles.js';
 import {
   buildReportForm,
@@ -93,6 +94,7 @@ async function routeButton(interaction: ButtonInteraction): Promise<void> {
   if (isVoiceId(id)) return handleVoiceInteraction(interaction);
   if (isGiveawayButton(id)) return handleGiveawayButton(interaction);
   if (isLeaderboardButton(id)) return handleLeaderboardButton(interaction);
+  if (isNightNewsButton(id)) return handleNightNewsButton(interaction);
 }
 
 async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
@@ -135,6 +137,8 @@ export async function routeInteraction(interaction: Interaction): Promise<void> 
   if (interaction.isButton()) return routeButton(interaction);
   if (interaction.isModalSubmit()) return routeForm(interaction);
   if (interaction.isStringSelectMenu() && interaction.customId === MENU_ID) return handleReactionRoleMenu(interaction);
+  if (interaction.isStringSelectMenu() && isNightNewsMenu(interaction.customId))
+    return handleNightNewsMenu(interaction);
   if (interaction.isUserSelectMenu() && isVoiceId(interaction.customId)) return handleVoiceInteraction(interaction);
   if (interaction.isMessageContextMenuCommand()) return routeMessageMenu(interaction);
   if (interaction.isUserContextMenuCommand()) {

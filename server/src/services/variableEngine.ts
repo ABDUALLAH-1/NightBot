@@ -17,7 +17,8 @@ export type VariableScope =
   | 'levels'
   | 'birthdays'
   | 'voice'
-  | 'social';
+  | 'social'
+  | 'nightnews';
 
 export interface UserVar {
   id: string;

@@ -118,6 +118,8 @@ export interface RbacPagePerms {
   create?: boolean;
   edit?: boolean;
   delete?: boolean;
+  /** Only NightNews uses it. */
+  send?: boolean;
 }
 
 export interface RbacEntry {
@@ -736,4 +738,15 @@ export interface EconomyConfig {
   ignoredChannels: string[];
   ignoredRoles: string[];
   shop: ShopItem[];
+}
+
+export interface NightNewsConfig {
+  /** Given to members who subscribe. Taking one away stops the DMs. */
+  subscriberRoles: string[];
+  /** An empty text means the built-in one, in the server's language. */
+  button: { label: string; style: Exclude<ButtonStyleName, 'link'> };
+  inviteText: string;
+  confirmText: string;
+  showIn: { welcome: boolean; joinVerification: boolean };
+  speed: { mode: 'auto' | 'fixed'; perMinute: number };
 }

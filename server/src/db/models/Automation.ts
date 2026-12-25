@@ -79,6 +79,8 @@ const reactionRolePanelSchema = new Schema(
     globalIgnoredRoles: { type: [String], default: [] },
     dmOnToggle: { type: Boolean, default: false },
     roles: { type: [Schema.Types.Mixed], default: [] },
+    /** Roles the published message says send NightNews DMs. Set when it is published. */
+    nightNewsRoles: { type: [String], default: [] },
   },
   { timestamps: true, collection: 'reaction_role_panels' }
 );

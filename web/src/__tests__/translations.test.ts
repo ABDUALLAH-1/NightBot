@@ -20,7 +20,7 @@ const { translateLoose } = createTranslator(dictionary);
 const STORED_VALUES = [
   ...['pending', 'accepted', 'denied', 'approved', 'rejected'],
   ...['warn', 'mute', 'kick', 'softban', 'ban', 'disabled', 'delete', 'delete_warn'],
-  ...['view', 'create', 'edit', 'overview', 'usage-logs', 'commands', 'settings'],
+  ...['view', 'create', 'edit', 'send', 'overview', 'usage-logs', 'commands', 'settings'],
   ...['message', 'reaction', 'reactions', 'text', 'embed', 'components_v2', 'buttons'],
   ...['container', 'text_display', 'section', 'media_gallery', 'separator', 'button_row', 'user', 'role'],
   ...['none', 'sticky_if_not_bottom', 'always_delete_resend', 'custom_message'],
@@ -39,6 +39,9 @@ const SENT_BY_NAME = [
   'The lowest amount is above the highest.',
   'This account id is not valid.',
   'The name of a counter needs {count} where the number goes.',
+  ...['Write the message first.', 'This message has too many parts. Remove some.', 'This message is too long.'],
+  ...['Only link buttons work in DMs.', 'The text can have at most 1900 characters.', 'Pick at least one role.'],
+  ...['Pick a channel for the post.', 'Pick the role to ping.', 'Pick a date and time.'],
 ];
 
 const messages = serverMessages([path.join(SERVER, 'api'), path.join(SERVER, 'services')]);

@@ -16,6 +16,7 @@ export type PluginId =
   | 'logging'
   | 'message-builder'
   | 'moderation'
+  | 'nightnews'
   | 'reaction-roles'
   | 'recurring-reminders'
   | 'report'
@@ -31,7 +32,9 @@ export type PluginId =
 
 export type DashboardPageKey = 'overview' | 'settings' | 'commands' | 'usage-logs' | Exclude<PluginId, 'settings'>;
 
-export type RbacAction = 'view' | 'create' | 'edit' | 'delete';
+export const RBAC_ACTIONS = ['view', 'create', 'edit', 'delete', 'send'] as const;
+/** Only NightNews uses `send`. */
+export type RbacAction = (typeof RBAC_ACTIONS)[number];
 
 export interface PluginMeta {
   id: PluginId;
@@ -228,6 +231,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'Coins',
     hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'nightnews',
+    slug: 'nightnews',
+    pageKey: 'nightnews',
+    nameKey: 'plugins.nightnews.name',
+    defaultName: 'NightNews',
+    descriptionKey: 'plugins.nightnews.desc',
+    defaultDescription: 'Send one message to all your Subscribers in their DMs.',
+    category: 'engagement',
+    icon: 'Newspaper',
+    hasCreateEditDelete: true,
     defaultEnabled: false,
   },
   {
