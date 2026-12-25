@@ -20,6 +20,7 @@ import {
   type SecurityConfig,
   type StarboardConfig,
   type SuggestionsConfig,
+  type TicketsConfig,
   type WelcomeConfig,
 } from '@nightbot/shared';
 
@@ -92,6 +93,7 @@ export interface GuildConfigDoc {
   botId?: string | null;
   caseCounter: number;
   suggestionCounter: number;
+  ticketCounter: number;
   core: GuildCoreSettings;
   dashboardPermissions: DashboardPermissionsConfig;
   commands: Record<string, CommandOverrideConfig>;
@@ -112,6 +114,9 @@ export interface GuildConfigDoc {
   joinVerification: JoinVerificationConfig;
   starboard: StarboardConfig;
   suggestions: SuggestionsConfig;
+  tickets: TicketsConfig;
+  /** Where each ticket panel was posted, by panel id. Not a setting, so saving the page never overwrites it. */
+  ticketPanelPosts: Record<string, { channelId: string; messageId: string }>;
   welcome: WelcomeConfig;
   updatedAt: Date;
 }
@@ -122,6 +127,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     botId: { type: String, default: null, index: true },
     caseCounter: { type: Number, default: 0 },
     suggestionCounter: { type: Number, default: 0 },
+    ticketCounter: { type: Number, default: 0 },
     core: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -318,6 +324,42 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
       type: Schema.Types.Mixed,
       default: () => ({ enabled: false, limit: 5, trustedLimit: 15, windowSec: 60, trustedUsers: [] }),
     },
+    tickets: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        types: [
+          {
+            id: 'support',
+            name: 'Support',
+            emoji: '🎫',
+            style: 'blurple',
+            staffRoles: [],
+            pingStaff: true,
+            openingText: 'Thank you for opening a ticket, {user}. Tell us how we can help, and staff will answer soon.',
+            questions: [],
+          },
+        ],
+        panels: [
+          {
+            id: 'main',
+            typeIds: ['support'],
+            message: {
+              mode: 'embed',
+              allowMentions: false,
+              embed: {
+                title: 'Need help?',
+                description: 'Press the button below to talk to the staff of **{server.name}** in private.',
+                color: '#3B82F6',
+              },
+            },
+          },
+        ],
+        sendTranscriptToMember: true,
+        membersCanClose: true,
+        blockedRoles: [],
+      }),
+    },
+    ticketPanelPosts: { type: Schema.Types.Mixed, default: () => ({}) },
     joinVerification: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -422,20 +464,16 @@ export function withDefaultSections(doc: GuildConfigDoc): GuildConfigDoc {
   return complete as unknown as GuildConfigDoc;
 }
 
-export async function allocateCaseNumber(guildId: string): Promise<number> {
+/** The next number of a counter, such as the Case number. Numbers are never given twice. */
+async function nextNumber(guildId: string, counter: 'caseCounter' | 'suggestionCounter' | 'ticketCounter') {
   const updated = await GuildConfigModel.findByIdAndUpdate(
     guildId,
-    { $inc: { caseCounter: 1 }, $setOnInsert: { _id: guildId } },
-    { upsert: true, returnDocument: 'after', select: 'caseCounter' }
-  ).lean<{ caseCounter: number }>();
-  return updated?.caseCounter ?? 1;
+    { $inc: { [counter]: 1 }, $setOnInsert: { _id: guildId } },
+    { upsert: true, returnDocument: 'after', select: counter }
+  ).lean<Partial<Record<typeof counter, number>>>();
+  return updated?.[counter] ?? 1;
 }
 
-export async function allocateSuggestionNumber(guildId: string): Promise<number> {
-  const updated = await GuildConfigModel.findByIdAndUpdate(
-    guildId,
-    { $inc: { suggestionCounter: 1 }, $setOnInsert: { _id: guildId } },
-    { upsert: true, returnDocument: 'after', select: 'suggestionCounter' }
-  ).lean<{ suggestionCounter: number }>();
-  return updated?.suggestionCounter ?? 1;
-}
+export const allocateCaseNumber = (guildId: string) => nextNumber(guildId, 'caseCounter');
+export const allocateSuggestionNumber = (guildId: string) => nextNumber(guildId, 'suggestionCounter');
+export const allocateTicketNumber = (guildId: string) => nextNumber(guildId, 'ticketCounter');

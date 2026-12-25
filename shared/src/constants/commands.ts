@@ -693,6 +693,18 @@ export const BUILT_IN_COMMANDS: readonly CommandMeta[] = [
     examples: ['suggest Host a community game night'],
   },
   {
+    name: 'ticket',
+    category: 'utility',
+    description: 'Close or claim the ticket you are in, or add and remove people.',
+    defaultAliases: [],
+    defaultPermission: 'everyone',
+    canDisable: true,
+    pluginId: 'tickets',
+    subcommands: ['close', 'claim', 'add', 'remove'],
+    usages: ['ticket close [reason]', 'ticket claim', 'ticket add <user>', 'ticket remove <user>'],
+    examples: ['ticket close solved', 'ticket claim', 'ticket add @user'],
+  },
+  {
     name: 'whois',
     category: 'utility',
     description: 'Inspect a user’s profile, badges, join dates, roles, and safety flags.',

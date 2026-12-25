@@ -600,4 +600,63 @@ export const BOT_ARABIC = {
   'The Honeypot Channel in {server} switched itself off': 'توقفت القناة الفخ في {server} تلقائيًا',
   'It removed {count} accounts within {minutes} minutes. Is <#{channel}> really a trap that no real member uses? If it is, turn it on again on the dashboard under Security.':
     'أزالت {count} من الحسابات خلال {minutes} من الدقائق. هل <#{channel}> قناة فخ فعلًا ولا يستخدمها أي عضو حقيقي؟ إذا كانت كذلك فيمكن تفعيلها من جديد في لوحة التحكم ضمن الحماية.',
+  edited: 'معدلة',
+  'All times are UTC. Files are listed by name only.': 'كل الأوقات بتوقيت UTC. تظهر أسماء الملفات فقط.',
+  'This conversation was very long, so the older messages are missing.':
+    'هذه المحادثة طويلة جدًا، لذلك لا تظهر الرسائل الأقدم.',
+  'The channel was deleted': 'تم حذف القناة',
+  'Handled by {name}': 'يتابعها {name}',
+  Claim: 'استلام',
+  'Close the ticket': 'إغلاق التذكرة',
+  'Ticket #{number}: {type}': 'تذكرة #{number}: {type}',
+  'Ticket opened by {name}': 'تذكرة فتحها {name}',
+  Answers: 'الإجابات',
+  'The files from the form could not be posted. Please send them here again.':
+    'تعذر نشر ملفات النموذج. يرجى إرسالها هنا مرة أخرى.',
+  'Opened by': 'فتحها',
+  'Closed by': 'أغلقها',
+  '**Opened by:** <@{user}> ({username})': '**فتحها:** <@{user}> ({username})',
+  '**Closed by:** <@{user}>': '**أغلقها:** <@{user}>',
+  '**Handled by:** <@{user}>': '**تابعها:** <@{user}>',
+  '**Messages:** {count}': '**عدد الرسائل:** {count}',
+  '**Open for:** {time}': '**بقيت مفتوحة:** {time}',
+  'Your ticket #{number} in **{server}** was closed. The conversation is in this file.':
+    'تم إغلاق تذكرتك #{number} في **{server}**. المحادثة كاملة في هذا الملف.',
+  'Ticket closed by {name}': 'تذكرة أغلقها {name}',
+  '**{name}** left the server. You can close this ticket.': 'غادر **{name}** السيرفر. يمكنكم إغلاق هذه التذكرة.',
+  'You already have an open ticket: <#{channel}>': 'لديك تذكرة مفتوحة بالفعل: <#{channel}>',
+  'You cannot open tickets in this server.': 'لا يمكنك فتح التذاكر في هذا السيرفر.',
+  'Your ticket is being opened. One moment.': 'جارٍ فتح تذكرتك. لحظة واحدة.',
+  'You opened several tickets in the last hour. Please try again later.':
+    'فتحت عدة تذاكر خلال الساعة الماضية. يرجى المحاولة لاحقًا.',
+  'There are too many open tickets right now. Please try again later.':
+    'عدد التذاكر المفتوحة كبير جدًا الآن. يرجى المحاولة لاحقًا.',
+  'NightBot could not make the ticket. Please tell the staff to check its permissions.':
+    'لم يتمكن NightBot من فتح التذكرة. يرجى إبلاغ الإدارة للتأكد من صلاحياته.',
+  'The ticket is closed, but NightBot could not delete this channel. Please delete it yourself.':
+    'تم إغلاق التذكرة، لكن NightBot لم يتمكن من حذف القناة. يرجى حذفها يدويًا.',
+  'This ticket is already being closed.': 'جارٍ إغلاق هذه التذكرة بالفعل.',
+  'NightBot could not save the conversation, so the ticket stays open. Staff can check the transcript channel on the dashboard under Tickets.':
+    'لم يتمكن NightBot من حفظ المحادثة، لذلك تبقى التذكرة مفتوحة. يمكن للإدارة التأكد من قناة حفظ المحادثات في لوحة التحكم ضمن التذاكر.',
+  'Your ticket is ready: <#{channel}>': 'تذكرتك جاهزة: <#{channel}>',
+  'Tickets are off in this server.': 'التذاكر معطلة في هذا السيرفر.',
+  'This kind of ticket does not exist any more.': 'لم يعد هذا النوع من التذاكر موجودًا.',
+  'The questions have changed. Please press the button again.': 'تغيرت الأسئلة. يرجى الضغط على الزر مرة أخرى.',
+  '<@{user}> already handles this ticket.': 'يتابع <@{user}> هذه التذكرة بالفعل.',
+  'This ticket is closed.': 'هذه التذكرة مغلقة.',
+  '<@{user}> now handles this ticket.': 'يتابع <@{user}> هذه التذكرة الآن.',
+  '<@{user}> no longer handles this ticket. Someone else can claim it.':
+    'لم يعد <@{user}> يتابع هذه التذكرة. يمكن لغيره استلامها.',
+  'Reason (optional)': 'السبب (اختياري)',
+  'Only staff can claim a ticket.': 'استلام التذاكر متاح للإدارة فقط.',
+  'Only staff can close this ticket.': 'إغلاق هذه التذكرة متاح للإدارة فقط.',
+  'Use this command inside a ticket.': 'يعمل هذا الأمر داخل التذاكر فقط.',
+  'Only the staff of this ticket can do that.': 'هذا متاح للإدارة المسؤولة عن هذه التذكرة فقط.',
+  'This is their ticket. Close it instead.': 'هذه التذكرة تخص هذا العضو. يمكن إغلاقها بدلًا من ذلك.',
+  'They are staff here, so they can see this ticket anyway.':
+    'هذا العضو من الإدارة هنا، لذلك يستطيع رؤية التذكرة في كل الأحوال.',
+  'Discord refused. Check that NightBot may manage roles and channels.':
+    'رفض ديسكورد ذلك. يرجى التأكد من أن NightBot يملك صلاحية إدارة الرتب والقنوات.',
+  '<@{user}> can now see this ticket.': 'يستطيع <@{user}> الآن رؤية هذه التذكرة.',
+  '<@{user}> can no longer see this ticket.': 'لم يعد <@{user}> يستطيع رؤية هذه التذكرة.',
 } as const satisfies Record<string, string>;

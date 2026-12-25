@@ -30,6 +30,9 @@ const SETTING_TYPES = new Set([
   'SecurityConfig',
   'AntiNukeConfig',
   'JoinVerificationConfig',
+  'TicketsConfig',
+  'TicketPanel',
+  'TicketType',
 ]);
 
 /** Types that receive settings under another name; reading these counts as reading the setting. */

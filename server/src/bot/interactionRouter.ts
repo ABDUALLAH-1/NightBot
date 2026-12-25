@@ -30,6 +30,7 @@ import {
   readSuggestionForm,
   SUGGESTION_OPEN_ID,
 } from './plugins/suggestions.js';
+import { handleTicketInteraction, isTicketId } from './plugins/tickets.js';
 
 const USER_MENU_COMMANDS: Record<string, string> = {
   'Ban User': 'ban',
@@ -85,12 +86,14 @@ async function routeButton(interaction: ButtonInteraction): Promise<void> {
   if (id.startsWith('nb_rep_')) return handleReportInteraction(interaction);
   if (isRobloxPrompt(id)) return handleRobloxButton(interaction);
   if (id === JOIN_CHECK_ID) return handleJoinCheckButton(interaction);
+  if (isTicketId(id)) return handleTicketInteraction(interaction);
 }
 
 async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {
   if (!interaction.guild) return;
   if (isSuggestionReason(interaction.customId)) return handleSuggestionReason(interaction);
   if (isRobloxPrompt(interaction.customId)) return handleRobloxForm(interaction);
+  if (isTicketId(interaction.customId)) return handleTicketInteraction(interaction);
   const cfg = await getGuildConfig(interaction.guild.id);
   const moderation = readModerationForm(interaction, cfg);
   if (moderation) {

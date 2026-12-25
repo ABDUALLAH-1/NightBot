@@ -318,4 +318,9 @@ export const SHARED_ARABIC = {
     'حفظ نسخة يومية من الرتب والقنوات والإعدادات، وإعادة بناء ما ينقص منها.',
   'Take away a member’s roles until staff release them, or list everyone held.':
     'سحب رتب عضو إلى أن تخرجه الإدارة من العزل، أو عرض كل المعزولين.',
+  Tickets: 'التذاكر',
+  'Give members a private channel with your staff, and keep the conversation when it closes.':
+    'قناة خاصة بين العضو والإدارة، مع حفظ المحادثة عند الإغلاق.',
+  'Close or claim the ticket you are in, or add and remove people.':
+    'إغلاق التذكرة الحالية أو استلامها، أو إضافة أشخاص إليها وإزالتهم.',
 } as const satisfies Record<string, string>;

@@ -447,6 +447,29 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   },
   roleinfo: { options: [role('Role to inspect')], toArgs: pick('role') },
   suggest: { options: [text('suggestion', 'Your suggestion', false, 2000)], toArgs: pick('suggestion') },
+  ticket: {
+    subcommands: {
+      close: {
+        description: 'Save the conversation and close this ticket',
+        options: [reason],
+        toArgs: (v) => ({ args: ['close', ...(v.reason ? [String(v.reason)] : [])] }),
+      },
+      claim: {
+        description: 'Show that you handle this ticket, or stop handling it',
+        toArgs: () => ({ args: ['claim'] }),
+      },
+      add: {
+        description: 'Let someone see and write in this ticket',
+        options: [user('Who to add')],
+        toArgs: (v) => ({ args: ['add', String(v.user)] }),
+      },
+      remove: {
+        description: 'Take someone out of this ticket',
+        options: [user('Who to remove')],
+        toArgs: (v) => ({ args: ['remove', String(v.user)] }),
+      },
+    },
+  },
   whois: { options: [user('Member (default: you)', false)], toArgs: pick('user') },
 };
 

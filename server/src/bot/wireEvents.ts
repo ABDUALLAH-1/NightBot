@@ -2,6 +2,7 @@ import { Events, MessageFlags, type Client } from 'discord.js';
 import { MessageCacheModel } from '../db/models/System.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
 import { cancelGuildDataDeletion, markGuildsServed, scheduleGuildDataDeletion } from '../services/guildDataService.js';
+import { endTicketOfChannel, noteOpenerLeft } from '../services/ticketService.js';
 import { handlePrefixMessage } from './commands/dispatcher.js';
 import { isMemberMod } from './commands/helpers.js';
 import { routeInteraction } from './interactionRouter.js';
@@ -86,6 +87,14 @@ export function wireBotEvents(client: Client): void {
 
   client.on(Events.GuildAuditLogEntryCreate, safeListener('GuildAuditLogEntryCreate (anti-nuke)', watchAuditLog));
 
+  client.on(
+    Events.ChannelDelete,
+    safeListener('ChannelDelete (tickets)', async (channel) => {
+      if (channel.isDMBased()) return;
+      await endTicketOfChannel(channel.guild.id, channel.id, await getGuildConfig(channel.guild.id));
+    })
+  );
+
   client.on(Events.InteractionCreate, safeListener('InteractionCreate', routeInteraction));
 
   client.on(
@@ -103,6 +112,7 @@ export function wireBotEvents(client: Client): void {
       const cfg = await getGuildConfig(member.guild.id);
       // Nobody welcomed them, so there is nobody to say goodbye to.
       if (!needsJoinVerification(member, cfg)) await handleMemberWelcomeLeave(member, cfg);
+      await noteOpenerLeft(member.guild, member.id, member.user?.username ?? member.id, cfg);
       await emitGuildLog({
         guild: member.guild,
         cfg,

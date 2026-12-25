@@ -8,6 +8,7 @@ import {
   JoinVerificationConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
+  TicketsConfigSchema,
   type DashboardPageKey,
   type MessagePayload,
   type RbacAction,
@@ -77,6 +78,7 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   security: 'security',
   starboard: 'starboard',
   suggestions: 'suggestions',
+  tickets: 'tickets',
   welcome: 'welcome',
 };
 
@@ -85,6 +87,7 @@ const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   banAppeal: BanAppealConfigSchema,
   joinVerification: JoinVerificationConfigSchema,
   security: SecurityConfigSchema,
+  tickets: TicketsConfigSchema,
 };
 
 const INTERVAL_UNITS: RecurringIntervalUnit[] = ['minutes', 'hours', 'days', 'weeks', 'months'];

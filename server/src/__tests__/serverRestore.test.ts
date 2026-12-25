@@ -11,6 +11,8 @@ const db = vi.hoisted(() => ({
 vi.mock('../services/idRemap.js', () => ({
   remapStoredIds: async (_guild: string, ids: Map<string, string>) => void (db.moved = ids),
 }));
+const tickets = vi.hoisted(() => ({ open: new Set<string>() }));
+vi.mock('../services/ticketService.js', () => ({ openTicketChannelIds: async () => tickets.open }));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => ({ core: { language: 'en' } }) }));
 vi.mock('../db/models/GuildConfig.js', () => ({
   GuildConfigModel: { find: () => ({ select: () => ({ lean: async () => db.enabled.map((_id) => ({ _id })) }) }) },
@@ -241,6 +243,14 @@ describe('copies', () => {
     expect(kinds.filter((k) => k === 'daily')).toHaveLength(7);
     expect(kinds.filter((k) => k === 'manual')).toHaveLength(1);
     expect(db.docs[0]).toMatchObject({ roleCount: 3, channelCount: 4 });
+  });
+
+  it('leave out open tickets, so a restore does not bring closed ones back', async () => {
+    const s = town();
+    tickets.open = new Set([s.rules.id]);
+    await createBackup(s.guild, 'daily', null);
+    tickets.open = new Set();
+    expect(db.docs.at(-1)).toMatchObject({ channelCount: 3 });
   });
 
   it('are made once a day for servers that want them, a few at a time', async () => {

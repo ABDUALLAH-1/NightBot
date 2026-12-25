@@ -5,7 +5,9 @@ import { wireBotEvents } from './bot/wireEvents.js';
 import { describeEnvProblems, loadEnv } from './config/env.js';
 import { connectNightbotDb, disconnectNightbotDb } from './db/connection.js';
 import { taskScheduler } from './scheduler/taskScheduler.js';
+import { getGuildConfig } from './services/guildConfigCache.js';
 import { reconcileDepartedGuilds } from './services/guildDataService.js';
+import { reconcileTickets } from './services/ticketService.js';
 import { encryptStoredSessionTokens } from './services/tokenCrypto.js';
 
 // A single failed promise (Discord 50013, a DB blip) must never take the whole bot down.
@@ -60,6 +62,9 @@ async function bootstrap() {
       if (env.mongodbUri) {
         await reconcileDepartedGuilds([...client.guilds.cache.keys()], client.user!.id).catch((err) =>
           console.error('[NightBot] Could not check for servers that removed the bot:', err)
+        );
+        await reconcileTickets(client, getGuildConfig).catch((err) =>
+          console.error('[NightBot] Could not check open tickets:', err)
         );
       }
       taskScheduler.start(client);

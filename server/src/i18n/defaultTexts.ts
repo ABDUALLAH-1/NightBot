@@ -25,6 +25,12 @@ export const DEFAULT_TEXTS = {
   'Press the button below to show that you are a real person and open **{server.name}**.':
     'اضغط على الزر أدناه لإثبات أنك شخص حقيقي والدخول إلى **{server.name}**.',
   'I am a real person': 'أنا شخص حقيقي',
+  Support: 'الدعم',
+  'Thank you for opening a ticket, {user}. Tell us how we can help, and staff will answer soon.':
+    'شكرًا على فتح التذكرة {user}. اكتب ما تحتاج إليه، وسيتم الرد من الإدارة قريبًا.',
+  'Need help?': 'تحتاج إلى مساعدة؟',
+  'Press the button below to talk to the staff of **{server.name}** in private.':
+    'اضغط على الزر أدناه للتحدث مع إدارة **{server.name}** على انفراد.',
   'Submit a Suggestion': 'إرسال اقتراح',
   Suggestion: 'الاقتراح',
   'New Suggestion': 'اقتراح جديد',
@@ -39,7 +45,7 @@ export const DEFAULT_COLUMNS = ['Pending Review', 'Under Consideration', 'Planne
 const TO_ARABIC = new Map<string, string>(Object.entries(DEFAULT_TEXTS));
 const TO_ENGLISH = new Map<string, string>(Object.entries(DEFAULT_TEXTS).map(([en, ar]) => [ar, en]));
 
-type TranslatedSection = 'banAppeal' | 'joinVerification' | 'roblox' | 'suggestions';
+type TranslatedSection = 'banAppeal' | 'joinVerification' | 'roblox' | 'suggestions' | 'tickets';
 
 function replaceTexts<T>(value: T, words: Map<string, string>): T {
   if (typeof value === 'string') return (words.get(value) ?? value) as T;
@@ -57,8 +63,8 @@ export function translateDefaultTexts(
   to: Language
 ): Partial<Pick<GuildConfigDoc, TranslatedSection>> {
   const words = to === 'ar' ? TO_ARABIC : TO_ENGLISH;
-  const { banAppeal, joinVerification, roblox, suggestions } = config;
-  const next = replaceTexts({ banAppeal, joinVerification, roblox, suggestions }, words);
+  const { banAppeal, joinVerification, roblox, suggestions, tickets } = config;
+  const next = replaceTexts({ banAppeal, joinVerification, roblox, suggestions, tickets }, words);
   return Object.fromEntries(
     Object.entries(next).filter(
       ([key, section]) => JSON.stringify(section) !== JSON.stringify(config[key as keyof typeof next])

@@ -490,6 +490,38 @@ export interface AntiNukeConfig {
   trustedUsers: string[];
 }
 
+/** One reason to open a Ticket, such as "Support" or "Buy a role". Each has its own button and staff. */
+export interface TicketType {
+  id: string;
+  name: string;
+  emoji?: string;
+  style: Exclude<ButtonStyleName, 'link'>;
+  /** The Discord category new Ticket channels go into. */
+  categoryId?: string | null;
+  /** Empty means the server's moderators. */
+  staffRoles: string[];
+  pingStaff: boolean;
+  openingText: string;
+  questions: SuggestionsConfig['modalFields'];
+}
+
+/** A message with one button for each of its ticket types. */
+export interface TicketPanel {
+  id: string;
+  channelId?: string | null;
+  typeIds: string[];
+  message: MessagePayload;
+}
+
+export interface TicketsConfig {
+  types: TicketType[];
+  panels: TicketPanel[];
+  transcriptChannelId?: string;
+  sendTranscriptToMember: boolean;
+  membersCanClose: boolean;
+  blockedRoles: string[];
+}
+
 export interface JoinVerificationConfig {
   method: 'button' | 'website';
   channelId?: string;

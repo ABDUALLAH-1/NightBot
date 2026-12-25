@@ -24,6 +24,7 @@ import {
   type SavedOverwrite,
   type ServerSnapshot,
 } from './serverSnapshot.js';
+import { openTicketChannelIds } from './ticketService.js';
 
 const DAY_MS = 86_400_000;
 export const KEEP_DAILY = 7;
@@ -38,7 +39,7 @@ export async function createBackup(
   kind: ServerBackupDoc['kind'],
   createdBy: string | null
 ): Promise<BackupInfo> {
-  const snapshot = await takeSnapshot(guild);
+  const snapshot = await takeSnapshot(guild, await openTicketChannelIds(guild.id));
   const doc = await ServerBackupModel.create({
     guildId: guild.id,
     kind,

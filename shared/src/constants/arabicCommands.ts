@@ -55,6 +55,7 @@ export const ARABIC_COMMAND_NAMES: Record<string, readonly string[]> = {
   remindme: ['ذكرني', 'تذكير'],
   report: ['بلاغ', 'إبلاغ'],
   suggest: ['اقتراح', 'اقترح'],
+  ticket: ['تذكرة', 'تكت'],
   verify: ['توثيق'],
   update: ['تحديث'],
   getroles: ['رتبي'],

@@ -19,6 +19,7 @@ export type PluginId =
   | 'server-backup'
   | 'starboard'
   | 'suggestions'
+  | 'tickets'
   | 'welcome';
 
 export type DashboardPageKey = 'overview' | 'settings' | 'commands' | 'usage-logs' | Exclude<PluginId, 'settings'>;
@@ -298,6 +299,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'Lightbulb',
     hasCreateEditDelete: true,
+    defaultEnabled: false,
+  },
+  {
+    id: 'tickets',
+    slug: 'tickets',
+    pageKey: 'tickets',
+    nameKey: 'plugins.tickets.name',
+    defaultName: 'Tickets',
+    descriptionKey: 'plugins.tickets.desc',
+    defaultDescription: 'Give members a private channel with your staff, and keep the conversation when it closes.',
+    category: 'engagement',
+    icon: 'Ticket',
+    hasCreateEditDelete: false,
     defaultEnabled: false,
   },
   {

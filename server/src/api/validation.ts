@@ -62,7 +62,7 @@ export function containsMongoOperators(value: unknown, depth = 0): boolean {
  * Role lists that only filter, ping or exempt (they never make the bot give a role away),
  * so they are not subject to role-safety checks.
  */
-const NON_GRANTING_ROLE_KEY = /(ignored|exempt|notify|alert|blocked|vip|required|allowed|excluded|mention|ping)/i;
+const NON_GRANTING_ROLE_KEY = /(ignored|exempt|notify|alert|blocked|vip|required|allowed|excluded|mention|ping|staff)/i;
 
 /**
  * Collects every snowflake found under keys whose name mentions "role" and that can make the bot
@@ -169,6 +169,7 @@ export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFiel
   },
   security: { logChannelId: 'snowflake' },
   starboard: { channelId: 'snowflake' },
+  tickets: { transcriptChannelId: 'snowflake' },
   suggestions: { channelId: 'snowflake', defaultBoardColumnId: 'text' },
   welcome: {},
 };

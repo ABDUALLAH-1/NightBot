@@ -91,7 +91,8 @@ function saveChannel(channel: GuildBasedChannel): SavedChannel | null {
   };
 }
 
-export async function takeSnapshot(guild: Guild): Promise<ServerSnapshot> {
+/** `skip` holds channels that only exist for a while, such as open Tickets. */
+export async function takeSnapshot(guild: Guild, skip: ReadonlySet<string> = new Set()): Promise<ServerSnapshot> {
   const [channels, roles] = await Promise.all([guild.channels.fetch(), guild.roles.fetch()]);
   return {
     version: 1,
@@ -114,7 +115,7 @@ export async function takeSnapshot(guild: Guild): Promise<ServerSnapshot> {
       position: r.position,
       managed: r.managed,
     })),
-    channels: [...channels.values()].flatMap((c) => (c ? (saveChannel(c) ?? []) : [])),
+    channels: [...channels.values()].flatMap((c) => (c && !skip.has(c.id) ? (saveChannel(c) ?? []) : [])),
   };
 }
 
