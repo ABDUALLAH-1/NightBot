@@ -12,6 +12,7 @@ import {
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
   type GiveawaysConfig,
+  type NightNewsConfig,
   type GuildCoreSettings,
   type EconomyConfig,
   type InviteTrackerConfig,
@@ -102,6 +103,7 @@ export interface GuildConfigDoc {
   suggestionCounter: number;
   ticketCounter: number;
   giveawayCounter: number;
+  nightNewsCounter: number;
   core: GuildCoreSettings;
   dashboardPermissions: DashboardPermissionsConfig;
   commands: Record<string, CommandOverrideConfig>;
@@ -124,6 +126,7 @@ export interface GuildConfigDoc {
   /** The last date birthdays were celebrated, such as "2026-12-25". Missing until the first time. */
   birthdaysDoneOn?: string;
   economy: EconomyConfig;
+  nightNews: NightNewsConfig;
   inviteTracker: InviteTrackerConfig;
   joinVerification: JoinVerificationConfig;
   levels: LevelsConfig;
@@ -149,6 +152,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     suggestionCounter: { type: Number, default: 0 },
     ticketCounter: { type: Number, default: 0 },
     giveawayCounter: { type: Number, default: 0 },
+    nightNewsCounter: { type: Number, default: 0 },
     birthdaysDoneOn: { type: String },
     core: {
       type: Schema.Types.Mixed,
@@ -410,6 +414,17 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         shop: [],
       }),
     },
+    nightNews: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        subscriberRoles: [],
+        button: { label: '', style: 'green' },
+        inviteText: '',
+        confirmText: '',
+        showIn: { welcome: false, joinVerification: false },
+        speed: { mode: 'auto', perMinute: 30 },
+      }),
+    },
     inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
     levels: {
       type: Schema.Types.Mixed,
@@ -536,7 +551,7 @@ export function withDefaultSections(doc: GuildConfigDoc): GuildConfigDoc {
 /** The next number of a counter, such as the Case number. Numbers are never given twice. */
 async function nextNumber(
   guildId: string,
-  counter: 'caseCounter' | 'suggestionCounter' | 'ticketCounter' | 'giveawayCounter'
+  counter: 'caseCounter' | 'suggestionCounter' | 'ticketCounter' | 'giveawayCounter' | 'nightNewsCounter'
 ) {
   const updated = await GuildConfigModel.findByIdAndUpdate(
     guildId,
@@ -550,3 +565,4 @@ export const allocateCaseNumber = (guildId: string) => nextNumber(guildId, 'case
 export const allocateSuggestionNumber = (guildId: string) => nextNumber(guildId, 'suggestionCounter');
 export const allocateTicketNumber = (guildId: string) => nextNumber(guildId, 'ticketCounter');
 export const allocateGiveawayNumber = (guildId: string) => nextNumber(guildId, 'giveawayCounter');
+export const allocateIssueNumber = (guildId: string) => nextNumber(guildId, 'nightNewsCounter');

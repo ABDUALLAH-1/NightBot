@@ -26,7 +26,7 @@ describe('Bot Language', () => {
     const values = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
     for (const [en, ar] of Object.entries({ ...SHARED_ARABIC, ...BOT_ARABIC })) {
       expect(values(ar), en).toEqual(values(en));
-      expect(ar, en).toMatch(/[\u0621-\u064A]|NightBot|\{\w+\}/);
+      expect(ar, en).toMatch(/[\u0621-\u064A]|NightBot|^NightNews$|\{\w+\}/);
     }
   });
 

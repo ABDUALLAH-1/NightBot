@@ -8,6 +8,7 @@ import { getGuildConfig } from '../services/guildConfigCache.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
 import { endBirthdayRoles, runBirthdays } from '../services/birthdayService.js';
 import { prepareInvites } from '../services/inviteTracker.js';
+import { startDueIssues } from '../services/nightNews.js';
 import { endDueGiveaways, refreshEntryCounts } from '../services/giveawayService.js';
 import { tidyTempVoice } from '../services/tempVoice.js';
 import { updateCounters } from '../services/voiceCounters.js';
@@ -107,6 +108,11 @@ export class TaskScheduler {
       ['voice XP', () => awardVoiceXp(client)],
       ['giveaways', () => endDueGiveaways(client)],
       ['giveaway counts', () => refreshEntryCounts(client)],
+      // Not waited for: a long list of members takes a while.
+      [
+        'NightNews',
+        () => void startDueIssues(client).catch((err) => console.error('[NightBot] NightNews failed:', err)),
+      ],
       ['birthdays', () => runBirthdays(client)],
       ['birthday roles', () => endBirthdayRoles(client)],
       ['invites', () => prepareInvites(client)],

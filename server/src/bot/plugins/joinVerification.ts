@@ -16,6 +16,7 @@ import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
 import { tr, trText } from '../../i18n/index.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { offerNightNews } from '../../services/nightNewsMessage.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { isQuarantined } from '../../services/quarantineService.js';
 import { ALERT_COLORS, postAlert } from '../../services/securityAlerts.js';
@@ -166,5 +167,7 @@ export async function handleJoinCheckButton(interaction: ButtonInteraction): Pro
     off: tr(cfg, 'Join Verification is off in this server.'),
     cannot_give: tr(cfg, 'NightBot could not give you the role. Please tell the staff.'),
   };
-  await interaction.editReply(answers[outcome]);
+  const content = answers[outcome];
+  const { components } = outcome === 'done' ? offerNightNews({ content }, 'joinVerification', cfg) : {};
+  await interaction.editReply(components ? { content, components } : content);
 }

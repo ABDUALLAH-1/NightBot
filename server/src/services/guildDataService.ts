@@ -4,6 +4,7 @@ import '../db/models/Community.js';
 import '../db/models/Events.js';
 import '../db/models/Levels.js';
 import '../db/models/Moderation.js';
+import '../db/models/NightNews.js';
 import '../db/models/Security.js';
 import '../db/models/Social.js';
 import '../db/models/Tools.js';

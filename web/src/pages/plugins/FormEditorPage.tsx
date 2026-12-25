@@ -16,6 +16,7 @@ import { NumberField, SelectField, SwitchField, TextField } from '../../componen
 import { MultiRolePicker } from '../../components/common/RolePicker.js';
 import { TagInput } from '../../components/common/TagInput.js';
 import { QuestionEditor } from '../../components/forms/QuestionEditor.js';
+import { toLocalInput } from '../../lib/localInput.js';
 import { apiFetch } from '../../lib/api.js';
 import { readFormActions, writeFormActions, type FormActionsDraft } from '../../lib/formActions.js';
 import { newQuestion } from '../../lib/formDraft.js';
@@ -133,13 +134,6 @@ function AnswerRules(props: {
     </>
   );
 }
-
-/** `datetime-local` inputs use the reader's own time zone; the server stores a moment in UTC. */
-const toLocalInput = (iso: string | null) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-};
 
 export function FormEditorPage() {
   const { guildId, formId } = useParams();

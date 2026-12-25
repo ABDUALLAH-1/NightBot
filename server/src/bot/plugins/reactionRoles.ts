@@ -15,7 +15,9 @@ import {
 } from 'discord.js';
 import { ReactionRolePanelModel } from '../../db/models/Automation.js';
 import { getGuildConfig } from '../../services/guildConfigCache.js';
+import { noteRoleDropped, noteRolePicked } from '../../services/nightNewsSubscribers.js';
 import { tr, trText, type Text } from '../../i18n/index.js';
+import { pickedNote } from './nightNews.js';
 
 export interface PanelRoleEntry {
   emoji?: string;
@@ -30,6 +32,8 @@ interface Panel {
   globalAllowedRoles?: string[];
   globalIgnoredRoles?: string[];
   dmOnToggle?: boolean;
+  /** Roles the published panel says send NightNews DMs. */
+  nightNewsRoles?: string[];
 }
 
 const BUTTON_STYLES: Record<string, ButtonStyle> = {
@@ -88,8 +92,16 @@ export async function handleReactionRoleMenu(interaction: StringSelectMenuIntera
   const cfg = await getGuildConfig(guild.id);
   // Sent again as it is, so the same choice can be picked a second time.
   await interaction.update({ components: interaction.message.components }).catch(() => null);
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
   const tell = (content: string) =>
-    interaction.followUp({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } }).catch(() => null);
+    interaction
+      .followUp({
+        content,
+        flags: MessageFlags.Ephemeral,
+        allowedMentions: { parse: [] },
+        ...(rows.length > 0 && { components: rows.slice(0, 1) }),
+      })
+      .catch(() => null);
 
   const panel = await ReactionRolePanelModel.findOne({
     guildId: guild.id,
@@ -134,6 +146,13 @@ export async function handleReactionRoleMenu(interaction: StringSelectMenuIntera
         ? tr(cfg, 'Added role **{name}**.', { name: role.name })
         : tr(cfg, 'Removed role **{name}**.', { name: role.name })
     );
+    if (add) {
+      const note = pickedNote(await noteRolePicked(member, role.id, panel.nightNewsRoles ?? [], cfg), cfg);
+      if (note && !lines.includes(note.line)) lines.push(note.line);
+      rows.push(...(note?.rows ?? []));
+    } else {
+      await noteRoleDropped(member, role.id, cfg);
+    }
     await tellMember(panel, member, role, guild, add);
   };
 
@@ -202,7 +221,10 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
   if (!interaction.guild) return;
   const cfg = await getGuildConfig(interaction.guild.id);
   const roleId = interaction.customId.split(':')[1] ?? '';
-  const reply = (content: string) => interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => null);
+  const reply = (content: string, components: ActionRowBuilder<ButtonBuilder>[] = []) =>
+    interaction
+      .reply({ content, flags: MessageFlags.Ephemeral, ...(components.length > 0 && { components }) })
+      .catch(() => null);
 
   // The button must belong to a published panel that lists this role; a hand-made
   // "nb_rr:<roleId>" button on some other message is ignored.
@@ -241,6 +263,7 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
       return;
     }
     await member.roles.remove(roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
+    await noteRoleDropped(member, roleId, cfg);
     await reply(tr(cfg, 'Removed role **{name}**.', { name: role.name }));
     await tellMember(panel, member, role, interaction.guild, false);
   } else {
@@ -248,8 +271,17 @@ export async function handleReactionRoleButton(interaction: ButtonInteraction): 
       await reply(tr(cfg, '**{name}** can only be removed with this panel.', { name: role.name }));
       return;
     }
-    await member.roles.add(roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
-    await reply(tr(cfg, 'Added role **{name}**.', { name: role.name }));
+    const given = await member.roles
+      .add(roleId, tr(cfg, 'Reaction Roles'))
+      .then(() => true)
+      .catch(() => false);
+    if (!given) {
+      await reply(tr(cfg, 'NightBot could not give you the role. Please tell the staff.'));
+      return;
+    }
+    const note = pickedNote(await noteRolePicked(member, roleId, panel.nightNewsRoles ?? [], cfg), cfg);
+    const added = tr(cfg, 'Added role **{name}**.', { name: role.name });
+    await reply(note ? `${added}\n${note.line}` : added, note?.rows);
     await tellMember(panel, member, role, interaction.guild, true);
   }
 }
@@ -277,10 +309,13 @@ export async function handleReactionRoleReaction(reaction: MessageReaction, user
   if (!memberPassesPanelFilters([...member.roles.cache.keys()], panel)) return;
 
   if (add && match.mode !== 'remove_only') {
-    await member.roles.add(match.roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
+    const given = await member.roles.add(match.roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
+    // Nobody can be asked after a reaction, so an older panel without the notice never subscribes.
+    if (given) await noteRolePicked(member, match.roleId, panel.nightNewsRoles ?? [], cfg);
     await tellMember(panel, member, role, guild, true);
   } else if (!add && match.mode !== 'add_only' && match.mode !== 'permanent') {
     await member.roles.remove(match.roleId, tr(cfg, 'Reaction Roles')).catch(() => null);
+    await noteRoleDropped(member, match.roleId, cfg);
     await tellMember(panel, member, role, guild, false);
   }
 }

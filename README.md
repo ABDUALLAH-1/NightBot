@@ -130,6 +130,9 @@ deleted 30 days after the giveaway ends. The Invite Tracker stores who invited w
 
 For a temporary voice channel, NightBot stores who owns it and who was let in or kicked, until the channel is deleted.
 
+For NightNews, NightBot stores who subscribed, when, and how. This is deleted when they unsubscribe or leave. What happened
+to each DM is deleted 30 days after an Issue ends; the message and the totals stay until staff delete the Issue.
+
 For AFK and highlights, NightBot stores the AFK reason and each member's words, until they remove them or leave.
 
 ## Permissions model

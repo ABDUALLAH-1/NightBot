@@ -13,6 +13,7 @@ import {
   InviteTrackerConfigSchema,
   JoinVerificationConfigSchema,
   LevelsConfigSchema,
+  NightNewsConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
   SocialAlertsConfigSchema,
@@ -39,6 +40,7 @@ import {
 } from '../../db/models/Community.js';
 import { defaultSections } from '../../db/models/GuildConfig.js';
 import { MemberNoteModel, ModCaseModel } from '../../db/models/Moderation.js';
+import { announceNightNews } from '../../bot/plugins/nightNews.js';
 import { computeNextRecurringRun, type RecurringIntervalUnit } from '../../scheduler/taskScheduler.js';
 import { editModCaseReason, voidModCase } from '../../services/caseService.js';
 import { createCommandExport, resolveCommandExport } from '../../services/exportCodeService.js';
@@ -88,6 +90,7 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   levels: 'levels',
   logging: 'logging',
   moderation: 'moderation',
+  nightNews: 'nightnews',
   report: 'report',
   roblox: 'roblox',
   security: 'security',
@@ -108,6 +111,7 @@ const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   inviteTracker: InviteTrackerConfigSchema,
   joinVerification: JoinVerificationConfigSchema,
   levels: LevelsConfigSchema,
+  nightNews: NightNewsConfigSchema,
   security: SecurityConfigSchema,
   socialAlerts: SocialAlertsConfigSchema,
   tickets: TicketsConfigSchema,
@@ -164,7 +168,13 @@ function sanitizeDocBody(req: FastifyRequest, reply: FastifyReply): Record<strin
     void badRequest(reply, 'VALIDATION_ERROR', 'Field names may not start with "$".');
     return null;
   }
-  return stripReserved(raw, ['publishedChannelId', 'publishedMessageId', 'messageId', 'lastMessageId']);
+  return stripReserved(raw, [
+    'publishedChannelId',
+    'publishedMessageId',
+    'messageId',
+    'lastMessageId',
+    'nightNewsRoles',
+  ]);
 }
 
 function checkName(body: Record<string, unknown>, required: boolean): string | null {
@@ -589,14 +599,17 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
               tr(req.guildConfig!, 'Pick a role')
             )
           : [];
-      const components = [...(rendered.components ?? []), ...buttons, ...menu];
-      const sent = await (ch as TextChannel).send({ ...rendered, components } as MessageCreateOptions);
+      const panelRoles = ((panel.roles ?? []) as PanelRoleEntry[]).map((entry) => entry.roleId);
+      const { announced, message } = announceNightNews(rendered, guild, panelRoles, req.guildConfig!);
+      const components = [...(message.components ?? []), ...buttons, ...menu];
+      const sent = await (ch as TextChannel).send({ ...message, components } as MessageCreateOptions);
       if (panel.creationType === 'reactions') {
         for (const entry of (panel.roles ?? []) as Array<{ emoji?: string }>) {
           if (entry.emoji) await sent.react(entry.emoji).catch(() => null);
         }
       }
       panel.messageId = sent.id;
+      panel.nightNewsRoles = announced;
       await panel.save();
       await log(req, `Published reaction role panel "${panel.name}"`);
       return { ok: true, messageId: sent.id };

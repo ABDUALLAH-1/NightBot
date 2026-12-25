@@ -8,14 +8,14 @@ import {
   type DashboardPageKey,
   type DashboardPermissionsConfig,
   type GuildCoreSettings,
-  type RbacEntry,
 } from '@nightbot/shared';
 import { AppShell } from '../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../components/layout/UnsavedChangesBar.js';
 import { MultiChannelPicker } from '../components/common/ChannelPicker.js';
 import { SelectField } from '../components/common/fields.js';
 import { PluginHeader } from '../components/common/PluginHeader.js';
-import { MultiRolePicker, SingleRolePicker } from '../components/common/RolePicker.js';
+import { ActionBoxes, AddRule, withRule } from '../components/common/PermissionRules.js';
+import { MultiRolePicker } from '../components/common/RolePicker.js';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../lib/authContext.js';
 import { useTranslation } from 'react-i18next';
@@ -83,18 +83,6 @@ export function SettingsPage() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const addRbacEntry = (roleId: string | undefined) => {
-    if (!roleId || !rbac) return;
-    if (rbac.entries.length >= 50) return;
-    const entry: RbacEntry = {
-      id: `rb_${Date.now()}`,
-      targetType: 'role',
-      targetId: roleId,
-      pages: { overview: { view: true } },
-    };
-    setRbac({ ...rbac, entries: [...rbac.entries, entry] });
   };
 
   return (
@@ -293,13 +281,9 @@ export function SettingsPage() {
                 <div className="border-t border-separator pt-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label>{tx('Add Role Rule ({count}/50)', { count: rbac.entries.length })}</Label>
-                    <div className="w-64">
-                      <SingleRolePicker
-                        value={undefined}
-                        onChange={addRbacEntry}
-                        placeholder={tx('+ Add role RBAC entry...')}
-                      />
-                    </div>
+                    <AddRule
+                      onAdd={(targetType, targetId) => setRbac(withRule(rbac, targetType, targetId, 'overview'))}
+                    />
                   </div>
 
                   {rbac.entries.map((entry, idx) => {
@@ -337,26 +321,15 @@ export function SettingsPage() {
                               >
                                 <div className="font-semibold capitalize text-accent">{pageName(pageKey)}</div>
                                 <div className="flex flex-wrap gap-2">
-                                  {(['view', 'create', 'edit', 'delete'] as const).map((act) => (
-                                    <label key={act} className="inline-flex items-center gap-1 cursor-pointer">
-                                      <input
-                                        type="checkbox"
-                                        checked={Boolean(cur[act])}
-                                        onChange={(e) => {
-                                          const copy = [...rbac.entries];
-                                          copy[idx] = {
-                                            ...entry,
-                                            pages: {
-                                              ...entry.pages,
-                                              [pageKey]: { ...cur, [act]: e.target.checked },
-                                            },
-                                          };
-                                          setRbac({ ...rbac, entries: copy });
-                                        }}
-                                      />
-                                      <span>{txWord(act)}</span>
-                                    </label>
-                                  ))}
+                                  <ActionBoxes
+                                    pageKey={pageKey}
+                                    value={cur}
+                                    onChange={(perms) => {
+                                      const copy = [...rbac.entries];
+                                      copy[idx] = { ...entry, pages: { ...entry.pages, [pageKey]: perms } };
+                                      setRbac({ ...rbac, entries: copy });
+                                    }}
+                                  />
                                 </div>
                               </div>
                             );

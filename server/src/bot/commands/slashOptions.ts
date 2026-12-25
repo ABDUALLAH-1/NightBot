@@ -486,6 +486,13 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   },
   roleinfo: { options: [role('Role to inspect')], toArgs: pick('role') },
   suggest: { options: [text('suggestion', 'Your suggestion', false, 2000)], toArgs: pick('suggestion') },
+  nightnews: {
+    subcommands: {
+      subscribe: { description: 'Get NightNews in your DMs', toArgs: () => ({ args: ['subscribe'] }) },
+      unsubscribe: { description: 'Stop getting NightNews', toArgs: () => ({ args: ['unsubscribe'] }) },
+      status: { description: 'See whether you get NightNews', toArgs: () => ({ args: ['status'] }) },
+    },
+  },
   giveaway: {
     subcommands: {
       start: {

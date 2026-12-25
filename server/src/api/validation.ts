@@ -170,6 +170,7 @@ export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFiel
   security: { logChannelId: 'snowflake' },
   birthdays: { channelId: 'snowflake', roleId: 'snowflake' },
   giveaways: {},
+  nightNews: {},
   inviteTracker: { logChannelId: 'snowflake' },
   levels: {},
   voice: {},

@@ -148,4 +148,5 @@ Each works after the prefix, for example `n!حظر`.
 | xp | خبرة، اكسبي |
 | verify | توثيق |
 | update | تحديث |
+| nightnews | نشرة، النشرة |
 | getroles | رتبي |
