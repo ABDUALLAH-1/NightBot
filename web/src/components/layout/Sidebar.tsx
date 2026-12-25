@@ -35,6 +35,7 @@ import {
   Terminal,
   Ticket,
   Trophy,
+  Coins,
   UserCheck,
   UserPlus,
   Wrench,
@@ -77,6 +78,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Star,
   Ticket,
   Trophy,
+  Coins,
   UserCheck,
 };
 
@@ -102,7 +104,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       key: ['logging', 'custom-commands', 'auto-reply', 'message-builder', 'recurring-reminders'],
       label: tx('Automation'),
     },
-    { key: ['levels', 'giveaways', 'birthdays', 'invite-tracker'], label: tx('Events & Rewards') },
+    { key: ['levels', 'economy', 'giveaways', 'birthdays', 'invite-tracker'], label: tx('Events & Rewards') },
     {
       key: [
         'tickets',

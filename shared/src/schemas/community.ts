@@ -53,3 +53,33 @@ export const InviteTrackerConfigSchema = z.strictObject({
   logChannelId: optionalSnowflake,
   minAccountDays: wholeNumber(0, 365),
 });
+
+export const MAX_COINS = 1_000_000_000;
+
+export const EconomyConfigSchema = z.strictObject({
+  dailyAmount: wholeNumber(0, 100_000),
+  chat: z
+    .strictObject({
+      enabled: z.boolean(),
+      min: wholeNumber(0, 1000),
+      max: wholeNumber(0, 1000),
+      cooldownSec: wholeNumber(0, 600),
+    })
+    .refine((c) => c.min <= c.max, 'The lowest amount is above the highest.'),
+  perLevel: wholeNumber(0, 100_000),
+  transfers: z.boolean(),
+  minAccountDays: wholeNumber(0, 365),
+  ignoredChannels: z.array(z.string().regex(/^\d{17,21}$/)).max(100),
+  ignoredRoles: z.array(z.string().regex(/^\d{17,21}$/)).max(100),
+  shop: z
+    .array(
+      z.strictObject({
+        id: z.string().regex(/^[\w-]{1,40}$/),
+        roleId: optionalSnowflake,
+        price: wholeNumber(1, MAX_COINS),
+        /** 0 sells the role for good. */
+        hours: wholeNumber(0, 8760),
+      })
+    )
+    .max(25),
+});

@@ -30,6 +30,7 @@ import {
 } from '../../services/levelStore.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
 import { buildNightEmbed, type CommandReplyPayload } from '../commands/helpers.js';
+import { payLevelCoins } from './economy.js';
 import { reactionRoleBlockReason } from './reactionRoles.js';
 
 const MINUTE_MS = 60_000;
@@ -102,6 +103,7 @@ async function levelUp(
   channel: GuildBasedChannel | null
 ): Promise<void> {
   await giveLevelRoles(member, cfg, level);
+  await payLevelCoins(cfg, member.guild.id, member.id, level);
   const { where, channelId, message, showCard } = cfg.levels.announce;
   if (where === 'off') return;
 

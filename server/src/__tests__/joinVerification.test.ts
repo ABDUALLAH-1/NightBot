@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   held: false,
   raid: false,
 }));
+vi.mock('../services/shop.js', () => ({ restorePurchases: async () => undefined }));
 vi.mock('../services/levelStore.js', () => ({ setInServer: async () => undefined, xpOf: async () => 0 }));
 vi.mock('../services/guildConfigCache.js', () => ({ getGuildConfig: async () => state.cfg }));
 vi.mock('../db/models/System.js', async (orig) => ({

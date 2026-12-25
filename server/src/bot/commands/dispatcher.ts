@@ -31,6 +31,7 @@ import {
   type UnifiedCommandContext,
 } from './helpers.js';
 import { executeInfoCommand } from './info.js';
+import { executeEconomyCommand } from './economy.js';
 import { executeLevelCommand } from './levels.js';
 import { executeModerationCommand, extractModerationFlags, resolveTargetFromMessageOrArg } from './moderation.js';
 import { executeRobloxCommand } from './roblox.js';
@@ -148,6 +149,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   if (await executeRobloxCommand(ctx)) return true;
   if (await executeTicketCommand(ctx)) return true;
   if (await executeLevelCommand(ctx)) return true;
+  if (await executeEconomyCommand(ctx)) return true;
   if (await executeEventCommand(ctx)) return true;
   if (await executeUtilityCommand(ctx)) return true;
   if (await executeFunCommand(ctx)) return true;

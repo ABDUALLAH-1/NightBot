@@ -587,6 +587,50 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
       },
     },
   },
+  coins: {
+    subcommands: {
+      balance: {
+        description: 'See how many Coins someone has',
+        options: [user('Member (default: you)', false)],
+        toArgs: (v) => ({ args: ['balance', ...(v.user ? [String(v.user)] : [])] }),
+      },
+      send: {
+        description: 'Send your Coins to someone',
+        options: [user('Who to send to'), text('amount', 'How many Coins', true, 12)],
+        toArgs: (v) => ({ args: ['send', String(v.user), String(v.amount)] }),
+      },
+      top: { description: 'See who has the most Coins', toArgs: () => ({ args: ['top'] }) },
+    },
+  },
+  shop: {
+    subcommands: {
+      list: { description: 'See what you can buy', toArgs: () => ({ args: ['list'] }) },
+      buy: {
+        description: 'Buy a role',
+        options: [text('number', 'The number in the shop list', true, 3)],
+        toArgs: (v) => ({ args: ['buy', String(v.number)] }),
+      },
+    },
+  },
+  bank: {
+    subcommands: {
+      give: {
+        description: 'Give Coins to a member',
+        options: [user('Who gets them'), text('amount', 'How many Coins', true, 12)],
+        toArgs: (v) => ({ args: ['give', String(v.user), String(v.amount)] }),
+      },
+      take: {
+        description: 'Take Coins from a member',
+        options: [user('From whom'), text('amount', 'How many Coins', true, 12)],
+        toArgs: (v) => ({ args: ['take', String(v.user), String(v.amount)] }),
+      },
+      reset: {
+        description: 'Take away all Coins of a member',
+        options: [user('Whose Coins to reset')],
+        toArgs: (v) => ({ args: ['reset', String(v.user)] }),
+      },
+    },
+  },
   ticket: {
     subcommands: {
       close: {

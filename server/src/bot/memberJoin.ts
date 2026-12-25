@@ -1,3 +1,4 @@
+import { restorePurchases } from '../services/shop.js';
 import type { GuildMember, PartialGuildMember } from 'discord.js';
 import type { GuildConfigDoc } from '../db/models/GuildConfig.js';
 import { tr } from '../i18n/index.js';
@@ -21,6 +22,7 @@ export async function admitMember(member: GuildMember, cfg: GuildConfigDoc): Pro
   const invite = await creditInvite(member, cfg).catch(reportInviteProblem);
   await handleMemberWelcomeJoin(member, cfg, invite);
   await restoreLevel(member, cfg);
+  await restorePurchases(member, tr(cfg, 'Bought in the shop')).catch(() => null);
   await syncJoiningMember(member, cfg);
 }
 

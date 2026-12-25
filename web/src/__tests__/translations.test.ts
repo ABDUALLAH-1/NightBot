@@ -36,6 +36,7 @@ const SENT_BY_NAME = [
   'Trusted Staff need a limit that is not lower than the normal one.',
   'The highest XP cannot be lower than the lowest XP.',
   'This time zone does not exist.',
+  'The lowest amount is above the highest.',
   'This account id is not valid.',
   'The name of a counter needs {count} where the number goes.',
 ];

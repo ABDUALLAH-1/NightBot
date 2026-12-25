@@ -8,6 +8,7 @@ import { taskScheduler } from './scheduler/taskScheduler.js';
 import { getGuildConfig } from './services/guildConfigCache.js';
 import { reconcileDepartedGuilds } from './services/guildDataService.js';
 import { flushXp } from './services/levelStore.js';
+import { flushCoins } from './services/wallet.js';
 import { reconcileTickets } from './services/ticketService.js';
 import { encryptStoredSessionTokens } from './services/tokenCrypto.js';
 
@@ -77,6 +78,7 @@ async function bootstrap() {
 
   const shutdown = async () => {
     taskScheduler.stop();
+    await flushCoins().catch((err) => console.error('[NightBot] Could not save the latest Coins:', err));
     await flushXp().catch((err) => console.error('[NightBot] Could not save the latest XP:', err));
     await api.close().catch(() => null);
     await client.destroy();

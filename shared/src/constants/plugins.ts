@@ -12,6 +12,7 @@ export type PluginId =
   | 'invite-tracker'
   | 'join-verification'
   | 'levels'
+  | 'economy'
   | 'logging'
   | 'message-builder'
   | 'moderation'
@@ -213,6 +214,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultDescription: 'Members earn XP in chat and voice, level up, and unlock roles.',
     category: 'engagement',
     icon: 'Trophy',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'economy',
+    slug: 'economy',
+    pageKey: 'economy',
+    nameKey: 'plugins.economy.name',
+    defaultName: 'Economy',
+    descriptionKey: 'plugins.economy.desc',
+    defaultDescription: 'Members earn Coins and spend them on roles in the server’s shop.',
+    category: 'engagement',
+    icon: 'Coins',
     hasCreateEditDelete: false,
     defaultEnabled: false,
   },

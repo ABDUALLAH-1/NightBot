@@ -7,6 +7,8 @@ import '../db/models/Moderation.js';
 import '../db/models/Security.js';
 import '../db/models/Social.js';
 import '../db/models/Tools.js';
+import '../db/models/Economy.js';
+import { flushCoins, forgetServerCoins } from './wallet.js';
 import '../db/models/Tickets.js';
 import '../db/models/Voice.js';
 import { GuildConfigModel } from '../db/models/GuildConfig.js';
@@ -79,6 +81,8 @@ export async function deleteGuildData(guildId: string): Promise<void> {
   // XP still in memory would be saved again after the deletion.
   forgetServerXp(guildId);
   await flushXp();
+  forgetServerCoins(guildId);
+  await flushCoins();
 
   for (const model of Object.values(mongoose.models)) {
     if (!model.schema.path('guildId')) continue;

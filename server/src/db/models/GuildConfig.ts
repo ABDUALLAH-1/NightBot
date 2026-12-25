@@ -13,6 +13,7 @@ import {
   type DashboardPermissionsConfig,
   type GiveawaysConfig,
   type GuildCoreSettings,
+  type EconomyConfig,
   type InviteTrackerConfig,
   type JoinVerificationConfig,
   type LevelsConfig,
@@ -122,6 +123,7 @@ export interface GuildConfigDoc {
   birthdays: BirthdaysConfig;
   /** The last date birthdays were celebrated, such as "2026-12-25". Missing until the first time. */
   birthdaysDoneOn?: string;
+  economy: EconomyConfig;
   inviteTracker: InviteTrackerConfig;
   joinVerification: JoinVerificationConfig;
   levels: LevelsConfig;
@@ -395,6 +397,19 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     },
     socialAlerts: { type: Schema.Types.Mixed, default: () => ({ accounts: [] }) },
     voice: { type: Schema.Types.Mixed, default: () => ({ creators: [], counters: [] }) },
+    economy: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        dailyAmount: 100,
+        chat: { enabled: true, min: 1, max: 3, cooldownSec: 60 },
+        perLevel: 50,
+        transfers: true,
+        minAccountDays: 7,
+        ignoredChannels: [],
+        ignoredRoles: [],
+        shop: [],
+      }),
+    },
     inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
     levels: {
       type: Schema.Types.Mixed,

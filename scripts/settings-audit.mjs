@@ -40,6 +40,8 @@ const SETTING_TYPES = new Set([
   'GiveawaysConfig',
   'BirthdaysConfig',
   'InviteTrackerConfig',
+  'EconomyConfig',
+  'ShopItem',
   'VoiceConfig',
   'VoiceCreator',
   'VoiceCounter',

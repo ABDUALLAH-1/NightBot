@@ -350,4 +350,11 @@ export const SHARED_ARABIC = {
     'إبلاغ الأعضاء بمقاطع يوتيوب الجديدة وبثوث تويتش وكيك.',
   'Say that you are away. People who mention you are told.': 'أخبر الآخرين أنك غير متواجد، ويتم إعلام من يمنشنك.',
   'Get a DM when a word of yours is said.': 'تصلك رسالة خاصة عند ذكر إحدى كلماتك.',
+  Economy: 'الاقتصاد',
+  'Members earn Coins and spend them on roles in the server’s shop.':
+    'يكسب الأعضاء العملات وينفقونها على رتب في متجر السيرفر.',
+  'See Coins, send them, or see who has the most.': 'اعرض العملات أو أرسلها أو اعرف من يملك أكثرها.',
+  'Take your daily Coins.': 'استلم عملاتك اليومية.',
+  'See the shop and buy roles with Coins.': 'اعرض المتجر واشترِ الرتب بالعملات.',
+  'Give, take, or reset the Coins of a member.': 'أعطِ عملات عضو أو خذ منها أو صفّرها.',
 } as const satisfies Record<string, string>;

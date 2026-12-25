@@ -9,6 +9,7 @@ import {
   AutoPurgeSchema,
   CustomCommandSchema,
   GiveawaysConfigSchema,
+  EconomyConfigSchema,
   InviteTrackerConfigSchema,
   JoinVerificationConfigSchema,
   LevelsConfigSchema,
@@ -81,6 +82,7 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   banAppeal: 'ban-appeal',
   birthdays: 'birthdays',
   giveaways: 'giveaways',
+  economy: 'economy',
   inviteTracker: 'invite-tracker',
   joinVerification: 'join-verification',
   levels: 'levels',
@@ -102,6 +104,7 @@ const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   banAppeal: BanAppealConfigSchema,
   birthdays: BirthdaysConfigSchema,
   giveaways: GiveawaysConfigSchema,
+  economy: EconomyConfigSchema,
   inviteTracker: InviteTrackerConfigSchema,
   joinVerification: JoinVerificationConfigSchema,
   levels: LevelsConfigSchema,
@@ -325,7 +328,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       await log(
         req,
         `Updated settings of "${pluginNameOf(section)}"`,
-        ['automod', 'moderation', 'autoPunish', 'security', 'joinVerification', 'levels'].includes(section)
+        ['automod', 'moderation', 'autoPunish', 'security', 'joinVerification', 'levels', 'economy'].includes(section)
       );
 
       return { section, data: (updated as unknown as Record<string, unknown>)[section] };

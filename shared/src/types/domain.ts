@@ -718,3 +718,22 @@ export type RbacCheckResult = {
   pageKey: DashboardPageKey;
   action: RbacAction;
 };
+
+export interface ShopItem {
+  id: string;
+  roleId?: string | null;
+  price: number;
+  /** 0 sells the role for good. */
+  hours: number;
+}
+
+export interface EconomyConfig {
+  dailyAmount: number;
+  chat: { enabled: boolean; min: number; max: number; cooldownSec: number };
+  perLevel: number;
+  transfers: boolean;
+  minAccountDays: number;
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  shop: ShopItem[];
+}

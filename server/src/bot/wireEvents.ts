@@ -27,6 +27,7 @@ import { handleAutoReply } from './plugins/autoReply.js';
 import { autoSlowmodeController } from './plugins/autoSlowmode.js';
 import { cacheMessageSnapshot, emitGuildLog, handleLoggedMessageDelete, roleIdsOf } from './plugins/logging.js';
 import { awardMessageXp, takeBackMessageXp } from './plugins/levels.js';
+import { awardMessageCoins, takeBackMessageCoins } from './plugins/economy.js';
 import { safeListener } from './safeListener.js';
 import { handleReactionRoleReaction } from './plugins/reactionRoles.js';
 import { wireServerLogs } from './plugins/serverLogs.js';
@@ -88,6 +89,7 @@ export function wireBotEvents(client: Client): void {
         const handledCmd = await handlePrefixMessage(message);
         if (!handledCmd) {
           await awardMessageXp(message, cfg).catch((err) => console.error('[NightBot] Could not give XP:', err));
+          awardMessageCoins(message, cfg);
           await handleAutoReply(message, cfg);
           void handleHighlights(message, cfg).catch(note('Highlights'));
         }
@@ -251,6 +253,7 @@ export function wireBotEvents(client: Client): void {
     safeListener('MessageDelete', async (message) => {
       if (!message.guild) return;
       await takeBackMessageXp([message.id]);
+      await takeBackMessageCoins([message.id]);
       const cfg = await getGuildConfig(message.guild.id);
       // Side by side: both wait a moment for Discord, and neither may stop the other.
       await Promise.all([runGhostMentionCheck(message, cfg), handleLoggedMessageDelete(message, cfg)]);
@@ -265,6 +268,7 @@ export function wireBotEvents(client: Client): void {
       const cfg = await getGuildConfig(guild.id);
       const ids = [...messages.keys()];
       await takeBackMessageXp(ids);
+      await takeBackMessageCoins(ids);
       const cachedDocs = await MessageCacheModel.find({ _id: { $in: ids } }).lean<
         Array<{ _id: string; authorTag?: string; content?: string }>
       >();
