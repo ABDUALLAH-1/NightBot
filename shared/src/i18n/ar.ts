@@ -329,4 +329,17 @@ export const SHARED_ARABIC = {
   'Give, take, set, or reset the XP of a member.': 'إضافة XP لعضو أو خصمه أو تحديده أو تصفيره.',
   'Show the level, XP, and rank of a member.': 'عرض مستوى العضو و XP وترتيبه.',
   'Show the members with the most XP.': 'عرض الأعضاء الأعلى في XP.',
+  Giveaways: 'السحوبات',
+  'Give away prizes to random members, with requirements and bonus entries.':
+    'سحوبات على جوائز لأعضاء عشوائيين، مع شروط وفرص إضافية.',
+  Birthdays: 'أعياد الميلاد',
+  'Congratulate members on their birthday, with a role for the day.':
+    'تهنئة الأعضاء في عيد ميلادهم، مع رتبة لذلك اليوم.',
+  'Invite Tracker': 'متتبع الدعوات',
+  'See who invited whom, without fake accounts and people who left.':
+    'معرفة من دعا كل عضو، دون الحسابات الوهمية ومن غادر.',
+  'Start, end, reroll, or list giveaways. For staff.': 'بدء السحوبات أو إنهاؤها أو إعادتها أو عرضها. للإدارة.',
+  'Start a Discord poll with up to 10 answers.': 'بدء تصويت في ديسكورد بعشرة خيارات كحد أقصى.',
+  'Share your birthday, or see the next ones.': 'إضافة عيد ميلادك أو عرض أعياد الميلاد القادمة.',
+  'Show how many people a member invited, or who invited the most.': 'عرض عدد من دعاهم العضو، أو أكثر من دعا أعضاء.',
 } as const satisfies Record<string, string>;

@@ -37,6 +37,9 @@ const SETTING_TYPES = new Set([
   'LevelReward',
   'ImageCardStyle',
   'WelcomeCard',
+  'GiveawaysConfig',
+  'BirthdaysConfig',
+  'InviteTrackerConfig',
 ]);
 
 /** Types that receive settings under another name; reading these counts as reading the setting. */

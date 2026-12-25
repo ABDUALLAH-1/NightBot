@@ -388,6 +388,29 @@ export interface LevelsConfig {
   webLeaderboard: boolean;
 }
 
+export interface GiveawaysConfig {
+  /** May run giveaways, besides moderators. */
+  managerRoles: string[];
+  dmWinners: boolean;
+  color: string;
+}
+
+export interface BirthdaysConfig {
+  channelId?: string;
+  /** Given for 24 hours. */
+  roleId?: string;
+  /** When the day starts for the bot, on the clock of `timeZone`. */
+  hour: number;
+  timeZone: string;
+  message: MessagePayload;
+}
+
+export interface InviteTrackerConfig {
+  logChannelId?: string;
+  /** Younger accounts count as fake. */
+  minAccountDays: number;
+}
+
 export interface WelcomeMessageItem {
   id: string;
   type: 'join' | 'goodbye' | 'ban';

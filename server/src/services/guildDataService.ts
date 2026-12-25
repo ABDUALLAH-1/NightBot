@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import '../db/models/Automation.js';
 import '../db/models/Community.js';
+import '../db/models/Events.js';
 import '../db/models/Levels.js';
 import '../db/models/Moderation.js';
 import '../db/models/Security.js';

@@ -6,6 +6,7 @@ import { ModCaseModel } from '../db/models/Moderation.js';
 import { renderMessagePayload } from '../services/messageRenderer.js';
 import { getGuildConfig } from '../services/guildConfigCache.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
+import { endDueGiveaways, refreshEntryCounts } from '../services/giveawayService.js';
 import { saveXpRegularly } from '../services/levelStore.js';
 import { runDailyBackups } from '../services/serverBackup.js';
 import { renewQuarantine } from '../services/quarantineService.js';
@@ -88,16 +89,27 @@ export class TaskScheduler {
   async tick(): Promise<void> {
     if (this.running || !this.client) return;
     this.running = true;
+    const { client } = this;
+    const jobs: Array<[name: string, run: () => unknown]> = [
+      ['tasks', () => this.processScheduledTasks()],
+      ['reminders', () => this.processRecurringReminders()],
+      ['raids', () => closeFinishedRaids(client)],
+      ['anti-nuke', () => pruneAntiNuke()],
+      ['voice XP', () => awardVoiceXp(client)],
+      ['giveaways', () => endDueGiveaways(client)],
+      ['giveaway counts', () => refreshEntryCounts(client)],
+      ['saving XP', () => saveXpRegularly()],
+      ['backups', () => runDailyBackups(client)],
+    ];
     try {
-      await this.processScheduledTasks();
-      await this.processRecurringReminders();
-      await closeFinishedRaids(this.client);
-      pruneAntiNuke();
-      await awardVoiceXp(this.client);
-      await saveXpRegularly();
-      await runDailyBackups(this.client);
-    } catch (err) {
-      console.error('[NightBot Scheduler] Tick error:', err);
+      for (const [name, run] of jobs) {
+        try {
+          await run();
+        } catch (err) {
+          // One job that fails must not keep the others from running.
+          console.error(`[NightBot Scheduler] The job "${name}" failed:`, err);
+        }
+      }
     } finally {
       this.running = false;
     }

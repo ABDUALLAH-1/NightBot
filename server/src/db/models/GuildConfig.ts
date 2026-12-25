@@ -8,9 +8,12 @@ import {
   type AutoPunishConfig,
   type AutoSlowmodeManagedChannel,
   type BanAppealConfig,
+  type BirthdaysConfig,
   type CommandOverrideConfig,
   type DashboardPermissionsConfig,
+  type GiveawaysConfig,
   type GuildCoreSettings,
+  type InviteTrackerConfig,
   type JoinVerificationConfig,
   type LevelsConfig,
   type LoggingConfig,
@@ -95,6 +98,7 @@ export interface GuildConfigDoc {
   caseCounter: number;
   suggestionCounter: number;
   ticketCounter: number;
+  giveawayCounter: number;
   core: GuildCoreSettings;
   dashboardPermissions: DashboardPermissionsConfig;
   commands: Record<string, CommandOverrideConfig>;
@@ -112,6 +116,11 @@ export interface GuildConfigDoc {
   security: SecurityConfig;
   /** Not part of `security`: only the server owner may change it (see routes/security.ts). */
   antiNuke: AntiNukeConfig;
+  giveaways: GiveawaysConfig;
+  birthdays: BirthdaysConfig;
+  /** The last date birthdays were celebrated, such as "2026-12-25". Missing until the first time. */
+  birthdaysDoneOn?: string;
+  inviteTracker: InviteTrackerConfig;
   joinVerification: JoinVerificationConfig;
   levels: LevelsConfig;
   starboard: StarboardConfig;
@@ -133,6 +142,8 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
     caseCounter: { type: Number, default: 0 },
     suggestionCounter: { type: Number, default: 0 },
     ticketCounter: { type: Number, default: 0 },
+    giveawayCounter: { type: Number, default: 0 },
+    birthdaysDoneOn: { type: String },
     core: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -365,6 +376,19 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
       }),
     },
     ticketPanelPosts: { type: Schema.Types.Mixed },
+    giveaways: {
+      type: Schema.Types.Mixed,
+      default: () => ({ managerRoles: [], dmWinners: true, color: '#3B82F6' }),
+    },
+    birthdays: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        hour: 9,
+        timeZone: 'UTC',
+        message: { mode: 'text', content: '🎂 Happy birthday, {user}!', allowMentions: true },
+      }),
+    },
+    inviteTracker: { type: Schema.Types.Mixed, default: () => ({ minAccountDays: 7 }) },
     levels: {
       type: Schema.Types.Mixed,
       default: () => ({
@@ -487,7 +511,10 @@ export function withDefaultSections(doc: GuildConfigDoc): GuildConfigDoc {
 }
 
 /** The next number of a counter, such as the Case number. Numbers are never given twice. */
-async function nextNumber(guildId: string, counter: 'caseCounter' | 'suggestionCounter' | 'ticketCounter') {
+async function nextNumber(
+  guildId: string,
+  counter: 'caseCounter' | 'suggestionCounter' | 'ticketCounter' | 'giveawayCounter'
+) {
   const updated = await GuildConfigModel.findByIdAndUpdate(
     guildId,
     { $inc: { [counter]: 1 }, $setOnInsert: { _id: guildId } },
@@ -499,3 +526,4 @@ async function nextNumber(guildId: string, counter: 'caseCounter' | 'suggestionC
 export const allocateCaseNumber = (guildId: string) => nextNumber(guildId, 'caseCounter');
 export const allocateSuggestionNumber = (guildId: string) => nextNumber(guildId, 'suggestionCounter');
 export const allocateTicketNumber = (guildId: string) => nextNumber(guildId, 'ticketCounter');
+export const allocateGiveawayNumber = (guildId: string) => nextNumber(guildId, 'giveawayCounter');

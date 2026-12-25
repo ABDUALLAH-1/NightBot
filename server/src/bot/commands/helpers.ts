@@ -6,6 +6,7 @@ import {
   type Guild,
   type GuildMember,
   type Message,
+  type PollData,
 } from 'discord.js';
 import { NIGHTBOT_BRAND } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
@@ -18,6 +19,7 @@ export interface CommandReplyPayload {
   embed?: EmbedBuilder;
   components?: BaseMessageOptions['components'];
   files?: BaseMessageOptions['files'];
+  poll?: PollData;
   ephemeral?: boolean;
   silent?: boolean;
 }
@@ -69,7 +71,7 @@ export function buildNightEmbed(
 export function toReplyBody(
   payload: CommandReplyPayload | string,
   cfg: Pick<GuildConfigDoc, 'core'>
-): Pick<BaseMessageOptions, 'content' | 'embeds' | 'components' | 'files' | 'allowedMentions'> {
+): Pick<BaseMessageOptions, 'content' | 'embeds' | 'components' | 'files' | 'allowedMentions'> & { poll?: PollData } {
   const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
   const shared = {
     allowedMentions: { parse: [] },
@@ -77,6 +79,7 @@ export function toReplyBody(
     ...(p.files ? { files: p.files } : {}),
   };
   if (p.embed) return { embeds: [p.embed], ...shared };
+  if (p.poll) return { poll: p.poll };
   if (p.files && !p.content) return shared;
   const text = p.content || tr(cfg, 'Done.');
   if (!cfg.core.respondWithEmbeds) return { content: text, ...shared };

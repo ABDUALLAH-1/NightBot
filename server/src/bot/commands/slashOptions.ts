@@ -1,5 +1,6 @@
 import { ChannelType } from 'discord.js';
 import {
+  GIVEAWAY_LIMITS,
   MAX_XP,
   COMMAND_DURATION_BOUNDS,
   PLUGINS_REGISTRY,
@@ -7,7 +8,7 @@ import {
   type AutomodFilterKey,
   type DurationBounds,
 } from '@nightbot/shared';
-import { tr, trDuration, trText, type HasLanguage, type Text } from '../../i18n/index.js';
+import { tr, trDuration, trListed, trText, type HasLanguage, type Text } from '../../i18n/index.js';
 
 type SlashOptionType = 'user' | 'channel' | 'role' | 'string' | 'integer' | 'boolean';
 
@@ -16,7 +17,10 @@ export interface SlashOption {
   description: string;
   type: SlashOptionType;
   required?: boolean;
+  /** At most 25; Discord refuses all commands when one has more. Use `suggestions` for lists that grow. */
   choices?: ReadonlyArray<{ name: string; value: string }>;
+  /** Offered while typing, by their English or translated name. Any other text still works. */
+  suggestions?: ReadonlyArray<{ name: string; value: string }>;
   min?: number;
   max?: number;
   /** Offers common durations inside these bounds while typing. Any other valid duration still works. */
@@ -157,6 +161,14 @@ const caseNumber: SlashOption = {
   name: 'case',
   description: 'Case number (empty = latest case)',
   type: 'integer',
+  min: 1,
+};
+
+const giveawayNumber: SlashOption = {
+  name: 'number',
+  description: 'The number at the bottom of the giveaway',
+  type: 'integer',
+  required: true,
   min: 1,
 };
 
@@ -335,7 +347,7 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
         name: 'plugin',
         description: 'Open this plugin directly',
         type: 'string',
-        choices: PLUGINS_REGISTRY.map((p) => ({ name: p.defaultName, value: p.slug })),
+        suggestions: PLUGINS_REGISTRY.map((p) => ({ name: p.defaultName, value: p.slug })),
       },
     ],
     toArgs: pick('plugin'),
@@ -457,6 +469,61 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   },
   roleinfo: { options: [role('Role to inspect')], toArgs: pick('role') },
   suggest: { options: [text('suggestion', 'Your suggestion', false, 2000)], toArgs: pick('suggestion') },
+  giveaway: {
+    subcommands: {
+      start: {
+        description: 'Start a giveaway (more options on the dashboard)',
+        options: [
+          text('prize', 'What the winners get', true, GIVEAWAY_LIMITS.PRIZE),
+          duration(COMMAND_DURATION_BOUNDS.giveaway, 'How long it runs (e.g. 1d or 12h)', true),
+          { name: 'winners', description: 'How many winners (default 1)', type: 'integer', min: 1, max: 20 },
+          channel('Where to post it (default: here)'),
+          { name: 'role', description: 'Role to ping', type: 'role' },
+        ],
+        toArgs: (v) => ({
+          duration: String(v.duration),
+          args: [
+            'start',
+            String(v.winners ?? 1),
+            ...(v.channel ? [`<#${v.channel}>`] : []),
+            ...(v.role ? [`<@&${v.role}>`] : []),
+            String(v.prize),
+          ],
+        }),
+      },
+      end: {
+        description: 'End a giveaway now and draw the winners',
+        options: [giveawayNumber],
+        toArgs: (v) => ({ args: ['end', String(v.number)] }),
+      },
+      reroll: {
+        description: 'Draw new winners',
+        options: [giveawayNumber, user('Only replace this winner', false)],
+        toArgs: (v) => ({ args: ['reroll', String(v.number), ...(v.user ? [String(v.user)] : [])] }),
+      },
+      list: { description: 'Show the running giveaways', toArgs: () => ({ args: ['list'] }) },
+    },
+  },
+  poll: {
+    options: [
+      text('question', 'What to ask', true, 300),
+      ...Array.from({ length: 10 }, (_, i) =>
+        text(`answer${i + 1}`, 'An answer. It can start with an emoji', i < 2, 60)
+      ),
+      duration(COMMAND_DURATION_BOUNDS.poll, 'How long it runs, up to 32 days (default 1 day)'),
+      { name: 'several', description: 'Let people pick several answers', type: 'boolean' },
+    ],
+    toArgs: (v) => ({
+      duration: v.duration === undefined ? undefined : String(v.duration),
+      args: [
+        // A "|" inside an answer would look like the start of the next one.
+        [v.question, ...Array.from({ length: 10 }, (_, i) => v[`answer${i + 1}`])]
+          .filter((part) => part !== undefined)
+          .map((part) => String(part).replaceAll('|', '/'))
+          .join(' | '),
+      ],
+    }),
+  },
   rank: { options: [user('Whose level to show (default: you)', false)], toArgs: pick('user') },
   leaderboard: {
     options: [{ name: 'page', description: 'Which page to show', type: 'integer', min: 1, max: 10_000 }],
@@ -556,6 +623,21 @@ const COMMON_DURATIONS = [
 ];
 
 /** Autocomplete for a duration option: what was typed (if valid) first, then common values. */
+const MAX_SUGGESTIONS = 25;
+
+export function suggestFrom(
+  typed: string,
+  list: NonNullable<SlashOption['suggestions']>,
+  config: HasLanguage = {}
+): Array<{ name: string; value: string }> {
+  const query = typed.trim().toLowerCase();
+  return list
+    .map(({ name, value }) => ({ name: trListed(config, name).slice(0, 100), english: name, value }))
+    .filter((item) => [item.name, item.english, item.value].some((text) => text.toLowerCase().includes(query)))
+    .slice(0, MAX_SUGGESTIONS)
+    .map(({ name, value }) => ({ name, value }));
+}
+
 export function suggestDurations(
   typed: string,
   bounds: DurationBounds,
@@ -578,5 +660,5 @@ export function suggestDurations(
       : [{ name: `${value} (${trDuration(config, ms)})`.slice(0, 100), value }];
   });
   if (allowOff && 'off'.startsWith(query)) suggestions.unshift({ name: 'off', value: 'off' });
-  return suggestions.slice(0, 25);
+  return suggestions.slice(0, MAX_SUGGESTIONS);
 }

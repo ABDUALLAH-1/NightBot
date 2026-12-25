@@ -27,6 +27,8 @@ export const COMMAND_DURATION_BOUNDS = {
   muteTimeout: { minMs: MINUTE_MS, maxMs: 28 * DAY_MS },
   purge: { minMs: MINUTE_MS, maxMs: 14 * DAY_MS },
   remindme: { minMs: MINUTE_MS, maxMs: YEAR_MS },
+  giveaway: { minMs: MINUTE_MS, maxMs: 60 * DAY_MS },
+  poll: { minMs: HOUR_MS, maxMs: 32 * DAY_MS },
   slowmode: { minMs: 0, maxMs: 6 * HOUR_MS },
 } as const satisfies Record<string, DurationBounds>;
 

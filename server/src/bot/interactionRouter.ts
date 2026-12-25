@@ -10,6 +10,7 @@ import { getGuildConfig } from '../services/guildConfigCache.js';
 import { executeBuiltInCommand, handleChatInputCommand, handleSlashAutocomplete } from './commands/dispatcher.js';
 import { toReplyBody, type UnifiedCommandContext } from './commands/helpers.js';
 import { buildModerationForm, readModerationForm } from './moderationForm.js';
+import { handleGiveawayButton, isGiveawayButton } from './plugins/giveaways.js';
 import { handleJoinCheckButton, JOIN_CHECK_ID } from './plugins/joinVerification.js';
 import { handleLeaderboardButton, isLeaderboardButton } from './plugins/levels.js';
 import { handleModlogsButton } from './plugins/modlogPages.js';
@@ -88,6 +89,7 @@ async function routeButton(interaction: ButtonInteraction): Promise<void> {
   if (isRobloxPrompt(id)) return handleRobloxButton(interaction);
   if (id === JOIN_CHECK_ID) return handleJoinCheckButton(interaction);
   if (isTicketId(id)) return handleTicketInteraction(interaction);
+  if (isGiveawayButton(id)) return handleGiveawayButton(interaction);
   if (isLeaderboardButton(id)) return handleLeaderboardButton(interaction);
 }
 

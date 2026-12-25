@@ -4,7 +4,10 @@ import type { z } from 'zod';
 import {
   AutoReplySchema,
   BanAppealConfigSchema,
+  BirthdaysConfigSchema,
   CustomCommandSchema,
+  GiveawaysConfigSchema,
+  InviteTrackerConfigSchema,
   JoinVerificationConfigSchema,
   LevelsConfigSchema,
   PLUGINS_REGISTRY,
@@ -72,6 +75,9 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   autoPunish: 'auto-punish',
   autoSlowmode: 'auto-slowmode',
   banAppeal: 'ban-appeal',
+  birthdays: 'birthdays',
+  giveaways: 'giveaways',
+  inviteTracker: 'invite-tracker',
   joinVerification: 'join-verification',
   levels: 'levels',
   logging: 'logging',
@@ -88,6 +94,9 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
 /** Sections whose values are checked in full, not only by type. */
 const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   banAppeal: BanAppealConfigSchema,
+  birthdays: BirthdaysConfigSchema,
+  giveaways: GiveawaysConfigSchema,
+  inviteTracker: InviteTrackerConfigSchema,
   joinVerification: JoinVerificationConfigSchema,
   levels: LevelsConfigSchema,
   security: SecurityConfigSchema,

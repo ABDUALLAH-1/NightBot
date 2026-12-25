@@ -5,8 +5,11 @@ export type PluginId =
   | 'auto-reply'
   | 'auto-slowmode'
   | 'ban-appeal'
+  | 'birthdays'
   | 'custom-commands'
   | 'forms'
+  | 'giveaways'
+  | 'invite-tracker'
   | 'join-verification'
   | 'levels'
   | 'logging'
@@ -121,6 +124,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultEnabled: false,
   },
   {
+    id: 'birthdays',
+    slug: 'birthdays',
+    pageKey: 'birthdays',
+    nameKey: 'plugins.birthdays.name',
+    defaultName: 'Birthdays',
+    descriptionKey: 'plugins.birthdays.desc',
+    defaultDescription: 'Congratulate members on their birthday, with a role for the day.',
+    category: 'engagement',
+    icon: 'Cake',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
     id: 'custom-commands',
     slug: 'custom-commands',
     pageKey: 'custom-commands',
@@ -144,6 +160,32 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     category: 'engagement',
     icon: 'ClipboardList',
     hasCreateEditDelete: true,
+    defaultEnabled: false,
+  },
+  {
+    id: 'giveaways',
+    slug: 'giveaways',
+    pageKey: 'giveaways',
+    nameKey: 'plugins.giveaways.name',
+    defaultName: 'Giveaways',
+    descriptionKey: 'plugins.giveaways.desc',
+    defaultDescription: 'Give away prizes to random members, with requirements and bonus entries.',
+    category: 'engagement',
+    icon: 'Gift',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'invite-tracker',
+    slug: 'invite-tracker',
+    pageKey: 'invite-tracker',
+    nameKey: 'plugins.inviteTracker.name',
+    defaultName: 'Invite Tracker',
+    descriptionKey: 'plugins.inviteTracker.desc',
+    defaultDescription: 'See who invited whom, without fake accounts and people who left.',
+    category: 'engagement',
+    icon: 'Link',
+    hasCreateEditDelete: false,
     defaultEnabled: false,
   },
   {

@@ -96,6 +96,22 @@ _Avoid_: Level, position
 A role a member gets for reaching a Level. They add up; reaching the next one does not take the last one away.
 _Avoid_: Level role, perk
 
+**Giveaway**:
+A prize drawn by chance among members who pressed a button, in a set time.
+_Avoid_: Raffle, contest
+
+**Entry**:
+One chance in a Giveaway. A member has one, and more with bonus roles.
+_Avoid_: Ticket, participant
+
+**Birthday**:
+The day and month a member chose to share in one server. Never the year.
+_Avoid_: Date of birth, age
+
+**Invite Credit**:
+One member who joined with someone's invite, counts as real, and is still here.
+_Avoid_: Invite on its own, referral, points
+
 **Coins**:
 The play currency members earn and spend inside one server. It has no real-money value.
 _Avoid_: Points, credits, XP

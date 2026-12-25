@@ -7,6 +7,7 @@ import {
   SavedMessageModel,
 } from '../db/models/Automation.js';
 import { FormModel } from '../db/models/Community.js';
+import { GiveawayModel } from '../db/models/Events.js';
 import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { QuarantineModel } from '../db/models/Security.js';
 import { invalidateGuildConfig } from './guildConfigCache.js';
@@ -27,6 +28,7 @@ const SETTINGS = [
   RecurringReminderModel,
   SavedMessageModel,
   FormModel,
+  GiveawayModel,
   QuarantineModel,
 ] as unknown as Array<Model<Record<string, unknown>>>;
 

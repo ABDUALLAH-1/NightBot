@@ -16,6 +16,7 @@ import { logCommandUse } from '../plugins/logging.js';
 import { buildSuggestionForm } from '../plugins/suggestions.js';
 import { handleCustomCommand } from '../plugins/customCommands.js';
 import { executeAdminCommand } from './admin.js';
+import { executeEventCommand } from './events.js';
 import { executeFunCommand } from './fun.js';
 import {
   isMemberAdmin,
@@ -31,7 +32,7 @@ import { executeLevelCommand } from './levels.js';
 import { executeModerationCommand, extractModerationFlags, resolveTargetFromMessageOrArg } from './moderation.js';
 import { executeRobloxCommand } from './roblox.js';
 import { executeSecurityCommand } from './security.js';
-import { buildSlashArgs, slashOptionsFor, suggestDurations, type SlashValues } from './slashOptions.js';
+import { buildSlashArgs, slashOptionsFor, suggestDurations, suggestFrom, type SlashValues } from './slashOptions.js';
 import { executeTicketCommand } from './tickets.js';
 import { executeUtilityCommand } from './utility.js';
 import { tr } from '../../i18n/index.js';
@@ -144,6 +145,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   if (await executeRobloxCommand(ctx)) return true;
   if (await executeTicketCommand(ctx)) return true;
   if (await executeLevelCommand(ctx)) return true;
+  if (await executeEventCommand(ctx)) return true;
   if (await executeUtilityCommand(ctx)) return true;
   if (await executeFunCommand(ctx)) return true;
   return false;
@@ -333,13 +335,9 @@ export async function handleSlashAutocomplete(interaction: AutocompleteInteracti
   const option = slashOptionsFor(interaction.commandName, interaction.options.getSubcommand(false)).find(
     (o) => o.name === focused.name
   );
+  const cfg = interaction.guild ? await getGuildConfig(interaction.guild.id) : {};
   const suggestions = option?.duration
-    ? suggestDurations(
-        focused.value,
-        option.duration,
-        interaction.commandName === 'slowmode',
-        interaction.guild ? await getGuildConfig(interaction.guild.id) : {}
-      )
-    : [];
+    ? suggestDurations(focused.value, option.duration, interaction.commandName === 'slowmode', cfg)
+    : suggestFrom(focused.value, option?.suggestions ?? [], cfg);
   await interaction.respond(suggestions).catch(() => null);
 }
