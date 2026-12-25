@@ -4,22 +4,31 @@ import { PLUGINS_REGISTRY, type PluginId } from '@nightbot/shared';
 import {
   Activity,
   Award,
+  BadgeCheck,
   Bell,
   Blocks,
+  ClipboardList,
+  Clock,
+  DatabaseBackup,
   FileText,
   Flag,
   Gamepad2,
   Gavel,
   Gauge,
   LayoutDashboard,
+  LayoutTemplate,
   Lightbulb,
+  Lock,
   MessageSquare,
   Scale,
   ScrollText,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Star,
   Terminal,
+  UserCheck,
   UserPlus,
   Wrench,
 } from 'lucide-react';
@@ -46,6 +55,15 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Award,
   Lightbulb,
   UserPlus,
+  BadgeCheck,
+  ClipboardList,
+  Clock,
+  DatabaseBackup,
+  LayoutTemplate,
+  Lock,
+  ShieldCheck,
+  Star,
+  UserCheck,
 };
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -64,6 +82,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     }`;
 
   const categories: Array<{ key: PluginId[]; label: string }> = [
+    { key: ['security', 'join-verification', 'server-backup'], label: tx('Protection') },
     { key: ['automod', 'auto-punish', 'auto-slowmode', 'moderation', 'ban-appeal', 'report'], label: tx('Moderation') },
     {
       key: ['logging', 'custom-commands', 'auto-reply', 'message-builder', 'recurring-reminders'],

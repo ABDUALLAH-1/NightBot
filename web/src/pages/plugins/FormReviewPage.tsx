@@ -4,7 +4,7 @@ import { Button, Card, Chip, Input, toast } from '@heroui/react';
 import { Check, X } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { apiFetch } from '../../lib/api.js';
-import { tx, txWord } from '../../i18n/tx.js';
+import { tx, txDate, txWord } from '../../i18n/tx.js';
 
 interface ResponseDoc {
   _id: string;
@@ -60,7 +60,7 @@ export function FormReviewPage() {
                   {r.respondentTag} ({r.respondentId})
                 </Card.Title>
                 <Card.Description className="text-xs">
-                  {new Date(r.createdAt).toLocaleString()}
+                  {txDate(r.createdAt)}
                   {r.maxScore
                     ? tx(' • Quiz Score: {quizScore}/{maxScore}', { quizScore: r.quizScore, maxScore: r.maxScore })
                     : ''}

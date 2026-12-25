@@ -6,7 +6,7 @@ import { AppShell } from '../components/layout/AppShell.js';
 import { ResponsiveTable } from '../components/common/ResponsiveTable.js';
 import { apiFetch } from '../lib/api.js';
 import { useTranslation } from 'react-i18next';
-import { tx, txListed } from '../i18n/tx.js';
+import { tx, txDate, txListed } from '../i18n/tx.js';
 
 interface UsageLogEntry {
   _id: string;
@@ -102,7 +102,7 @@ export function UsageLogsPage() {
               {
                 key: 'time',
                 header: tx('Time'),
-                render: (row) => <span className="text-xs text-muted">{new Date(row.createdAt).toLocaleString()}</span>,
+                render: (row) => <span className="text-xs text-muted">{txDate(row.createdAt)}</span>,
               },
             ]}
           />

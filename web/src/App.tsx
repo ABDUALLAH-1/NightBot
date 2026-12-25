@@ -44,6 +44,14 @@ const FormEditorPage = lazy(() =>
 const FormReviewPage = lazy(() =>
   import('./pages/plugins/FormReviewPage.js').then((m) => ({ default: m.FormReviewPage }))
 );
+const JoinVerificationPage = lazy(() =>
+  import('./pages/plugins/JoinVerificationPage.js').then((m) => ({ default: m.JoinVerificationPage }))
+);
+const SecurityPage = lazy(() => import('./pages/plugins/SecurityPage.js').then((m) => ({ default: m.SecurityPage })));
+const ServerBackupPage = lazy(() =>
+  import('./pages/plugins/ServerBackupPage.js').then((m) => ({ default: m.ServerBackupPage }))
+);
+const VerifyPage = lazy(() => import('./pages/VerifyPage.js').then((m) => ({ default: m.VerifyPage })));
 const LoggingPage = lazy(() => import('./pages/plugins/LoggingPage.js').then((m) => ({ default: m.LoggingPage })));
 const MessageBuilderPage = lazy(() =>
   import('./pages/plugins/MessageBuilderPage.js').then((m) => ({ default: m.MessageBuilderPage }))
@@ -87,6 +95,7 @@ export function App() {
           <Route path="/account/roblox" element={<AccountRobloxPage />} />
           <Route path="/forms/:formId" element={<PublicFormPage />} />
           <Route path="/appeal/:guildOrVanity" element={<PublicBanAppealPage />} />
+          <Route path="/verify/:token" element={<VerifyPage />} />
 
           <Route path="/dashboard/:guildId" element={<DashboardHome />} />
           <Route path="/dashboard/:guildId/settings" element={<SettingsPage />} />
@@ -102,6 +111,7 @@ export function App() {
           <Route path="/dashboard/:guildId/forms" element={<FormsListPage />} />
           <Route path="/dashboard/:guildId/forms/:formId" element={<FormEditorPage />} />
           <Route path="/dashboard/:guildId/forms/:formId/responses" element={<FormReviewPage />} />
+          <Route path="/dashboard/:guildId/join-verification" element={<JoinVerificationPage />} />
           <Route path="/dashboard/:guildId/logging" element={<LoggingPage />} />
           <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />
           <Route path="/dashboard/:guildId/moderation" element={<ModerationPage />} />
@@ -109,6 +119,8 @@ export function App() {
           <Route path="/dashboard/:guildId/recurring-reminders" element={<RecurringRemindersPage />} />
           <Route path="/dashboard/:guildId/report" element={<ReportPage />} />
           <Route path="/dashboard/:guildId/roblox" element={<RobloxPage />} />
+          <Route path="/dashboard/:guildId/security" element={<SecurityPage />} />
+          <Route path="/dashboard/:guildId/server-backup" element={<ServerBackupPage />} />
           <Route path="/dashboard/:guildId/starboard" element={<StarboardPage />} />
           <Route path="/dashboard/:guildId/suggestions" element={<SuggestionsPage />} />
           <Route path="/dashboard/:guildId/welcome" element={<WelcomePage />} />

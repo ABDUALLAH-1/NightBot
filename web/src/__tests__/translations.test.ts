@@ -28,6 +28,11 @@ const STORED_VALUES = [
   ...['integrations', 'all', 'getting-started', 'guides', 'plugins', 'reference'],
 ].map((value) => value.charAt(0).toUpperCase() + value.slice(1).replace(/[-_]/g, ' '));
 const UNITS = ['minutes', 'hours', 'days', 'weeks', 'months'];
+/** Sent by name in the Security status (securityHealth.ts) or by a schema in shared. */
+const SENT_BY_NAME = [
+  ...['Manage Roles', 'Timeout Members', 'Kick Members', 'Ban Members', 'Manage Channels', 'View Audit Log'],
+  'Trusted Staff need a limit that is not lower than the normal one.',
+];
 
 const messages = serverMessages([path.join(SERVER, 'api'), path.join(SERVER, 'services')]);
 const isTranslated = (text: string) => translateLoose('ar', text) !== text;
@@ -42,12 +47,12 @@ describe('the dashboard in Arabic', () => {
   });
 
   it('labels in lists, stored values and server messages have Arabic', () => {
-    const texts = [...listedTexts(WEB), ...STORED_VALUES, ...UNITS, ...messages];
+    const texts = [...listedTexts(WEB), ...STORED_VALUES, ...UNITS, ...SENT_BY_NAME, ...messages];
     expect(texts.filter((text) => !isTranslated(text))).toEqual([]);
   });
 
   it('has no Arabic for texts that no longer exist', () => {
-    const used = new Set([...allStrings(WEB), ...STORED_VALUES, ...UNITS]);
+    const used = new Set([...allStrings(WEB), ...STORED_VALUES, ...UNITS, ...SENT_BY_NAME]);
     const unusedKeys = Object.keys(UI_ARABIC).filter((key) => {
       if (used.has(key)) return false;
       const pattern = key.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(.+?)');

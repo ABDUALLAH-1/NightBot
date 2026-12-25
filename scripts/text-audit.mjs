@@ -153,13 +153,11 @@ export function serverMessages(dirs) {
       if (calls(node) === 'badRequest') collect(node.arguments[2]);
       if (calls(node) === 'log') collect(node.arguments[1]);
       if (calls(node) === 'warnings.push') collect(node.arguments[0]);
-      if (
-        ts.isReturnStatement(node) &&
-        node.expression &&
-        isLiteral(node.expression) &&
-        /[.]$/.test(sample(node.expression))
-      ) {
-        collect(node.expression);
+      if (ts.isReturnStatement(node) && node.expression) {
+        const texts = ts.isConditionalExpression(node.expression)
+          ? [node.expression.whenTrue, node.expression.whenFalse]
+          : [node.expression];
+        for (const text of texts) if (isLiteral(text) && /[.]$/.test(sample(text))) collect(text);
       }
     });
   }

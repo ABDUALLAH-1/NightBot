@@ -23,6 +23,13 @@ export const txListed = (text: string): string => translateLoose(language(), tex
 export const txWord = (value: string): string =>
   txListed(value.charAt(0).toUpperCase() + value.slice(1).replace(/[-_]/g, ' '));
 
+/** A date and time as people write it, with the digits the rest of the dashboard uses. */
+export const txDate = (date: string | number | Date): string =>
+  new Intl.DateTimeFormat(language() === 'ar' ? 'ar-u-nu-latn' : undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(date));
+
 /** The options of a select, with their labels translated. */
 export const txOptions = <T extends string>(options: ReadonlyArray<readonly [value: T, label: string]>) =>
   options.map(([value, label]) => [value, txListed(label)] as const);
