@@ -51,6 +51,9 @@ const SecurityPage = lazy(() => import('./pages/plugins/SecurityPage.js').then((
 const ServerBackupPage = lazy(() =>
   import('./pages/plugins/ServerBackupPage.js').then((m) => ({ default: m.ServerBackupPage }))
 );
+const SocialAlertsPage = lazy(() =>
+  import('./pages/plugins/SocialAlertsPage.js').then((m) => ({ default: m.SocialAlertsPage }))
+);
 const TicketsPage = lazy(() => import('./pages/plugins/TicketsPage.js').then((m) => ({ default: m.TicketsPage })));
 const VoicePage = lazy(() => import('./pages/plugins/VoicePage.js').then((m) => ({ default: m.VoicePage })));
 const VerifyPage = lazy(() => import('./pages/VerifyPage.js').then((m) => ({ default: m.VerifyPage })));
@@ -139,6 +142,7 @@ export function App() {
           <Route path="/dashboard/:guildId/roblox" element={<RobloxPage />} />
           <Route path="/dashboard/:guildId/security" element={<SecurityPage />} />
           <Route path="/dashboard/:guildId/server-backup" element={<ServerBackupPage />} />
+          <Route path="/dashboard/:guildId/social-alerts" element={<SocialAlertsPage />} />
           <Route path="/dashboard/:guildId/starboard" element={<StarboardPage />} />
           <Route path="/dashboard/:guildId/suggestions" element={<SuggestionsPage />} />
           <Route path="/dashboard/:guildId/tickets" element={<TicketsPage />} />

@@ -802,4 +802,5 @@ export const BOT_ARABIC = {
   'This is not a temporary channel any more.': 'لم تعد هذه قناة مؤقتة.',
   'Only the owner of this channel can do that.': 'هذا متاح لمالك هذه القناة فقط.',
   'The stream has ended after {time}.': 'انتهى البث بعد {time}.',
+  'This is a test alert': 'هذا تنبيه تجريبي',
 } as const satisfies Record<string, string>;

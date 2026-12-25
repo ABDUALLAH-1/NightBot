@@ -1490,4 +1490,36 @@ export const UI_ARABIC = {
     'رفض ديسكورد ذلك. يرجى التأكد من أن NightBot يملك صلاحية إدارة القنوات والرتب.',
   'Made a voice channel': 'إنشاء قناة صوتية',
   'The name of a counter needs {count} where the number goes.': 'يحتاج اسم العداد إلى {count} في مكان الرقم.',
+  '{creator} posted a new video: **{title}**\n{url}': 'نشر {creator} مقطعًا جديدًا: **{title}**\n{url}',
+  '{creator} is live: **{title}**\n{url}': '{creator} في بث مباشر: **{title}**\n{url}',
+  'Follow an Account': 'متابعة حساب',
+  Service: 'المنصة',
+  'Name or Link': 'الاسم أو الرابط',
+  'Find and Add': 'بحث وإضافة',
+  'The keys for this service are missing. Whoever runs the bot has to add them to its .env file first.':
+    'مفاتيح هذه المنصة غير موجودة. يجب على من يشغّل البوت إضافتها إلى ملف ‎.env أولًا.',
+  'Sent a test alert': 'تم إرسال تنبيه تجريبي',
+  'Loading Social Alerts...': 'جارٍ تحميل تنبيهات المنصات...',
+  'New videos are seen within about 5 minutes, streams within about 2 minutes. A stream message changes when the stream ends.':
+    'تُرصد المقاطع الجديدة خلال 5 دقائق تقريبًا، والبثوث خلال دقيقتين تقريبًا. تتغير رسالة البث عند انتهائه.',
+  'You follow no account yet.': 'لا تتابع أي حساب بعد.',
+  'Send a Test': 'إرسال تجربة',
+  'Stop following {name}': 'إيقاف متابعة {name}',
+  'NightBot could not check this account the last time. It keeps trying.':
+    'لم يتمكن NightBot من فحص هذا الحساب في المرة الأخيرة، وسيستمر في المحاولة.',
+  'Without a channel, nothing is posted.': 'بدون قناة لن يتم نشر أي شيء.',
+  'You can write {creator}, {title}, {url}, and for streams {category}.':
+    'يمكنك كتابة {creator} و {title} و {url}، وللبثوث {category}.',
+  Social: 'المنصات',
+  'Name of the followed account (social alerts only)': 'اسم الحساب المتابَع (في تنبيهات المنصات فقط)',
+  'Title of the video or stream': 'عنوان المقطع أو البث',
+  'Link to the video or stream': 'رابط المقطع أو البث',
+  'Type the name or the link of the account.': 'اكتب اسم الحساب أو رابطه.',
+  'The keys for this service are missing in the .env file of the bot.':
+    'مفاتيح هذه المنصة غير موجودة في ملف ‎.env الخاص بالبوت.',
+  'No account was found with this name.': 'لم يتم العثور على حساب بهذا الاسم.',
+  'The service did not answer. Try again in a few minutes.': 'لم تستجب المنصة. يرجى المحاولة بعد دقائق.',
+  'Sent a test social alert': 'إرسال تنبيه تجريبي للمنصات',
+  'This account id is not valid.': 'معرف الحساب هذا غير صالح.',
+  name: 'الاسم',
 } as const satisfies Record<string, string>;

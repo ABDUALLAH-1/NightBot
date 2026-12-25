@@ -6,6 +6,7 @@ import { findUnusedSettings } from '../../../scripts/settings-audit.mjs';
  * A name may only be added here with the reason why that is fine. (The bot half is in server/.)
  */
 const NO_CONTROL_NEEDED: Record<string, string> = {
+  'SocialAccount.accountId': 'filled in by "Find and Add"',
   'SuggestionsConfig.actions.name': 'follows the text of its review button',
   'SuggestionsConfig.downvoteButton.emoji': 'edited through the same control as the upvote button',
   'SuggestionsConfig.downvoteButton.label': 'edited through the same control as the upvote button',
