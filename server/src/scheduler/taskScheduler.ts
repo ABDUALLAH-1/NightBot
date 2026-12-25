@@ -12,6 +12,8 @@ import { endDueGiveaways, refreshEntryCounts } from '../services/giveawayService
 import { tidyTempVoice } from '../services/tempVoice.js';
 import { updateCounters } from '../services/voiceCounters.js';
 import { checkSocialAlerts } from '../services/social/alerts.js';
+import { runAutoPurge } from '../services/tools/autoPurge.js';
+import { syncAllSlashCommands } from '../services/tools/slashCustom.js';
 import { saveXpRegularly } from '../services/levelStore.js';
 import { runDailyBackups } from '../services/serverBackup.js';
 import { renewQuarantine } from '../services/quarantineService.js';
@@ -113,6 +115,11 @@ export class TaskScheduler {
         'social alerts',
         () => void checkSocialAlerts(client).catch((err) => console.error('[NightBot] Social alerts failed:', err)),
       ],
+      [
+        'auto-purge',
+        () => void runAutoPurge(client).catch((err) => console.error('[NightBot] Auto-purge failed:', err)),
+      ],
+      ['slash custom commands', () => void syncAllSlashCommands(client)],
       ['saving XP', () => saveXpRegularly()],
       ['backups', () => runDailyBackups(client)],
     ];

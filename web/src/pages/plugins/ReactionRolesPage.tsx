@@ -16,7 +16,8 @@ import { tx, txWord } from '../../i18n/tx.js';
 interface PanelDoc {
   _id?: string;
   name: string;
-  creationType: 'buttons' | 'reactions' | 'custom_message';
+  creationType: 'buttons' | 'reactions' | 'dropdown' | 'custom_message';
+  maxOne?: boolean;
   channelId: string;
   messageId?: string | null;
   message: MessagePayload;
@@ -159,6 +160,7 @@ export function ReactionRolesPage() {
                     >
                       <option value="buttons">{tx('Buttons')}</option>
                       <option value="reactions">{tx('Message Reactions')}</option>
+                      <option value="dropdown">{tx('Dropdown Menu')}</option>
                       <option value="custom_message">{tx('Components V2 Message')}</option>
                     </select>
                   </div>
@@ -226,7 +228,7 @@ export function ReactionRolesPage() {
                       >
                         {tx('Remove')}
                       </Button>
-                      {editing.creationType === 'buttons' && (
+                      {(editing.creationType === 'buttons' || editing.creationType === 'dropdown') && (
                         <>
                           <Input
                             className="sm:col-span-2"
@@ -240,21 +242,23 @@ export function ReactionRolesPage() {
                               setEditing({ ...editing, roles: copy });
                             }}
                           />
-                          <select
-                            aria-label={tx('Button color')}
-                            value={r.style ?? 'grey'}
-                            onChange={(e) => {
-                              const copy = [...editing.roles];
-                              copy[idx] = { ...r, style: e.target.value };
-                              setEditing({ ...editing, roles: copy });
-                            }}
-                            className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-xs"
-                          >
-                            <option value="grey">{tx('Grey')}</option>
-                            <option value="blurple">{tx('Blue')}</option>
-                            <option value="green">{tx('Green')}</option>
-                            <option value="red">{tx('Red')}</option>
-                          </select>
+                          {editing.creationType === 'buttons' && (
+                            <select
+                              aria-label={tx('Button color')}
+                              value={r.style ?? 'grey'}
+                              onChange={(e) => {
+                                const copy = [...editing.roles];
+                                copy[idx] = { ...r, style: e.target.value };
+                                setEditing({ ...editing, roles: copy });
+                              }}
+                              className="rounded-xl border border-field-border bg-field-background px-2 py-2 text-xs"
+                            >
+                              <option value="grey">{tx('Grey')}</option>
+                              <option value="blurple">{tx('Blue')}</option>
+                              <option value="green">{tx('Green')}</option>
+                              <option value="red">{tx('Red')}</option>
+                            </select>
+                          )}
                         </>
                       )}
                     </div>
@@ -276,6 +280,13 @@ export function ReactionRolesPage() {
                       onChange={(globalIgnoredRoles) => setEditing({ ...editing, globalIgnoredRoles })}
                     />
                   </div>
+                  {editing.creationType === 'dropdown' && (
+                    <SwitchField
+                      label={tx('Only One Role at a Time')}
+                      value={Boolean(editing.maxOne)}
+                      onChange={(maxOne) => setEditing({ ...editing, maxOne })}
+                    />
+                  )}
                   <SwitchField
                     label={tx('DM Members When Their Role Changes')}
                     value={Boolean(editing.dmOnToggle)}

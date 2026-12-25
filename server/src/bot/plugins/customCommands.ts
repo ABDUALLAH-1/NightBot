@@ -1,5 +1,5 @@
 import { tr, trDuration } from '../../i18n/index.js';
-import type { Message } from 'discord.js';
+import type { Message, MessageCreateOptions } from 'discord.js';
 import type { MessagePayload } from '@nightbot/shared';
 import { CustomCommandModel } from '../../db/models/Automation.js';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
@@ -28,7 +28,9 @@ export async function handleCustomCommand(
   commandName: string,
   rawArgsString: string,
   cfg: GuildConfigDoc,
-  runNestedCommand: (cmdText: string) => Promise<void>
+  runNestedCommand: (cmdText: string) => Promise<void>,
+  /** For slash commands: answers the command itself in place of a new message in the channel. */
+  respond?: (body: MessageCreateOptions) => Promise<Message | null>
 ): Promise<boolean> {
   if (!message.guild || message.author.bot) return false;
   if (!cfg.enabledPlugins?.['custom-commands']) return false;
@@ -37,6 +39,7 @@ export async function handleCustomCommand(
     guildId: message.guild.id,
     name: commandName.toLowerCase(),
     enabled: true,
+    trigger: respond ? { $in: ['slash', 'both'] } : { $ne: 'slash' },
   }).lean();
   if (!cmd) return false;
 
@@ -155,7 +158,10 @@ export async function handleCustomCommand(
         : message.channel;
 
       if (targetChannel && targetChannel.isTextBased() && !targetChannel.isDMBased()) {
-        const sent = await targetChannel.send(rendered).catch(() => null);
+        const sent =
+          respond && !cmd.responseChannelId
+            ? await respond(rendered as MessageCreateOptions)
+            : await targetChannel.send(rendered).catch(() => null);
         if (sent && cmd.deleteAfterSec && cmd.deleteAfterSec > 0) {
           setTimeout(() => void sent.delete().catch(() => null), cmd.deleteAfterSec * 1000);
         }

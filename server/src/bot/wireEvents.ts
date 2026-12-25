@@ -1,3 +1,5 @@
+import { forgetAfk, handleAfkMessage } from '../services/tools/afk.js';
+import { handleHighlights, saveWords } from '../services/tools/highlights.js';
 import { Events, MessageFlags, type Client } from 'discord.js';
 import { MessageCacheModel } from '../db/models/System.js';
 import { getGuildConfig, invalidateGuildConfig } from '../services/guildConfigCache.js';
@@ -80,10 +82,14 @@ export function wireBotEvents(client: Client): void {
         const deletedByAutomod = await runAutomodOnMessage(message, cfg);
         if (deletedByAutomod) return;
 
+        const note = (what: string) => (err: unknown) => console.error(`[NightBot] ${what} failed:`, err);
+        // Before the commands, so that setting AFK is not ended by its own message.
+        await handleAfkMessage(message, cfg).catch(note('AFK'));
         const handledCmd = await handlePrefixMessage(message);
         if (!handledCmd) {
           await awardMessageXp(message, cfg).catch((err) => console.error('[NightBot] Could not give XP:', err));
           await handleAutoReply(message, cfg);
+          void handleHighlights(message, cfg).catch(note('Highlights'));
         }
       } catch (err) {
         console.error('[NightBot] MessageCreate error:', err);
@@ -131,6 +137,8 @@ export function wireBotEvents(client: Client): void {
     safeListener('GuildMemberRemove', async (member) => {
       // Also for a Raid: its first accounts were let in before it was noticed.
       await endInvite(member.guild.id, member.id);
+      await forgetAfk(member.guild.id, member.id);
+      await saveWords(member.guild.id, member.id, []);
       if (wasRemovedByRaid(member.guild.id, member.id)) return;
       const cfg = await getGuildConfig(member.guild.id);
       await removeBirthday(member.guild, member.id, cfg);

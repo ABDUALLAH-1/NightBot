@@ -14,7 +14,7 @@ describe('NightBot shared catalog parity', () => {
     expect(DASHBOARD_PAGE_KEYS.length).toBe(31);
   });
 
-  it('exposes the full 70 core built-in commands across the 5 core categories plus 9 fun and 6 context commands', () => {
+  it('exposes the full 72 core built-in commands across the 5 core categories plus 9 fun and 6 context commands', () => {
     const counts = BUILT_IN_COMMANDS.reduce<Record<string, number>>((acc, cmd) => {
       acc[cmd.category] = (acc[cmd.category] ?? 0) + 1;
       return acc;
@@ -24,8 +24,8 @@ describe('NightBot shared catalog parity', () => {
     expect(counts.moderation).toBe(27);
     expect(counts.admin).toBe(14);
     expect(counts.roblox).toBe(3);
-    expect(counts.utility).toBe(18);
-    expect(BUILT_IN_COMMANDS).toHaveLength(70);
+    expect(counts.utility).toBe(20);
+    expect(BUILT_IN_COMMANDS).toHaveLength(72);
     expect(FUN_COMMANDS).toHaveLength(9);
     expect(CONTEXT_MENU_COMMANDS).toHaveLength(6);
 

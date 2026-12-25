@@ -348,4 +348,6 @@ export const SHARED_ARABIC = {
   'Social Alerts': 'تنبيهات المنصات',
   'Tell your members about new YouTube videos and Twitch and Kick streams.':
     'إبلاغ الأعضاء بمقاطع يوتيوب الجديدة وبثوث تويتش وكيك.',
+  'Say that you are away. People who mention you are told.': 'أخبر الآخرين أنك غير متواجد، ويتم إعلام من يمنشنك.',
+  'Get a DM when a word of yours is said.': 'تصلك رسالة خاصة عند ذكر إحدى كلماتك.',
 } as const satisfies Record<string, string>;

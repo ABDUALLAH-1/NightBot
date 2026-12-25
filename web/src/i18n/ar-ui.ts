@@ -1522,4 +1522,24 @@ export const UI_ARABIC = {
   'Sent a test social alert': 'إرسال تنبيه تجريبي للمنصات',
   'This account id is not valid.': 'معرف الحساب هذا غير صالح.',
   name: 'الاسم',
+  'How to Run It': 'طريقة التشغيل',
+  'Typed Command': 'أمر مكتوب',
+  'Slash Command': 'أمر سلاش',
+  Both: 'الاثنان',
+  'Up to 50 slash commands. A new one can take a minute to show in Discord.':
+    'حتى 50 أمر سلاش. قد يستغرق ظهور الأمر الجديد في ديسكورد دقيقة.',
+  'Auto-Purge': 'المسح التلقائي',
+  'Deletes the messages of a channel again and again. Pinned messages and messages older than 14 days stay. Deleted messages cannot be brought back.':
+    'يحذف رسائل القناة بشكل متكرر. تبقى الرسائل المثبتة والرسائل الأقدم من 14 يومًا. لا يمكن استرجاع الرسائل المحذوفة.',
+  'Add Channel': 'إضافة قناة',
+  'Every How Many Hours': 'كل كم ساعة',
+  'Only server administrators can change this. The first time is one full period after saving.':
+    'لا يغيّر هذا إلا إداريو السيرفر. تتم المرة الأولى بعد مرور المدة كاملة من الحفظ.',
+  'Dropdown Menu': 'قائمة منسدلة',
+  'Only One Role at a Time': 'رتبة واحدة فقط في كل مرة',
+  'Only server administrators can change auto-purge.': 'لا يغيّر المسح التلقائي إلا إداريو السيرفر.',
+  'A slash command name needs small letters, numbers, - or _ only.':
+    'اسم أمر السلاش يقبل الأحرف الصغيرة والأرقام و - أو _ فقط.',
+  'NightBot already has a slash command with this name.': 'يوجد لدى NightBot أمر سلاش بهذا الاسم.',
+  'A server can have 50 slash custom commands.': 'الحد الأقصى 50 أمر سلاش مخصصًا لكل سيرفر.',
 } as const satisfies Record<string, string>;

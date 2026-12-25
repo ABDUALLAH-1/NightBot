@@ -20,6 +20,7 @@ interface CustomCmdDoc {
   responseChannelId?: string | null;
   deleteAfterSec?: number | null;
   requiredArgs: number;
+  trigger?: 'typed' | 'slash' | 'both';
   allowMentions: boolean;
   deleteTrigger: boolean;
   suppressCommandOutput: boolean;
@@ -44,6 +45,7 @@ const newCommand = (): CustomCmdDoc => ({
   responseChannelId: null,
   deleteAfterSec: null,
   requiredArgs: 0,
+  trigger: 'typed',
   allowMentions: false,
   deleteTrigger: false,
   suppressCommandOutput: false,
@@ -193,6 +195,21 @@ export function CustomCommandsPage() {
                       value={editing.description}
                       onChange={(e) => setEditing({ ...editing, description: e.target.value })}
                     />
+                  </div>
+                  <div>
+                    <Label>{tx('How to Run It')}</Label>
+                    <select
+                      value={editing.trigger ?? 'typed'}
+                      onChange={(e) => setEditing({ ...editing, trigger: e.target.value as CustomCmdDoc['trigger'] })}
+                      className="w-full rounded-xl border border-field-border bg-field-background px-3 py-2 text-sm"
+                    >
+                      <option value="typed">{tx('Typed Command')}</option>
+                      <option value="slash">{tx('Slash Command')}</option>
+                      <option value="both">{tx('Both')}</option>
+                    </select>
+                    <p className="mt-1 text-xs text-muted">
+                      {tx('Up to 50 slash commands. A new one can take a minute to show in Discord.')}
+                    </p>
                   </div>
                   <div>
                     <Label>{tx('Cooldown (Seconds)')}</Label>

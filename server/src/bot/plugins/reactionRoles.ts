@@ -7,7 +7,9 @@ import {
   type ButtonInteraction,
   type Guild,
   type GuildMember,
+  StringSelectMenuBuilder,
   type MessageReaction,
+  type StringSelectMenuInteraction,
   type Role,
   type User,
 } from 'discord.js';
@@ -53,6 +55,97 @@ export function panelButtonRows(guild: Guild, entries: PanelRoleEntry[]): Action
     rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(buttons.slice(i, i + 5)));
   }
   return rows;
+}
+
+/** One menu with every role of the panel. */
+export function panelMenuRow(guild: Guild, entries: PanelRoleEntry[], maxOne: boolean, placeholder: string) {
+  const options = entries.flatMap((entry) => {
+    const role = guild.roles.cache.get(entry.roleId);
+    if (!role) return [];
+    return {
+      label: (entry.label || role.name).slice(0, 100),
+      value: role.id,
+      ...(entry.emoji ? { emoji: entry.emoji } : {}),
+    };
+  });
+  const unique = [...new Map(options.map((o) => [o.value, o])).values()].slice(0, 25);
+  if (unique.length === 0) return [];
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId(MENU_ID)
+    .setPlaceholder(placeholder)
+    .setMinValues(1)
+    .setMaxValues(maxOne ? 1 : unique.length)
+    .addOptions(unique);
+  return [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)];
+}
+
+export const MENU_ID = 'nb_rrs';
+
+/** Picking a role gives it, and picking it again takes it away. */
+export async function handleReactionRoleMenu(interaction: StringSelectMenuInteraction): Promise<void> {
+  const { guild } = interaction;
+  if (!guild) return;
+  const cfg = await getGuildConfig(guild.id);
+  // Sent again as it is, so the same choice can be picked a second time.
+  await interaction.update({ components: interaction.message.components }).catch(() => null);
+  const tell = (content: string) =>
+    interaction.followUp({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } }).catch(() => null);
+
+  const panel = await ReactionRolePanelModel.findOne({
+    guildId: guild.id,
+    messageId: interaction.message.id,
+    creationType: 'dropdown',
+  }).lean<(Panel & { maxOne?: boolean }) | null>();
+  const member = panel && (await guild.members.fetch(interaction.user.id).catch(() => null));
+  if (!panel || !member) {
+    await tell(tr(cfg, 'This menu is not linked to a reaction role panel.'));
+    return;
+  }
+  if (!memberPassesPanelFilters([...member.roles.cache.keys()], panel)) {
+    await tell(tr(cfg, 'You are not allowed to use this panel.'));
+    return;
+  }
+
+  const entries = panel.roles ?? [];
+  const held = new Set(member.roles.cache.keys());
+  const picked = entries.filter((e) => interaction.values.includes(e.roleId)).slice(0, panel.maxOne ? 1 : 25);
+  const lines: string[] = [];
+  const change = async (entry: PanelRoleEntry, add: boolean) => {
+    const role = guild.roles.cache.get(entry.roleId);
+    if (!role) return lines.push(tr(cfg, 'Role no longer exists.'));
+    const blocked = reactionRoleBlockReason(guild, role);
+    if (blocked) return lines.push(trText(cfg, blocked));
+    if (!add && (entry.mode === 'add_only' || entry.mode === 'permanent')) {
+      return lines.push(tr(cfg, '**{name}** cannot be removed from this panel.', { name: role.name }));
+    }
+    if (add && entry.mode === 'remove_only') {
+      return lines.push(tr(cfg, '**{name}** can only be removed with this panel.', { name: role.name }));
+    }
+    const done = await (
+      add
+        ? member.roles.add(role.id, tr(cfg, 'Reaction Roles'))
+        : member.roles.remove(role.id, tr(cfg, 'Reaction Roles'))
+    )
+      .then(() => true)
+      .catch(() => false);
+    if (!done) return;
+    lines.push(
+      add
+        ? tr(cfg, 'Added role **{name}**.', { name: role.name })
+        : tr(cfg, 'Removed role **{name}**.', { name: role.name })
+    );
+    await tellMember(panel, member, role, guild, add);
+  };
+
+  for (const entry of picked) await change(entry, !held.has(entry.roleId));
+  // With one choice only, a new role takes the place of the others from this panel.
+  const gained = panel.maxOne && picked[0] && !held.has(picked[0].roleId);
+  if (gained) {
+    for (const entry of entries) {
+      if (entry.roleId !== picked[0]!.roleId && held.has(entry.roleId)) await change(entry, false);
+    }
+  }
+  await tell(lines.join('\n') || tr(cfg, 'Nothing changed.'));
 }
 
 async function tellMember(panel: Panel, member: GuildMember, role: Role, guild: Guild, added: boolean): Promise<void> {

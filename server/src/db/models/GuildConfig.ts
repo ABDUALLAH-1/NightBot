@@ -258,6 +258,7 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
         modlogsSortOrder: 'newest',
         defaultModlogsPage: 'modlogs',
         presetReasons: [],
+        autoPurge: [],
       }),
     },
     report: {

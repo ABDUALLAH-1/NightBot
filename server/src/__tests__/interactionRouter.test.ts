@@ -71,6 +71,7 @@ function interaction(kind: string, over: object = {}) {
       isButton: is('button'),
       isModalSubmit: is('modal'),
       isUserSelectMenu: is('user list'),
+      isStringSelectMenu: is('string list'),
       isMessageContextMenuCommand: is('message'),
       isUserContextMenuCommand: is('user'),
       user: { id: USER, username: 'sam' },

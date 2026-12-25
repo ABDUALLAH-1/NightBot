@@ -1,3 +1,4 @@
+import { slashNameProblem, syncSlashCommands, MAX_SLASH_CUSTOM } from '../../services/tools/slashCustom.js';
 import type { Client, MessageCreateOptions, TextChannel } from 'discord.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
@@ -5,6 +6,7 @@ import {
   AutoReplySchema,
   BanAppealConfigSchema,
   BirthdaysConfigSchema,
+  AutoPurgeSchema,
   CustomCommandSchema,
   GiveawaysConfigSchema,
   InviteTrackerConfigSchema,
@@ -41,7 +43,7 @@ import { editModCaseReason, voidModCase } from '../../services/caseService.js';
 import { createCommandExport, resolveCommandExport } from '../../services/exportCodeService.js';
 import { updateGuildConfig } from '../../services/guildConfigCache.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
-import { panelButtonRows, type PanelRoleEntry } from '../../bot/plugins/reactionRoles.js';
+import { panelButtonRows, panelMenuRow, type PanelRoleEntry } from '../../bot/plugins/reactionRoles.js';
 import { postRobloxPrompt } from '../../bot/plugins/robloxPrompt.js';
 import { searchRobloxUsers } from '../../services/robloxService.js';
 import { syncMemberEverywhere } from '../../services/robloxSync.js';
@@ -212,6 +214,23 @@ function checkReminderFields(body: Record<string, unknown>): string | null {
   return null;
 }
 
+/** Why this command cannot be a slash command in this server, or null. */
+async function slashProblem(
+  guildId: string,
+  cmd: { name: string; trigger: string },
+  id?: string
+): Promise<string | null> {
+  if (cmd.trigger === 'typed') return null;
+  const name = slashNameProblem(cmd.name);
+  if (name) return name;
+  const others = await CustomCommandModel.countDocuments({
+    guildId,
+    trigger: { $in: ['slash', 'both'] },
+    ...(id ? { _id: { $ne: id } } : {}),
+  });
+  return others >= MAX_SLASH_CUSTOM ? 'A server can have 50 slash custom commands.' : null;
+}
+
 export async function registerPluginRoutes(app: FastifyInstance, discordClient: Client) {
   const verifyLimiter = createRateLimiter('roblox-verify', 10, 60_000);
 
@@ -272,6 +291,24 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
         });
       }
 
+      if (section === 'moderation' && body.autoPurge !== undefined) {
+        const rules = AutoPurgeSchema.safeParse(body.autoPurge);
+        if (!rules.success) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues: rules.error.issues });
+        // It deletes messages by itself, so only administrators set it up.
+        if (
+          JSON.stringify(body.autoPurge) !== JSON.stringify(existing.autoPurge ?? []) &&
+          !req.guildActor!.isAdminOrManageGuild
+        ) {
+          return reply
+            .code(403)
+            .send({ error: 'ADMIN_REQUIRED', message: 'Only server administrators can change auto-purge.' });
+        }
+        const { guild } = req.guildActor!;
+        if (rules.data.some((r) => r.channelId && !isGuildChannel(guild, r.channelId))) {
+          return badRequest(reply, 'INVALID_CHANNEL', 'Pick a channel from this server.');
+        }
+      }
+
       // Autoroles, Roblox binds, form/suggestion role actions etc. must not hand out roles above the editor.
       if (rejectUnsafeRoles(req, reply, body)) return;
 
@@ -322,7 +359,10 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       if (data.responseChannelId && !isGuildChannel(req.guildActor!.guild, data.responseChannelId)) {
         return badRequest(reply, 'INVALID_CHANNEL', 'Response channel must be a channel in this server.');
       }
+      const refused = await slashProblem(guildId, parsed.data);
+      if (refused) return badRequest(reply, 'VALIDATION_ERROR', refused);
       const created = await CustomCommandModel.create({ ...data, guildId });
+      void syncSlashCommands(req.guildActor!.guild);
       await log(req, `Created custom command "${parsed.data.name}"`);
       return { command: created.toObject() };
     }
@@ -341,6 +381,8 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       if (data.responseChannelId && !isGuildChannel(req.guildActor!.guild, data.responseChannelId)) {
         return badRequest(reply, 'INVALID_CHANNEL', 'Response channel must be a channel in this server.');
       }
+      const refused = await slashProblem(guildId, parsed.data, cmdId);
+      if (refused) return badRequest(reply, 'VALIDATION_ERROR', refused);
       const updated = await CustomCommandModel.findOneAndUpdate(
         { _id: cmdId, guildId },
         { $set: data },
@@ -348,6 +390,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       ).lean();
       if (!updated) return reply.code(404).send({ error: 'NOT_FOUND' });
       await log(req, `Edited custom command "${parsed.data.name}"`);
+      void syncSlashCommands(req.guildActor!.guild);
       return { command: updated };
     }
   );
@@ -359,6 +402,7 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       const { guildId, cmdId } = req.params as { guildId: string; cmdId: string };
       const res = await CustomCommandModel.deleteOne({ _id: cmdId, guildId });
       if (res.deletedCount) await log(req, 'Deleted a custom command');
+      void syncSlashCommands(req.guildActor!.guild);
       return { ok: true };
     }
   );
@@ -533,7 +577,16 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
 
       const buttons =
         panel.creationType === 'buttons' ? panelButtonRows(guild, (panel.roles ?? []) as PanelRoleEntry[]) : [];
-      const components = [...(rendered.components ?? []), ...buttons];
+      const menu =
+        panel.creationType === 'dropdown'
+          ? panelMenuRow(
+              guild,
+              (panel.roles ?? []) as PanelRoleEntry[],
+              Boolean(panel.maxOne),
+              tr(req.guildConfig!, 'Pick a role')
+            )
+          : [];
+      const components = [...(rendered.components ?? []), ...buttons, ...menu];
       const sent = await (ch as TextChannel).send({ ...rendered, components } as MessageCreateOptions);
       if (panel.creationType === 'reactions') {
         for (const entry of (panel.roles ?? []) as Array<{ emoji?: string }>) {

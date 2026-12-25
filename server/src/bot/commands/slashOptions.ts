@@ -240,6 +240,23 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
     ],
     toArgs: pick('user', 'reason', 'silent'),
   },
+  afk: { options: [text('reason', 'Why you are away', false, 150)], toArgs: pick('reason') },
+  highlight: {
+    subcommands: {
+      add: {
+        description: 'Get a DM when this word is said',
+        options: [text('word', 'The word', true, 30)],
+        toArgs: (v) => ({ args: ['add', String(v.word)] }),
+      },
+      remove: {
+        description: 'Stop watching a word',
+        options: [text('word', 'The word', true, 30)],
+        toArgs: (v) => ({ args: ['remove', String(v.word)] }),
+      },
+      list: { description: 'Show your words', toArgs: () => ({ args: ['list'] }) },
+      clear: { description: 'Remove all your words', toArgs: () => ({ args: ['clear'] }) },
+    },
+  },
   note: {
     subcommands: {
       add: {

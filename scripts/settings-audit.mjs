@@ -45,6 +45,7 @@ const SETTING_TYPES = new Set([
   'VoiceCounter',
   'SocialAlertsConfig',
   'SocialAccount',
+  'AutoPurgeRule',
 ]);
 
 /** Types that receive settings under another name; reading these counts as reading the setting. */

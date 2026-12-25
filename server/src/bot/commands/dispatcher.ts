@@ -2,6 +2,9 @@ import {
   MessageFlags,
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
+  type InteractionEditReplyOptions,
+  type InteractionReplyOptions,
+  type MessageCreateOptions,
   type Message,
   type ModalBuilder,
   type TextChannel,
@@ -217,32 +220,83 @@ export async function handlePrefixMessage(message: Message): Promise<boolean> {
   };
   if (matchedBuiltInName) return runBuiltIn(matchedBuiltInName);
 
-  const ranCustom = await handleCustomCommand(message, invName, rawArgs, cfg, async (nestedCmdText) => {
-    const parts = nestedCmdText.trim().split(/\s+/);
-    const typedName = (parts[0] ?? '').toLowerCase();
-    const nName = builtInByAlias.has(typedName) ? typedName : findArabicCommand(typedName);
-    const nArgs = parts.slice(1).join(' ');
-    if (nName) {
-      await executeBuiltInCommand({
-        guild: message.guild!,
-        member: message.member!,
-        channelId: message.channel.id,
-        authorId: message.author.id,
-        authorTag: message.author.username,
-        commandName: nName,
-        rawArgs: nArgs,
-        args: nArgs.split(/\s+/).filter(Boolean),
-        config: cfg,
-        repliedMessageAuthorId: null,
-        reply: sendReply,
-        sourceMessage: message,
-      });
-    }
-  });
+  const ranCustom = await handleCustomCommand(message, invName, rawArgs, cfg, nestedRunner(message, cfg, sendReply));
   if (ranCustom) return true;
   // Last, so a server's own command with the same name keeps working.
   const arabicName = findArabicCommand(invName);
   return arabicName ? runBuiltIn(arabicName) : false;
+}
+
+/** Runs the built-in commands that a custom command asks for with {c!...}. */
+function nestedRunner(message: Message, cfg: GuildConfigDoc, reply: UnifiedCommandContext['reply']) {
+  return async (nestedCmdText: string) => {
+    const parts = nestedCmdText.trim().split(/\s+/);
+    const typedName = (parts[0] ?? '').toLowerCase();
+    const name = builtInByAlias.has(typedName) ? typedName : findArabicCommand(typedName);
+    if (!name) return;
+    const rawArgs = parts.slice(1).join(' ');
+    await executeBuiltInCommand({
+      guild: message.guild!,
+      member: message.member!,
+      channelId: message.channel.id,
+      authorId: message.author.id,
+      authorTag: message.author.username,
+      commandName: name,
+      rawArgs,
+      args: parts.slice(1),
+      config: cfg,
+      repliedMessageAuthorId: null,
+      reply,
+      sourceMessage: message,
+    });
+  };
+}
+
+async function handleSlashCustomCommand(interaction: ChatInputCommandInteraction, cfg: GuildConfigDoc) {
+  const { guild, channel, user, commandName } = interaction;
+  if (!guild || !channel) return;
+  const member = await guild.members.fetch(user.id).catch(() => null);
+  if (!member) return;
+  await interaction.deferReply().catch(() => null);
+  let answered = false;
+  const answer = async (body: MessageCreateOptions, hidden = false): Promise<Message | null> => {
+    const first = !answered;
+    answered = true;
+    if (hidden) {
+      if (first) await interaction.deleteReply().catch(() => null);
+      return interaction
+        .followUp({ ...body, flags: MessageFlags.Ephemeral } as InteractionReplyOptions)
+        .catch(() => null);
+    }
+    return first
+      ? interaction.editReply(body as InteractionEditReplyOptions).catch(() => null)
+      : interaction.followUp(body as InteractionReplyOptions).catch(() => null);
+  };
+  const text = String(interaction.options.get('text')?.value ?? '');
+  // The parts of a message that custom commands use.
+  const message = {
+    id: interaction.id,
+    guild,
+    channel,
+    author: user,
+    member,
+    content: `/${commandName} ${text}`.trim(),
+    deletable: false,
+    reference: null,
+    react: async () => null,
+    delete: async () => null,
+    reply: (body: MessageCreateOptions) => answer(body, true),
+  } as unknown as Message;
+  const reply = async (payload: CommandReplyPayload | string) => {
+    const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
+    await answer(toReplyBody(p, cfg) as MessageCreateOptions, Boolean(p.ephemeral || p.silent));
+  };
+  const ran = await handleCustomCommand(message, commandName, text, cfg, nestedRunner(message, cfg, reply), (body) =>
+    answer(body)
+  );
+  if (!answered) {
+    await answer({ content: tr(cfg, ran ? 'Done.' : 'This command is not available.') }, true);
+  }
 }
 
 /** The pop-up to show instead of running a slash command right away, or null. */
@@ -262,6 +316,9 @@ export async function handleChatInputCommand(interaction: ChatInputCommandIntera
 
   const cfg = await getGuildConfig(interaction.guild.id);
   const commandName = interaction.commandName.toLowerCase();
+  if (!builtInByAlias.has(commandName) && !funNames.has(commandName)) {
+    return handleSlashCustomCommand(interaction, cfg);
+  }
   const subcommand = interaction.options.getSubcommand(false);
   const values: SlashValues = {};
   for (const option of slashOptionsFor(commandName, subcommand)) {

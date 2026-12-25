@@ -167,6 +167,7 @@ export const CustomCommandSchema = z.object({
   responseChannelId: z.string().nullable().default(null),
   deleteAfterSec: z.number().int().min(0).max(1200).nullable().default(null),
   requiredArgs: z.number().int().min(0).max(20).default(0),
+  trigger: z.enum(['typed', 'slash', 'both']).default('typed'),
   allowMentions: z.boolean().default(false),
   deleteTrigger: z.boolean().default(false),
   suppressCommandOutput: z.boolean().default(false),
@@ -408,3 +409,17 @@ export const BanAppealConfigSchema = z.object({
     .max(50)
     .default([]),
 });
+
+export const AutoPurgeSchema = z
+  .array(
+    z.strictObject({
+      id: z.string().regex(/^[\w-]{1,40}$/),
+      channelId: z
+        .string()
+        .regex(/^\d{17,21}$/)
+        .nullable()
+        .optional(),
+      everyHours: z.number().int().min(1).max(168),
+    })
+  )
+  .max(10);

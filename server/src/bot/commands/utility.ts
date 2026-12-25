@@ -1,3 +1,5 @@
+import { setAfk } from '../../services/tools/afk.js';
+import { HIGHLIGHT_LIMITS, saveWords, wordsOf } from '../../services/tools/highlights.js';
 import { COMMAND_DURATION_BOUNDS, parseDuration } from '@nightbot/shared';
 import type { TextChannel } from 'discord.js';
 import { ScheduledTaskModel } from '../../db/models/System.js';
@@ -10,6 +12,54 @@ export async function executeUtilityCommand(ctx: UnifiedCommandContext): Promise
   const { commandName, args, guild, member } = ctx;
 
   switch (commandName) {
+    case 'afk': {
+      await setAfk(guild.id, member.id, ctx.rawArgs);
+      await ctx.reply({ content: tr(ctx.config, 'You are AFK now. It ends when you next write.'), ephemeral: true });
+      return true;
+    }
+
+    case 'highlight': {
+      const answer = async (content: string) => {
+        await ctx.reply({ content, ephemeral: true });
+        return true;
+      };
+      const action = args[0]?.toLowerCase();
+      const word = args.slice(1).join(' ').trim().toLowerCase();
+      const words = await wordsOf(guild.id, member.id);
+      if (action === 'add') {
+        if (word.length < HIGHLIGHT_LIMITS.MIN || word.length > HIGHLIGHT_LIMITS.MAX) {
+          return answer(tr(ctx.config, 'A word needs 2 to 30 letters.'));
+        }
+        if (words.includes(word)) return answer(tr(ctx.config, 'You already watch this word.'));
+        if (words.length >= HIGHLIGHT_LIMITS.WORDS) {
+          return answer(tr(ctx.config, 'You can watch 10 words. Remove one first.'));
+        }
+        await saveWords(guild.id, member.id, [...words, word]);
+        return answer(tr(ctx.config, 'Added. Keep your DMs from this server open to get the messages.'));
+      }
+      if (action === 'remove') {
+        if (!words.includes(word)) return answer(tr(ctx.config, 'You do not watch this word.'));
+        await saveWords(
+          guild.id,
+          member.id,
+          words.filter((w) => w !== word)
+        );
+        return answer(tr(ctx.config, 'Removed.'));
+      }
+      if (action === 'clear') {
+        await saveWords(guild.id, member.id, []);
+        return answer(tr(ctx.config, 'Removed all your words.'));
+      }
+      if (action === 'list') {
+        return answer(
+          words.length
+            ? tr(ctx.config, 'Your words: {words}', { words: words.join(', ') })
+            : tr(ctx.config, 'You watch no word yet.')
+        );
+      }
+      return answer(tr(ctx.config, 'Usage: `highlight add|remove <word>`, `highlight list`, or `highlight clear`.'));
+    }
+
     case 'avatar': {
       if (args[0]?.toLowerCase() === 'server') {
         const icon = guild.iconURL({ size: 1024 });

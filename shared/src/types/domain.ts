@@ -266,6 +266,14 @@ export interface ModerationConfig {
   modlogsSortOrder: 'newest' | 'oldest';
   defaultModlogsPage: 'overview' | 'modlogs' | 'notes';
   presetReasons: ModerationPresetReason[];
+  autoPurge: AutoPurgeRule[];
+}
+
+/** A channel that is emptied again and again. */
+export interface AutoPurgeRule {
+  id: string;
+  channelId?: string | null;
+  everyHours: number;
 }
 
 export type LoggingEventKey =

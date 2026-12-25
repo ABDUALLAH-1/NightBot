@@ -5,7 +5,7 @@ import type { ModerationConfig } from '@nightbot/shared';
 import { AppShell } from '../../components/layout/AppShell.js';
 import { UnsavedChangesBar } from '../../components/layout/UnsavedChangesBar.js';
 import { SingleChannelPicker } from '../../components/common/ChannelPicker.js';
-import { DurationField, SelectField } from '../../components/common/fields.js';
+import { DurationField, NumberField, SelectField } from '../../components/common/fields.js';
 import { PluginHeader } from '../../components/common/PluginHeader.js';
 import { MultiRolePicker, SingleRolePicker } from '../../components/common/RolePicker.js';
 import { useSectionConfig } from './useSectionConfig.js';
@@ -144,6 +144,70 @@ export function ModerationPage() {
                   </Switch.Content>
                 </Switch>
               ))}
+            </Card.Content>
+          </Card>
+
+          <Card className="nb-glow-card">
+            <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-2">
+              <div>
+                <Card.Title>{tx('Auto-Purge')}</Card.Title>
+                <Card.Description>
+                  {tx(
+                    'Deletes the messages of a channel again and again. Pinned messages and messages older than 14 days stay. Deleted messages cannot be brought back.'
+                  )}
+                </Card.Description>
+              </div>
+              {(data.autoPurge ?? []).length < 10 && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onPress={() =>
+                    setData({
+                      ...data,
+                      autoPurge: [...(data.autoPurge ?? []), { id: `p_${Date.now()}`, everyHours: 24 }],
+                    })
+                  }
+                >
+                  {tx('Add Channel')}
+                </Button>
+              )}
+            </Card.Header>
+            <Card.Content className="space-y-3">
+              {(data.autoPurge ?? []).map((rule) => {
+                const update = (patch: Partial<typeof rule>) =>
+                  setData({
+                    ...data,
+                    autoPurge: data.autoPurge.map((r) => (r.id === rule.id ? { ...r, ...patch } : r)),
+                  });
+                return (
+                  <div key={rule.id} className="grid items-end gap-3 sm:grid-cols-[1fr_12rem_auto]">
+                    <div>
+                      <Label>{tx('Channel')}</Label>
+                      <SingleChannelPicker
+                        value={rule.channelId}
+                        onChange={(channelId) => update({ channelId: channelId ?? null })}
+                      />
+                    </div>
+                    <NumberField
+                      label={tx('Every How Many Hours')}
+                      min={1}
+                      max={168}
+                      value={rule.everyHours}
+                      onChange={(everyHours) => update({ everyHours })}
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => setData({ ...data, autoPurge: data.autoPurge.filter((r) => r.id !== rule.id) })}
+                    >
+                      {tx('Remove')}
+                    </Button>
+                  </div>
+                );
+              })}
+              <p className="text-xs text-muted">
+                {tx('Only server administrators can change this. The first time is one full period after saving.')}
+              </p>
             </Card.Content>
           </Card>
 

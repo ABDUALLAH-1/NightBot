@@ -14,7 +14,7 @@ import { handleGiveawayButton, isGiveawayButton } from './plugins/giveaways.js';
 import { handleJoinCheckButton, JOIN_CHECK_ID } from './plugins/joinVerification.js';
 import { handleLeaderboardButton, isLeaderboardButton } from './plugins/levels.js';
 import { handleModlogsButton } from './plugins/modlogPages.js';
-import { handleReactionRoleButton } from './plugins/reactionRoles.js';
+import { handleReactionRoleButton, handleReactionRoleMenu, MENU_ID } from './plugins/reactionRoles.js';
 import {
   buildReportForm,
   handleReportInteraction,
@@ -134,6 +134,7 @@ export async function routeInteraction(interaction: Interaction): Promise<void> 
   if (interaction.isAutocomplete()) return handleSlashAutocomplete(interaction);
   if (interaction.isButton()) return routeButton(interaction);
   if (interaction.isModalSubmit()) return routeForm(interaction);
+  if (interaction.isStringSelectMenu() && interaction.customId === MENU_ID) return handleReactionRoleMenu(interaction);
   if (interaction.isUserSelectMenu() && isVoiceId(interaction.customId)) return handleVoiceInteraction(interaction);
   if (interaction.isMessageContextMenuCommand()) return routeMessageMenu(interaction);
   if (interaction.isUserContextMenuCommand()) {
