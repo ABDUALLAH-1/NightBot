@@ -113,6 +113,9 @@ With Levels on, NightBot stores each member's XP, and their name and avatar addr
 member leaves, so they can continue later; staff can reset it with `/xp reset`. Uploaded card backgrounds are stored as
 small copies without hidden data, and deleted when no card uses them.
 
+Birthdays are stored as a day and a month, never the year, and deleted when the member leaves. Giveaway entries are
+deleted 30 days after the giveaway ends. The Invite Tracker stores who invited whom.
+
 ## Permissions model
 
 - **View Audit Log** lets NightBot name who made a change in its logs, and tell a moderator's deletion from a ghost ping.

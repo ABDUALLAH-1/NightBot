@@ -12,8 +12,11 @@ Tell me any word you would say differently, and I will change it everywhere.
 | Auto Reply | الرد التلقائي |
 | Auto Slowmode | الوضع البطيء التلقائي |
 | Ban Appeal | طلبات فك الحظر |
+| Birthdays | أعياد الميلاد |
 | Custom Commands | الأوامر المخصصة |
 | Forms | النماذج |
+| Giveaways | السحوبات |
+| Invite Tracker | متتبع الدعوات |
 | Join Verification | التحقق عند الدخول |
 | Levels | المستويات |
 | Logging | السجلات |
@@ -127,6 +130,10 @@ Each works after the prefix, for example `n!حظر`.
 | report | بلاغ، إبلاغ |
 | suggest | اقتراح، اقترح |
 | ticket | تذكرة، تكت |
+| giveaway | سحب، قيف، جيف |
+| poll | تصويت، استطلاع |
+| birthday | ميلاد، عيد-ميلاد، ميلادي |
+| invites | دعوات، الدعوات، دعواتي |
 | rank | مستوى، مستواي، رانك |
 | leaderboard | المتصدرين، المتصدرون، توب |
 | xp | خبرة، اكسبي |

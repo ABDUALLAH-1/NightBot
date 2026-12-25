@@ -32,5 +32,5 @@
 - [x] **2. Giveaways and `/poll`.** Draw, enter and leave, start, end, reroll, cancel.
 - [x] **3. Birthdays.** Calendar, command, daily run, role for the day.
 - [x] **4. Invite Tracker.** Find the invite, credit, leaderboard, variables for Welcome.
-- [ ] **5. Dashboard.** Three pages and their routes.
-- [ ] **6. Verify.** Real browser and database, regressions, release notes.
+- [x] **5. Dashboard.** Three pages and their routes.
+- [x] **6. Verify.** Real browser and database, regressions, release notes.

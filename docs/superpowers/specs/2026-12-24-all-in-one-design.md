@@ -1,7 +1,7 @@
 # NightBot all-in-one: plan
 
 **Date:** 2026-12-24
-**Status:** approved. Stages 1A, 1B, 2, 3 and 4 are built and waiting for a test on "NightBot Test".
+**Status:** approved. Stages 1A, 1B, 2, 3, 4 and 5 are built and waiting for a test on "NightBot Test".
 **Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
 
 ## Goal
@@ -118,6 +118,10 @@ Each stage is one release, tested on the "NightBot Test" bot before it is merged
 - **`/poll`:** Discord's own polls, up to 10 answers and 32 days.
 - **Birthdays:** day and month only, a message and an optional role for the day.
 - **Invite Tracker:** accounts under 7 days old count as fake; credit is removed if the person leaves; leaderboard.
+- A draw that gets no answer from Discord is tried again. Former winners are never drawn again.
+- Bonus entries count the roles a member has when they enter.
+- A birthday is deleted when the member leaves, and celebrated once in 300 days at most.
+- When it does not know who invited someone, the Invite Tracker says so and credits nobody.
 
 ## Stage 6: Voice
 
