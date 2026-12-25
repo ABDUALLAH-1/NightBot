@@ -130,6 +130,8 @@ deleted 30 days after the giveaway ends. The Invite Tracker stores who invited w
 
 For a temporary voice channel, NightBot stores who owns it and who was let in or kicked, until the channel is deleted.
 
+For AFK and highlights, NightBot stores the AFK reason and each member's words, until they remove them or leave.
+
 ## Permissions model
 
 - **View Audit Log** lets NightBot name who made a change in its logs, and tell a moderator's deletion from a ghost ping.

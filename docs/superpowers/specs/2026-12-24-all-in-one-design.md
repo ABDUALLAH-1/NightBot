@@ -1,7 +1,7 @@
 # NightBot all-in-one: plan
 
 **Date:** 2026-12-24
-**Status:** approved. Stages 1A, 1B, 2, 3, 4, 5, 6 and 7 are built and waiting for a test on "NightBot Test".
+**Status:** approved. Stages 1A, 1B, 2, 3, 4, 5, 6, 7 and 8 are built and waiting for a test on "NightBot Test".
 **Words used:** see [CONTEXT.md](../../../CONTEXT.md). **Decision notes:** see [docs/adr](../../adr).
 
 ## Goal
@@ -144,6 +144,7 @@ Each stage is one release, tested on the "NightBot Test" bot before it is merged
 - **Reaction Roles:** dropdown menus, pick one or several.
 - **Moderation:** auto-purge, hourly at most, skipping pinned messages and anything over 14 days old.
 - **Commands:** `/afk` (clears when you speak) and `/highlight` (10 keywords, by DM, only from channels you can see).
+- Only administrators can change auto-purge, because it deletes messages by itself.
 
 ## Stage 9: Economy
 

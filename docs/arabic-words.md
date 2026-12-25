@@ -132,6 +132,8 @@ Each works after the prefix, for example `n!حظر`.
 | report | بلاغ، إبلاغ |
 | suggest | اقتراح، اقترح |
 | ticket | تذكرة، تكت |
+| afk | غائب، مشغول |
+| highlight | تنبيهي، كلماتي |
 | giveaway | سحب، قيف، جيف |
 | poll | تصويت، استطلاع |
 | birthday | ميلاد، عيد-ميلاد، ميلادي |

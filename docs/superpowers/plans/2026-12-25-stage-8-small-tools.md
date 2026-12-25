@@ -14,6 +14,6 @@
 
 ## Tasks
 
-- [ ] **1. Bot:** AFK, highlights, auto-purge, slash custom commands, dropdown menus.
-- [ ] **2. Dashboard and API.**
-- [ ] **3. Verify** and release notes.
+- [x] **1. Bot:** AFK, highlights, auto-purge, slash custom commands, dropdown menus.
+- [x] **2. Dashboard and API.**
+- [x] **3. Verify** and release notes.
