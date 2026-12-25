@@ -14,6 +14,7 @@ Tell me any word you would say differently, and I will change it everywhere.
 | Ban Appeal | طلبات فك الحظر |
 | Custom Commands | الأوامر المخصصة |
 | Forms | النماذج |
+| Join Verification | التحقق عند الدخول |
 | Logging | السجلات |
 | Message Builder | منشئ الرسائل |
 | Moderation | الإشراف |
@@ -21,6 +22,8 @@ Tell me any word you would say differently, and I will change it everywhere.
 | Recurring Reminders | التذكيرات المتكررة |
 | Report | البلاغات |
 | Roblox | روبلوكس |
+| Security | الحماية |
+| Server Backup | النسخ الاحتياطي للسيرفر |
 | Starboard | لوحة النجوم |
 | Suggestions | الاقتراحات |
 | Welcome | الترحيب |
@@ -84,6 +87,7 @@ Each works after the prefix, for example `n!حظر`.
 | mute | كتم، إسكات، اسكت، ميوت |
 | unmute | فك-الكتم، فك-كتم، فك-ميوت |
 | warn | تحذير، إنذار |
+| quarantine | عزل |
 | purge | مسح، حذف |
 | clean | تنظيف |
 | lock | قفل |
