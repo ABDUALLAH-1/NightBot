@@ -169,6 +169,21 @@ describe('a birthday', () => {
     expect(s.sent).toHaveLength(2);
   });
 
+  it('shared on the day itself, after the others were congratulated, is celebrated right away, once', async () => {
+    const s = setup();
+    s.join(1, 25, 12);
+    const omar = s.join(2, 1, 1);
+    const noon = at('2026-12-25T09:00:00Z');
+    await service.celebrateIfToday(s.guild, db.cfg, id(2), noon);
+    expect(s.sent).toEqual([]);
+    await service.runBirthdays(s.client, noon);
+    await service.setBirthday(G, id(2), { day: 25, month: 12 });
+    await service.celebrateIfToday(s.guild, db.cfg, id(2), noon);
+    await service.celebrateIfToday(s.guild, db.cfg, id(2), noon);
+    expect(s.sent.map((m) => m.content)).toEqual([`Happy birthday, <@${id(1)}>!`, `Happy birthday, <@${id(2)}>!`]);
+    expect(omar.has.has(ROLE)).toBe(true);
+  });
+
   it('of someone who is not here any more is skipped', async () => {
     const s = setup();
     s.join(1, 25, 12);

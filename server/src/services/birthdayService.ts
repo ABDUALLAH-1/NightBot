@@ -83,8 +83,14 @@ async function congratulate(member: GuildMember, cfg: GuildConfigDoc): Promise<v
     .catch(() => null);
 }
 
-async function celebrate(guild: Guild, cfg: GuildConfigDoc, days: CalendarDay[], now: Date): Promise<void> {
-  const people = await BirthdayModel.find({ guildId: guild.id, $or: days }).lean<BirthdayDoc[]>();
+async function celebrate(
+  guild: Guild,
+  cfg: GuildConfigDoc,
+  days: CalendarDay[],
+  now: Date,
+  only: { userId?: string } = {}
+): Promise<void> {
+  const people = await BirthdayModel.find({ guildId: guild.id, ...only, $or: days }).lean<BirthdayDoc[]>();
   const role = birthdayRole(guild, cfg);
   let messages = 0;
   for (const doc of people) {
@@ -110,6 +116,20 @@ async function celebrate(guild: Guild, cfg: GuildConfigDoc, days: CalendarDay[],
   }
 }
 
+const todayIn = (cfg: GuildConfigDoc, now: Date) =>
+  clockIn(isTimeZone(cfg.birthdays.timeZone) ? cfg.birthdays.timeZone : 'UTC', now);
+
+/** Someone who shares their birthday on the day itself, after the others were congratulated, gets it right away. */
+export async function celebrateIfToday(
+  guild: Guild,
+  cfg: GuildConfigDoc,
+  userId: string,
+  now = new Date()
+): Promise<void> {
+  const today = todayIn(cfg, now);
+  if (cfg.birthdaysDoneOn === today.date) await celebrate(guild, cfg, birthdaysOn(today), now, { userId });
+}
+
 let lastLook = 0;
 
 /** Celebrates in every server where the chosen hour has come. After being offline, it catches up the same day. */
@@ -118,9 +138,9 @@ export async function runBirthdays(client: Client, now = new Date()): Promise<vo
   lastLook = now.getTime();
   for (const guild of client.guilds.cache.values()) {
     const cfg = await getGuildConfig(guild.id);
-    const { hour, timeZone, channelId, roleId } = cfg.birthdays;
+    const { hour, channelId, roleId } = cfg.birthdays;
     if (!cfg.enabledPlugins?.birthdays || !guild.available || (!channelId && !roleId)) continue;
-    const today = clockIn(isTimeZone(timeZone) ? timeZone : 'UTC', now);
+    const today = todayIn(cfg, now);
     if (today.hour < hour || cfg.birthdaysDoneOn === today.date) continue;
     // Noted first: after a crash in between, a missing message is better than everyone getting two.
     await updateGuildConfig(guild.id, { $set: { birthdaysDoneOn: today.date } });

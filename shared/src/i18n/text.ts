@@ -30,7 +30,10 @@ function toPattern(template: string): { regex: RegExp; names: string[] } {
 const isolateLatin = (arabic: string): string =>
   arabic
     .replace(/(?<!`)`[^`\n]+`(?!`)/g, '\u2066$&\u2069')
-    .replace(/(?<![\p{L}\p{N}<>}\]`\u2066\u200E/.:])(?:(?:[/#.]|--)[A-Za-z]|\/\{)[\w}-]*/gu, '\u2066$&\u2069')
+    .replace(
+      /(?<![\p{L}\p{N}<>}\]`\u2066\u200E/.:])(?:(?:[/#.]|--)[A-Za-z]|\/\{)[\w}-]*(?: [a-z]+\b)*/gu,
+      '\u2066$&\u2069'
+    )
     .replace(/\{\w*[^\w}\s.][^}\s]*\}/g, '\u2066$&\u2069');
 
 /** Translates between English texts and one dictionary keyed by them (docs/adr/0002). */

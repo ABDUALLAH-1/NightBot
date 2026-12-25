@@ -68,6 +68,11 @@ describe('Latin pieces inside Arabic', () => {
     expect(say('ar', 'With --silent or {c!...}')).toBe(`مع ${LRI}--silent${PDI} أو ${LRI}{c!...}${PDI}`);
   });
 
+  it('keep a command and its next word together, such as /birthday set', () => {
+    const { translate } = createTranslator({ 'Use /birthday set now.': 'استخدم /birthday set الآن.' });
+    expect(translate('ar', 'Use /birthday set now.')).toBe(`استخدم ${LRI}/birthday set${PDI} الآن.`);
+  });
+
   it('never touch mentions, code blocks, links or English', () => {
     const vars = { channel: '1', number: 2, code: 'x', url: 'https://a.b' };
     const text = say('ar', '<#{channel}> case #{number}\n```\n{code}\n```', vars);

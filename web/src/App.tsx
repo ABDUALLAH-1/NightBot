@@ -53,6 +53,15 @@ const ServerBackupPage = lazy(() =>
 );
 const TicketsPage = lazy(() => import('./pages/plugins/TicketsPage.js').then((m) => ({ default: m.TicketsPage })));
 const VerifyPage = lazy(() => import('./pages/VerifyPage.js').then((m) => ({ default: m.VerifyPage })));
+const BirthdaysPage = lazy(() =>
+  import('./pages/plugins/BirthdaysPage.js').then((m) => ({ default: m.BirthdaysPage }))
+);
+const GiveawaysPage = lazy(() =>
+  import('./pages/plugins/GiveawaysPage.js').then((m) => ({ default: m.GiveawaysPage }))
+);
+const InviteTrackerPage = lazy(() =>
+  import('./pages/plugins/InviteTrackerPage.js').then((m) => ({ default: m.InviteTrackerPage }))
+);
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage.js').then((m) => ({ default: m.LeaderboardPage })));
 const LevelsPage = lazy(() => import('./pages/plugins/LevelsPage.js').then((m) => ({ default: m.LevelsPage })));
 const LoggingPage = lazy(() => import('./pages/plugins/LoggingPage.js').then((m) => ({ default: m.LoggingPage })));
@@ -116,6 +125,9 @@ export function App() {
           <Route path="/dashboard/:guildId/forms/:formId" element={<FormEditorPage />} />
           <Route path="/dashboard/:guildId/forms/:formId/responses" element={<FormReviewPage />} />
           <Route path="/dashboard/:guildId/join-verification" element={<JoinVerificationPage />} />
+          <Route path="/dashboard/:guildId/birthdays" element={<BirthdaysPage />} />
+          <Route path="/dashboard/:guildId/giveaways" element={<GiveawaysPage />} />
+          <Route path="/dashboard/:guildId/invite-tracker" element={<InviteTrackerPage />} />
           <Route path="/dashboard/:guildId/levels" element={<LevelsPage />} />
           <Route path="/dashboard/:guildId/logging" element={<LoggingPage />} />
           <Route path="/dashboard/:guildId/message-builder" element={<MessageBuilderPage />} />

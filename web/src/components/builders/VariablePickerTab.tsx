@@ -33,6 +33,12 @@ const VARIABLE_CATALOG: Array<{ category: string; token: string; desc: string }>
   { category: 'Suggestions', token: '{form.1.answer}', desc: 'Answer to the first form question' },
   { category: 'Suggestions', token: '{reviewer}', desc: 'Who reviewed it (review actions only)' },
   { category: 'Suggestions', token: '{reviewer.reason}', desc: 'The reason they gave (review actions only)' },
+  {
+    category: 'Invites',
+    token: '{invite.inviter}',
+    desc: 'Who invited the new member (join message, Invite Tracker on)',
+  },
+  { category: 'Invites', token: '{invite.uses}', desc: 'How many people the inviter brought in' },
   { category: 'Levels', token: '{level}', desc: 'The level just reached (level-up message only)' },
   { category: 'Levels', token: '{xp}', desc: 'All XP of the member (level-up message only)' },
   { category: 'Roblox', token: '{roblox.username}', desc: 'Verified Roblox username' },

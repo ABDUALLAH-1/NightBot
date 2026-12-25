@@ -9,7 +9,13 @@ import {
 import type { PollData } from 'discord.js';
 import { GiveawayModel, type GiveawayDoc } from '../../db/models/Events.js';
 import { languageOf, tr } from '../../i18n/index.js';
-import { birthdayOf, nextBirthdays, removeBirthday, setBirthday } from '../../services/birthdayService.js';
+import {
+  birthdayOf,
+  celebrateIfToday,
+  nextBirthdays,
+  removeBirthday,
+  setBirthday,
+} from '../../services/birthdayService.js';
 import {
   canManageGiveaways,
   endGiveaway,
@@ -193,6 +199,7 @@ async function birthdayCommand(ctx: UnifiedCommandContext): Promise<void> {
       return refuse(ctx, tr(config, 'Write the day and then the month, for example `25 12` for 25 December.'));
     }
     await setBirthday(guild.id, authorId, { day, month });
+    await celebrateIfToday(guild, config, authorId);
     return refuse(
       ctx,
       tr(config, 'Saved: **{date}**. Everyone in this server can see it. NightBot never asks for the year.', {
