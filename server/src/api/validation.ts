@@ -168,6 +168,7 @@ export const OPTIONAL_SECTION_FIELDS: Record<string, Record<string, OptionalFiel
     verificationLogChannelId: 'snowflake',
   },
   security: { logChannelId: 'snowflake' },
+  levels: {},
   starboard: { channelId: 'snowflake' },
   tickets: { transcriptChannelId: 'snowflake' },
   suggestions: { channelId: 'snowflake', defaultBoardColumnId: 'text' },

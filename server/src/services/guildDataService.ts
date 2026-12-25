@@ -1,12 +1,14 @@
 import mongoose from 'mongoose';
 import '../db/models/Automation.js';
 import '../db/models/Community.js';
+import '../db/models/Levels.js';
 import '../db/models/Moderation.js';
 import '../db/models/Security.js';
 import '../db/models/Tickets.js';
 import { GuildConfigModel } from '../db/models/GuildConfig.js';
 import { ScheduledTaskModel } from '../db/models/System.js';
 import { invalidateGuildConfig } from './guildConfigCache.js';
+import { flushXp, forgetServerXp } from './levelStore.js';
 
 /** How long a server's data is kept after it removes the bot, so an accidental kick loses nothing. */
 export const GUILD_DATA_RETENTION_MS = 30 * 86_400_000;
@@ -69,6 +71,10 @@ export function isGuildDeletionDue(
 export async function deleteGuildData(guildId: string): Promise<void> {
   // An empty or missing id would turn the filter into "match everything".
   if (!/^\d{17,21}$/.test(guildId ?? '')) throw new Error(`Refusing to delete data for "${guildId}"`);
+
+  // XP still in memory would be saved again after the deletion.
+  forgetServerXp(guildId);
+  await flushXp();
 
   for (const model of Object.values(mongoose.models)) {
     if (!model.schema.path('guildId')) continue;

@@ -17,6 +17,7 @@ export interface CommandReplyPayload {
   content?: string;
   embed?: EmbedBuilder;
   components?: BaseMessageOptions['components'];
+  files?: BaseMessageOptions['files'];
   ephemeral?: boolean;
   silent?: boolean;
 }
@@ -68,10 +69,15 @@ export function buildNightEmbed(
 export function toReplyBody(
   payload: CommandReplyPayload | string,
   cfg: Pick<GuildConfigDoc, 'core'>
-): Pick<BaseMessageOptions, 'content' | 'embeds' | 'components' | 'allowedMentions'> {
+): Pick<BaseMessageOptions, 'content' | 'embeds' | 'components' | 'files' | 'allowedMentions'> {
   const p: CommandReplyPayload = typeof payload === 'string' ? { content: payload } : payload;
-  const shared = { allowedMentions: { parse: [] }, ...(p.components ? { components: p.components } : {}) };
+  const shared = {
+    allowedMentions: { parse: [] },
+    ...(p.components ? { components: p.components } : {}),
+    ...(p.files ? { files: p.files } : {}),
+  };
   if (p.embed) return { embeds: [p.embed], ...shared };
+  if (p.files && !p.content) return shared;
   const text = p.content || tr(cfg, 'Done.');
   if (!cfg.core.respondWithEmbeds) return { content: text, ...shared };
   const embed = new EmbedBuilder()

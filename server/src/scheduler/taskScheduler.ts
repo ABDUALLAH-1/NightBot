@@ -6,10 +6,12 @@ import { ModCaseModel } from '../db/models/Moderation.js';
 import { renderMessagePayload } from '../services/messageRenderer.js';
 import { getGuildConfig } from '../services/guildConfigCache.js';
 import { deleteGuildData, isGuildDeletionDue } from '../services/guildDataService.js';
+import { saveXpRegularly } from '../services/levelStore.js';
 import { runDailyBackups } from '../services/serverBackup.js';
 import { renewQuarantine } from '../services/quarantineService.js';
 import { pruneAntiNuke } from '../bot/plugins/antiNuke.js';
 import { kickIfUnverified } from '../bot/plugins/joinVerification.js';
+import { awardVoiceXp } from '../bot/plugins/levels.js';
 import { closeFinishedRaids } from '../bot/plugins/raid.js';
 import { tr } from '../i18n/index.js';
 
@@ -91,6 +93,8 @@ export class TaskScheduler {
       await this.processRecurringReminders();
       await closeFinishedRaids(this.client);
       pruneAntiNuke();
+      await awardVoiceXp(this.client);
+      await saveXpRegularly();
       await runDailyBackups(this.client);
     } catch (err) {
       console.error('[NightBot Scheduler] Tick error:', err);

@@ -1,5 +1,6 @@
 import { ChannelType } from 'discord.js';
 import {
+  MAX_XP,
   COMMAND_DURATION_BOUNDS,
   PLUGINS_REGISTRY,
   parseDuration,
@@ -158,6 +159,15 @@ const caseNumber: SlashOption = {
   type: 'integer',
   min: 1,
 };
+
+const xpEdit = (action: string, description: string) => ({
+  description,
+  options: [
+    user('Which member'),
+    { name: 'amount', description: 'How much XP', type: 'integer', required: true, min: 0, max: MAX_XP } as SlashOption,
+  ],
+  toArgs: (v: SlashValues) => ({ args: [action, String(v.user), String(v.amount)] }),
+});
 
 /**
  * Typed options per slash command. Only what the command handlers really support is listed;
@@ -447,6 +457,23 @@ export const SLASH_COMMANDS: Readonly<Record<string, SlashCommandSpec>> = {
   },
   roleinfo: { options: [role('Role to inspect')], toArgs: pick('role') },
   suggest: { options: [text('suggestion', 'Your suggestion', false, 2000)], toArgs: pick('suggestion') },
+  rank: { options: [user('Whose level to show (default: you)', false)], toArgs: pick('user') },
+  leaderboard: {
+    options: [{ name: 'page', description: 'Which page to show', type: 'integer', min: 1, max: 10_000 }],
+    toArgs: pick('page'),
+  },
+  xp: {
+    subcommands: {
+      give: xpEdit('give', 'Give XP to a member'),
+      take: xpEdit('take', 'Take XP from a member'),
+      set: xpEdit('set', 'Set the XP of a member'),
+      reset: {
+        description: 'Take away all XP of a member',
+        options: [user('Whose XP to reset')],
+        toArgs: (v) => ({ args: ['reset', String(v.user)] }),
+      },
+    },
+  },
   ticket: {
     subcommands: {
       close: {

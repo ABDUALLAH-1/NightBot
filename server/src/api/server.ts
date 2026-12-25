@@ -10,6 +10,7 @@ import { registerAppealRoutes } from './routes/appeals.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerFormRoutes } from './routes/forms.js';
 import { registerGuildRoutes } from './routes/guilds.js';
+import { registerLevelRoutes } from './routes/levels.js';
 import { registerPluginRoutes } from './routes/plugins.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerTicketRoutes } from './routes/tickets.js';
@@ -86,6 +87,7 @@ export async function createApiServer(discordClient: Client) {
   await registerAppealRoutes(app, discordClient);
   await registerSecurityRoutes(app, discordClient);
   await registerTicketRoutes(app, discordClient);
+  await registerLevelRoutes(app, discordClient);
 
   await registerWebApp(app, path.resolve(__dirname, '../../../web/dist'));
 

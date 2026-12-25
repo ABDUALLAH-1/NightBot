@@ -323,4 +323,10 @@ export const SHARED_ARABIC = {
     'قناة خاصة بين العضو والإدارة، مع حفظ المحادثة عند الإغلاق.',
   'Close or claim the ticket you are in, or add and remove people.':
     'إغلاق التذكرة الحالية أو استلامها، أو إضافة أشخاص إليها وإزالتهم.',
+  Levels: 'المستويات',
+  'Members earn XP in chat and voice, level up, and unlock roles.':
+    'يكسب الأعضاء نقاط الخبرة (XP) من الدردشة والصوت، فترتفع مستوياتهم ويحصلون على رتب.',
+  'Give, take, set, or reset the XP of a member.': 'إضافة XP لعضو أو خصمه أو تحديده أو تصفيره.',
+  'Show the level, XP, and rank of a member.': 'عرض مستوى العضو و XP وترتيبه.',
+  'Show the members with the most XP.': 'عرض الأعضاء الأعلى في XP.',
 } as const satisfies Record<string, string>;

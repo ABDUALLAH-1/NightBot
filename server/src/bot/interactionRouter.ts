@@ -11,6 +11,7 @@ import { executeBuiltInCommand, handleChatInputCommand, handleSlashAutocomplete 
 import { toReplyBody, type UnifiedCommandContext } from './commands/helpers.js';
 import { buildModerationForm, readModerationForm } from './moderationForm.js';
 import { handleJoinCheckButton, JOIN_CHECK_ID } from './plugins/joinVerification.js';
+import { handleLeaderboardButton, isLeaderboardButton } from './plugins/levels.js';
 import { handleModlogsButton } from './plugins/modlogPages.js';
 import { handleReactionRoleButton } from './plugins/reactionRoles.js';
 import {
@@ -87,6 +88,7 @@ async function routeButton(interaction: ButtonInteraction): Promise<void> {
   if (isRobloxPrompt(id)) return handleRobloxButton(interaction);
   if (id === JOIN_CHECK_ID) return handleJoinCheckButton(interaction);
   if (isTicketId(id)) return handleTicketInteraction(interaction);
+  if (isLeaderboardButton(id)) return handleLeaderboardButton(interaction);
 }
 
 async function routeForm(interaction: ModalSubmitInteraction): Promise<void> {

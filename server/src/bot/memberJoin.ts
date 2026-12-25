@@ -4,13 +4,15 @@ import { tr } from '../i18n/index.js';
 import { holdIfQuarantined } from '../services/quarantineService.js';
 import { syncJoiningMember } from '../services/robloxSync.js';
 import { needsJoinVerification, startVerificationClock } from './plugins/joinVerification.js';
+import { restoreLevel } from './plugins/levels.js';
 import { emitGuildLog } from './plugins/logging.js';
 import { handleRaidJoin } from './plugins/raid.js';
 import { handleMemberWelcomeJoin } from './plugins/welcome.js';
 
-/** Everything a real new member gets: the welcome message, automatic roles, and Roblox roles. */
+/** Everything a real new member gets: the welcome message, automatic roles, Level Rewards, and Roblox roles. */
 export async function admitMember(member: GuildMember, cfg: GuildConfigDoc): Promise<void> {
   await handleMemberWelcomeJoin(member, cfg);
+  await restoreLevel(member, cfg);
   await syncJoiningMember(member, cfg);
 }
 

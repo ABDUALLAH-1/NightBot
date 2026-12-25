@@ -14,6 +14,8 @@
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "@fastify/static": "^11.0.0",
+    "@fontsource/cairo": "^5.3.1",
+    "@napi-rs/canvas": "^1.2.1",
     "@nightbot/shared": "*",
     "discord.js": "^14.28.1",
     "dotenv": "^16.4.7",

@@ -33,6 +33,10 @@ const SETTING_TYPES = new Set([
   'TicketsConfig',
   'TicketPanel',
   'TicketType',
+  'LevelsConfig',
+  'LevelReward',
+  'ImageCardStyle',
+  'WelcomeCard',
 ]);
 
 /** Types that receive settings under another name; reading these counts as reading the setting. */

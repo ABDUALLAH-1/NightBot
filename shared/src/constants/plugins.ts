@@ -8,6 +8,7 @@ export type PluginId =
   | 'custom-commands'
   | 'forms'
   | 'join-verification'
+  | 'levels'
   | 'logging'
   | 'message-builder'
   | 'moderation'
@@ -155,6 +156,19 @@ export const PLUGINS_REGISTRY: readonly PluginMeta[] = [
     defaultDescription: 'Make new members prove they are real people before they can use the server.',
     category: 'moderation',
     icon: 'BadgeCheck',
+    hasCreateEditDelete: false,
+    defaultEnabled: false,
+  },
+  {
+    id: 'levels',
+    slug: 'levels',
+    pageKey: 'levels',
+    nameKey: 'plugins.levels.name',
+    defaultName: 'Levels',
+    descriptionKey: 'plugins.levels.desc',
+    defaultDescription: 'Members earn XP in chat and voice, level up, and unlock roles.',
+    category: 'engagement',
+    icon: 'Trophy',
     hasCreateEditDelete: false,
     defaultEnabled: false,
   },

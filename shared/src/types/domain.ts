@@ -350,6 +350,44 @@ export interface StarboardConfig {
   showNickname: boolean;
 }
 
+/** How an Image Card looks. Shared by every Plugin that draws one. */
+export interface ImageCardStyle {
+  backgroundColor: string;
+  /** An uploaded picture (docs/adr/0004). It covers the background color. */
+  backgroundId?: string | null;
+  accentColor: string;
+  textColor: string;
+}
+
+export interface WelcomeCard {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  style: ImageCardStyle;
+}
+
+export interface LevelReward {
+  id: string;
+  level: number;
+  roleId: string;
+}
+
+export interface LevelsConfig {
+  textXp: { enabled: boolean; min: number; max: number; cooldownSec: number };
+  voiceXp: { enabled: boolean; perMinute: number };
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  rewards: LevelReward[];
+  announce: {
+    where: 'off' | 'same' | 'channel' | 'dm';
+    channelId?: string | null;
+    message: MessagePayload;
+    showCard: boolean;
+  };
+  card: ImageCardStyle;
+  webLeaderboard: boolean;
+}
+
 export interface WelcomeMessageItem {
   id: string;
   type: 'join' | 'goodbye' | 'ban';
@@ -358,6 +396,7 @@ export interface WelcomeMessageItem {
   deleteAfterMinutes?: number | null;
   skipOnRejoin?: boolean;
   message: MessagePayload;
+  card?: WelcomeCard;
 }
 
 export interface WelcomeConfig {

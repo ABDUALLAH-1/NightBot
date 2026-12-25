@@ -6,9 +6,11 @@ import {
   BanAppealConfigSchema,
   CustomCommandSchema,
   JoinVerificationConfigSchema,
+  LevelsConfigSchema,
   PLUGINS_REGISTRY,
   SecurityConfigSchema,
   TicketsConfigSchema,
+  WelcomeCardSchema,
   type DashboardPageKey,
   type MessagePayload,
   type RbacAction,
@@ -71,6 +73,7 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
   autoSlowmode: 'auto-slowmode',
   banAppeal: 'ban-appeal',
   joinVerification: 'join-verification',
+  levels: 'levels',
   logging: 'logging',
   moderation: 'moderation',
   report: 'report',
@@ -86,6 +89,7 @@ export const SECTION_PAGE_MAP: Record<string, DashboardPageKey> = {
 const SECTION_SCHEMAS: Record<string, z.ZodObject> = {
   banAppeal: BanAppealConfigSchema,
   joinVerification: JoinVerificationConfigSchema,
+  levels: LevelsConfigSchema,
   security: SecurityConfigSchema,
   tickets: TicketsConfigSchema,
 };
@@ -256,13 +260,20 @@ export async function registerPluginRoutes(app: FastifyInstance, discordClient: 
       // Autoroles, Roblox binds, form/suggestion role actions etc. must not hand out roles above the editor.
       if (rejectUnsafeRoles(req, reply, body)) return;
 
+      if (section === 'welcome' && body.messages !== undefined) {
+        // The rest of a Welcome message is free-form, but a card decides what the server draws.
+        const cards = (Array.isArray(body.messages) ? body.messages : []).map((m) => (m as { card?: unknown })?.card);
+        const issues = cards.flatMap((card) => (card ? (WelcomeCardSchema.safeParse(card).error?.issues ?? []) : []));
+        if (issues.length > 0) return reply.code(400).send({ error: 'VALIDATION_ERROR', issues });
+      }
+
       const merged = applySectionPatch(existing, body, optional);
       const updated = await updateGuildConfig(guildId, { $set: { [section]: merged } });
 
       await log(
         req,
         `Updated settings of "${pluginNameOf(section)}"`,
-        ['automod', 'moderation', 'autoPunish', 'security', 'joinVerification'].includes(section)
+        ['automod', 'moderation', 'autoPunish', 'security', 'joinVerification', 'levels'].includes(section)
       );
 
       return { section, data: (updated as unknown as Record<string, unknown>)[section] };

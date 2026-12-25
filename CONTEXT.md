@@ -84,6 +84,18 @@ _Avoid_: XP, coins, score
 What a member earns by taking part in chat and voice, which raises their Level.
 _Avoid_: Points, coins
 
+**Level**:
+How far a member got with their XP. Each Level needs more XP than the one before.
+_Avoid_: Rank, tier
+
+**Rank**:
+A member's place in the server when everyone is sorted by XP.
+_Avoid_: Level, position
+
+**Level Reward**:
+A role a member gets for reaching a Level. They add up; reaching the next one does not take the last one away.
+_Avoid_: Level role, perk
+
 **Coins**:
 The play currency members earn and spend inside one server. It has no real-money value.
 _Avoid_: Points, credits, XP

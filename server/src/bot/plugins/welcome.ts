@@ -1,8 +1,12 @@
 import { tr } from '../../i18n/index.js';
 import type { GuildMember, PartialGuildMember, TextChannel } from 'discord.js';
-import type { MessagePayload, WelcomeMessageItem } from '@nightbot/shared';
+import type { MessagePayload, WelcomeCard, WelcomeMessageItem } from '@nightbot/shared';
 import type { GuildConfigDoc } from '../../db/models/GuildConfig.js';
+import { attachCard, hasContent } from '../../services/cardMessage.js';
+import { drawableName } from '../../services/cardText.js';
+import { renderWelcomeCard } from '../../services/imageCard.js';
 import { renderMessagePayload } from '../../services/messageRenderer.js';
+import { resolveVariables, type VariableContext } from '../../services/variableEngine.js';
 
 const joinedBeforeMap = new Map<string, Set<string>>();
 
@@ -26,6 +30,29 @@ async function assignAutoroles(member: GuildMember, cfg: GuildConfigDoc): Promis
   }
 }
 
+async function welcomeCard(
+  member: GuildMember | PartialGuildMember,
+  card: WelcomeCard,
+  context: VariableContext,
+  cfg: GuildConfigDoc
+): Promise<Buffer | null> {
+  const username = member.user?.username ?? member.id;
+  const name = drawableName(member.nickname || member.user?.globalName || username, username);
+  const user = { ...context.user!, nickname: name, globalName: name };
+  const write = async (text: string) =>
+    // A mention means nothing in a picture, so the name is written instead.
+    (await resolveVariables(text, { ...context, user })).text.replaceAll(`<@${member.id}>`, name);
+  return renderWelcomeCard({
+    guildId: member.guild.id,
+    cfg,
+    style: card.style,
+    name,
+    avatarUrl: member.user?.displayAvatarURL({ extension: 'png', forceStatic: true, size: 256 }) ?? null,
+    title: await write(card.title),
+    subtitle: await write(card.subtitle),
+  });
+}
+
 async function dispatchWelcomeMessages(
   member: GuildMember | PartialGuildMember,
   kind: WelcomeMessageItem['type'],
@@ -45,7 +72,7 @@ async function dispatchWelcomeMessages(
 
   for (const item of items) {
     if (kind === 'join' && item.skipOnRejoin && isRejoin) continue;
-    const rendered = await renderMessagePayload(item.message as MessagePayload, {
+    const context: VariableContext = {
       scope: kind === 'join' ? 'welcome' : 'welcome_leave',
       guild: {
         id: member.guild.id,
@@ -62,7 +89,12 @@ async function dispatchWelcomeMessages(
         createdAtMs: member.user?.createdTimestamp,
         joinedAtMs: member.joinedTimestamp,
       },
-    });
+    };
+    const rendered = attachCard(
+      await renderMessagePayload(item.message as MessagePayload, context),
+      item.card?.enabled ? await welcomeCard(member, item.card, context, cfg) : null
+    );
+    if (!hasContent(rendered)) continue;
 
     if (item.sendInDm && member.user) {
       await member.user.send(rendered).catch(() => null);

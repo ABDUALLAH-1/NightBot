@@ -27,6 +27,7 @@ import {
   type UnifiedCommandContext,
 } from './helpers.js';
 import { executeInfoCommand } from './info.js';
+import { executeLevelCommand } from './levels.js';
 import { executeModerationCommand, extractModerationFlags, resolveTargetFromMessageOrArg } from './moderation.js';
 import { executeRobloxCommand } from './roblox.js';
 import { executeSecurityCommand } from './security.js';
@@ -142,6 +143,7 @@ export async function executeBuiltInCommand(ctx: UnifiedCommandContext): Promise
   if (await executeAdminCommand(ctx)) return true;
   if (await executeRobloxCommand(ctx)) return true;
   if (await executeTicketCommand(ctx)) return true;
+  if (await executeLevelCommand(ctx)) return true;
   if (await executeUtilityCommand(ctx)) return true;
   if (await executeFunCommand(ctx)) return true;
   return false;

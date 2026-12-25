@@ -12,6 +12,7 @@ import {
   type DashboardPermissionsConfig,
   type GuildCoreSettings,
   type JoinVerificationConfig,
+  type LevelsConfig,
   type LoggingConfig,
   type ModerationConfig,
   type PluginId,
@@ -112,6 +113,7 @@ export interface GuildConfigDoc {
   /** Not part of `security`: only the server owner may change it (see routes/security.ts). */
   antiNuke: AntiNukeConfig;
   joinVerification: JoinVerificationConfig;
+  levels: LevelsConfig;
   starboard: StarboardConfig;
   suggestions: SuggestionsConfig;
   tickets: TicketsConfig;
@@ -363,6 +365,23 @@ const guildConfigSchema = new Schema<GuildConfigDoc>(
       }),
     },
     ticketPanelPosts: { type: Schema.Types.Mixed },
+    levels: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        textXp: { enabled: true, min: 15, max: 25, cooldownSec: 60 },
+        voiceXp: { enabled: true, perMinute: 10 },
+        ignoredChannels: [],
+        ignoredRoles: [],
+        rewards: [],
+        announce: {
+          where: 'same',
+          message: { mode: 'text', content: '{user} reached level **{level}**!', allowMentions: true },
+          showCard: false,
+        },
+        card: { backgroundColor: '#111827', accentColor: '#3B82F6', textColor: '#FFFFFF' },
+        webLeaderboard: false,
+      }),
+    },
     joinVerification: {
       type: Schema.Types.Mixed,
       default: () => ({

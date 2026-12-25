@@ -7,6 +7,7 @@ import { findUnusedSettings } from '../../../scripts/settings-audit.mjs';
  */
 const NOT_READ_BY_THE_SERVER: Record<string, string> = {
   'AutoPunishRule.id': 'only identifies the row in the editor',
+  'LevelReward.id': 'only identifies the row in the editor',
   'PrivateChannelLogRule.id': 'only identifies the row in the editor',
   'RobloxBind.id': 'only identifies the row in the editor',
   'WelcomeMessageItem.id': 'only identifies the row in the editor',

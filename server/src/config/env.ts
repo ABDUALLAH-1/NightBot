@@ -20,6 +20,8 @@ export interface AppEnv {
   sessionSecret: string;
   turnstileSiteKey: string;
   turnstileSecretKey: string;
+  /** Above this, Image Cards are replaced by text (see imageCard.ts). */
+  cardMemoryLimitMb: number;
   robloxClientId: string;
   robloxClientSecret: string;
   robloxRedirectUri: string;
@@ -86,6 +88,7 @@ export function loadEnv(): AppEnv {
     sessionSecret: resolveSessionSecret(process.env.SESSION_SECRET, nodeEnv),
     turnstileSiteKey: (process.env.TURNSTILE_SITE_KEY || '').trim(),
     turnstileSecretKey: (process.env.TURNSTILE_SECRET_KEY || '').trim(),
+    cardMemoryLimitMb: Number(process.env.CARD_MEMORY_LIMIT_MB) || 350,
     robloxClientId: process.env.ROBLOX_CLIENT_ID || '',
     robloxClientSecret: process.env.ROBLOX_CLIENT_SECRET || '',
     robloxRedirectUri: process.env.ROBLOX_REDIRECT_URI || `${publicUrl}/api/roblox/callback`,

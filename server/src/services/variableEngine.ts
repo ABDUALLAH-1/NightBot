@@ -13,7 +13,8 @@ export type VariableScope =
   | 'starboard'
   | 'report'
   | 'reminder'
-  | 'ban_appeal';
+  | 'ban_appeal'
+  | 'levels';
 
 export interface UserVar {
   id: string;
@@ -138,6 +139,7 @@ export interface VariableContext {
     createdAtMs?: number;
     daysOld?: number;
   };
+  level?: { level: number; xp: number };
   invite?: {
     code?: string;
     uses?: number;
@@ -175,19 +177,24 @@ function formatIsoOrEmpty(ms?: number | null): string {
   return `<t:${Math.floor(ms / 1000)}:F>`;
 }
 
+/** Members choose these names themselves, so they must not be able to ping everyone through NightBot. */
+const withoutPings = (name: string) => name.replace(/@(?=everyone|here)/gi, '@\u200b').replace(/<(?=[@#])/g, '<\u200b');
+
 function lookupUserField(user: UserVar | undefined, prop: string | undefined): string | undefined {
   if (!user) return undefined;
   if (!prop || prop === 'mention') return `<@${user.id}>`;
-  const displayName = user.nickname || user.globalName || user.username;
+  const globalName = withoutPings(user.globalName ?? user.username);
+  const nickname = user.nickname ? withoutPings(user.nickname) : null;
+  const displayName = nickname || globalName || user.username;
   const map: Record<string, string> = {
     id: user.id,
     username: user.username,
     name: user.username,
     tag: user.discriminator && user.discriminator !== '0' ? `${user.username}#${user.discriminator}` : user.username,
-    globalName: user.globalName ?? user.username,
+    globalName,
     displayName,
-    nick: user.nickname ?? displayName,
-    nickname: user.nickname ?? displayName,
+    nick: nickname ?? displayName,
+    nickname: nickname ?? displayName,
     avatar: user.avatarURL ?? '',
     avatarURL: user.avatarURL ?? '',
     staticAvatar: user.staticAvatarURL ?? user.avatarURL ?? '',
@@ -484,6 +491,9 @@ function lookupSimpleVariable(
     };
     return map[parts[1]];
   }
+
+  if (ctx.level && root === 'level') return String(ctx.level.level);
+  if (ctx.level && root === 'xp') return String(ctx.level.xp);
 
   // Reply / Cooldown / Invite / Boost
   if (root === 'reply' && ctx.replyTo) {
