@@ -47,16 +47,18 @@ export async function kickStatus(slugs: string[]): Promise<LiveStatus> {
     for (const channel of await channels(group)) {
       // An answer without the live flag is not understood, so nothing is concluded from it.
       if (typeof channel.stream?.is_live !== 'boolean') continue;
+      // Kick writes an unset time as the year 1.
       const startedAt = Date.parse(channel.stream.start_time ?? '');
+      const known = startedAt > 0;
       status.set(
         channel.slug.toLowerCase(),
         channel.stream.is_live
           ? {
               // Kick gives no stream id; the start time tells streams apart.
-              id: channel.stream.start_time || 'live',
+              id: known ? channel.stream.start_time! : 'live',
               title: channel.stream_title ?? '',
               category: channel.category?.name ?? '',
-              startedAt: Number.isNaN(startedAt) ? Date.now() : startedAt,
+              startedAt: known ? startedAt : Date.now(),
               thumbnailUrl: channel.stream.thumbnail || null,
             }
           : null

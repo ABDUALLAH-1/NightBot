@@ -124,11 +124,14 @@ describe('Kick', () => {
             },
             { slug: 'omar', stream: { is_live: false } },
             { slug: 'odd' },
+            { slug: 'new', stream: { is_live: true, start_time: '0001-01-01T00:00:00Z' } },
           ],
         },
       ],
     ]);
-    const status = await kickStatus(['sara', 'omar', 'odd', 'gone']);
+    const status = await kickStatus(['sara', 'omar', 'odd', 'new', 'gone']);
+    expect(status.get('new')).toMatchObject({ id: 'live' });
+    expect(status.get('new')!.startedAt).toBeGreaterThan(Date.parse('2026-01-01'));
     expect(status.get('sara')).toMatchObject({ title: 'T', category: 'G' });
     expect(status.get('omar')).toBeNull();
     expect([status.has('odd'), status.has('gone')]).toEqual([false, false]);

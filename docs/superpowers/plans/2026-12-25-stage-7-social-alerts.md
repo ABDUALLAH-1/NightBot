@@ -21,4 +21,4 @@
 
 - [x] **1. Services and alert logic.**
 - [x] **2. Dashboard and API.**
-- [ ] **3. Verify,** release notes, and check the formats against the real services.
+- [x] **3. Verify,** release notes, and check the formats against the real services.

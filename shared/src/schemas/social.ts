@@ -10,7 +10,7 @@ export const SOCIAL_PLATFORMS = ['youtube', 'twitch', 'kick'] as const;
 export const ACCOUNT_ID: Record<(typeof SOCIAL_PLATFORMS)[number], RegExp> = {
   youtube: /^UC[\w-]{22}$/,
   twitch: /^\d{1,20}$/,
-  kick: /^[a-z0-9_-]{1,30}$/,
+  kick: /^[a-z0-9_-]{1,25}$/,
 };
 
 export const SocialAlertsConfigSchema = z.strictObject({

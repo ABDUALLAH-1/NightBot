@@ -19,6 +19,8 @@ YouTube needs none. Twitch and Kick need their own, in `.env` (see the README). 
 - Adding an account does not post its old videos. An account that is already live is announced.
 - A stream that drops and comes back within 10 minutes is the same stream, and pings nobody again.
 - YouTube alerts are for videos in the channel's public feed. They do not say when a video is a live stream.
+- YouTube was tried for real from a test machine. Twitch and Kick were checked against their published specifications, not
+  with real keys yet.
 - When a service does not answer, NightBot concludes nothing and tries again. The page shows which account.
 - **YouTube's feed has had outages, and some report that it refuses requests from hosting companies.** Check after a day
   on your server that new videos arrive.
